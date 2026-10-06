@@ -1,46 +1,57 @@
 <header class="header">
+
   <div class="header-container">
 
-    <a class="logo" routerLink="/">
+    <a routerLink="/" class="logo">
       OFFCUT
     </a>
 
     <nav class="navigation">
-      <a routerLink="/" routerLinkActive="active"
-         [routerLinkActiveOptions]="{ exact: true }">
+
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }">
         Inicio
       </a>
 
-      <a routerLink="/servicios" routerLinkActive="active">
-        Servicios
-      </a>
-
-      <a routerLink="/galeria" routerLinkActive="active">
+      <a
+        routerLink="/galeria"
+        routerLinkActive="active">
         Galería
       </a>
 
-      <a routerLink="/productos" routerLinkActive="active">
+      <a
+        routerLink="/productos"
+        routerLinkActive="active">
         Tienda
       </a>
 
-      <a routerLink="/citas" routerLinkActive="active">
-        Reservar cita
+      <a
+        routerLink="/servicios"
+        routerLinkActive="active">
+        Servicios
       </a>
+
     </nav>
 
     <div class="header-actions">
-      <button class="language-button">
-        ES
-      </button>
 
-      <button class="theme-button">
-        ☾
-      </button>
-
-      <a class="login-button" routerLink="/login">
-        Iniciar sesión
+      <a
+        routerLink="/citas"
+        class="booking-button">
+        RESERVAR CITA
       </a>
+
+      <a
+        routerLink="/login"
+        class="login-button"
+        aria-label="Iniciar sesión">
+        👤
+      </a>
+
     </div>
 
   </div>
+
 </header>
