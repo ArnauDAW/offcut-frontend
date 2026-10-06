@@ -1,0 +1,192 @@
+.hero {
+  min-height: calc(100vh - 80px);
+  background-color: #1e2945;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 30px;
+}
+
+.hero-content {
+  width: 100%;
+  max-width: 1200px;
+}
+
+.hero-subtitle {
+  color: #b8b352;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  margin-bottom: 25px;
+}
+
+.hero h1 {
+  color: #ffffff;
+  font-size: clamp(50px, 8vw, 110px);
+  line-height: 0.95;
+  letter-spacing: -3px;
+  margin: 0 0 30px;
+  font-weight: 800;
+}
+
+.hero-description {
+  max-width: 550px;
+  color: #ffffff;
+  opacity: 0.8;
+  font-size: 18px;
+  line-height: 1.6;
+  margin-bottom: 40px;
+}
+
+.hero-buttons {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.primary-button,
+.secondary-button {
+  padding: 15px 28px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 700;
+  transition: 0.2s;
+}
+
+.primary-button {
+  background-color: #b8b352;
+  color: #1e2945;
+}
+
+.primary-button:hover {
+  background-color: #ffffff;
+}
+
+.secondary-button {
+  border: 1px solid #ffffff;
+  color: #ffffff;
+}
+
+.secondary-button:hover {
+  background-color: #ffffff;
+  color: #1e2945;
+}
+.services {
+  background-color: #ffffff;
+  padding: 100px 30px;
+}
+
+.section-header {
+  max-width: 1200px;
+  margin: 0 auto 60px;
+}
+
+.section-subtitle {
+  color: #b8b352;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  margin-bottom: 15px;
+}
+
+.section-header h2 {
+  color: #1e2945;
+  font-size: clamp(35px, 5vw, 60px);
+  line-height: 1;
+  margin: 0 0 20px;
+  letter-spacing: -2px;
+}
+
+.section-description {
+  color: #555;
+  font-size: 17px;
+  margin: 0;
+}
+
+.services-grid {
+  max-width: 1200px;
+  margin: 0 auto;
+
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.service-card {
+  position: relative;
+
+  min-height: 280px;
+  padding: 35px;
+
+  background-color: #f5f5f3;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+
+  transition: transform 0.2s, background-color 0.2s;
+}
+
+.service-card:hover {
+  transform: translateY(-5px);
+  background-color: #1e2945;
+}
+
+.service-number {
+  position: absolute;
+  top: 25px;
+  right: 30px;
+
+  color: #b8b352;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.service-card h3 {
+  color: #1e2945;
+  font-size: 28px;
+  margin: 0 0 15px;
+}
+
+.service-card p {
+  color: #555;
+  line-height: 1.6;
+  margin: 0 0 25px;
+}
+
+.service-price {
+  color: #1e2945;
+  font-weight: 700;
+}
+
+.service-card:hover h3,
+.service-card:hover p,
+.service-card:hover .service-price {
+  color: #ffffff;
+}
+
+.services-action {
+  max-width: 1200px;
+  margin: 45px auto 0;
+}
+
+.services-button {
+  display: inline-block;
+
+  border: 1px solid #1e2945;
+  color: #1e2945;
+
+  padding: 14px 25px;
+
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+
+  transition: 0.2s;
+}
+
+.services-button:hover {
+  background-color: #1e2945;
+  color: #ffffff;
+}

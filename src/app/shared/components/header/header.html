@@ -1,0 +1,46 @@
+<header class="header">
+  <div class="header-container">
+
+    <a class="logo" routerLink="/">
+      OFFCUT
+    </a>
+
+    <nav class="navigation">
+      <a routerLink="/" routerLinkActive="active"
+         [routerLinkActiveOptions]="{ exact: true }">
+        Inicio
+      </a>
+
+      <a routerLink="/servicios" routerLinkActive="active">
+        Servicios
+      </a>
+
+      <a routerLink="/galeria" routerLinkActive="active">
+        Galería
+      </a>
+
+      <a routerLink="/productos" routerLinkActive="active">
+        Tienda
+      </a>
+
+      <a routerLink="/citas" routerLinkActive="active">
+        Reservar cita
+      </a>
+    </nav>
+
+    <div class="header-actions">
+      <button class="language-button">
+        ES
+      </button>
+
+      <button class="theme-button">
+        ☾
+      </button>
+
+      <a class="login-button" routerLink="/login">
+        Iniciar sesión
+      </a>
+    </div>
+
+  </div>
+</header>
