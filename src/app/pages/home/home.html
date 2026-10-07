@@ -14,13 +14,37 @@
 
 <section class="latest-cuts">
   <div class="latest-cuts-header">
-    <div>
-      <p class="section-label">NUESTRO TRABAJO</p>
+    <div class="editorial-header">
+      <div class="editorial-topline">
+        <span> OFFCUT </span>
 
-      <h2>ÚLTIMOS CORTES</h2>
+        <span> PELUQUERÍA & BARBERÍA </span>
+
+        <span> VALENCIA </span>
+
+        <span> 2026 </span>
+      </div>
+
+      <div class="editorial-title">
+        <span> ULTIMOS </span>
+
+        <span class="editorial-outline"> CORTES </span>
+
+      </div>
+
+      <div class="editorial-bottomline">
+        <span class="editorial-number"> 01 </span>
+
+        <span class="editorial-description"> NUESTRO TRABAJO </span>
+
+        <span class="editorial-line"></span>
+
+        <a routerLink="/galeria" class="gallery-link">
+          VER GALERÍA
+          <span>↗</span>
+        </a>
+      </div>
     </div>
-
-    <a routerLink="/galeria" class="gallery-link"> VER GALERÍA → </a>
   </div>
 
   <div class="carousel-container">
@@ -33,46 +57,22 @@
       ←
     </button>
 
-    <div class="cuts-carousel" #cutsCarousel>
-      <div class="cut-slide">
-        <div class="cut-image">
-          <img src="/images/cut-01.jpg" alt="Corte de pelo OFFCUT" />
-        </div>
+    <div class="cuts-carousel" #cutsCarousel (scroll)="onCarouselScroll()">
+      @for (cut of carouselCuts; track $index) {
+        <article class="cut-slide">
+          <div class="cut-image">
+            <img [src]="cut.image" [alt]="'Corte de pelo OFFCUT ' + cut.number" />
+          </div>
 
-        <div class="cut-number">01</div>
-      </div>
+          <div class="cut-caption">
+            <span class="cut-number">
+              {{ cut.number }}
+            </span>
 
-      <div class="cut-slide">
-        <div class="cut-image">
-          <img src="/images/cut-02.jpg" alt="Corte de pelo OFFCUT" />
-        </div>
-
-        <div class="cut-number">02</div>
-      </div>
-
-      <div class="cut-slide">
-        <div class="cut-image">
-          <img src="/images/cut-03.jpg" alt="Corte de pelo OFFCUT" />
-        </div>
-
-        <div class="cut-number">03</div>
-      </div>
-
-      <div class="cut-slide">
-        <div class="cut-image">
-          <img src="/images/cut-04.jpg" alt="Corte de pelo OFFCUT" />
-        </div>
-
-        <div class="cut-number">04</div>
-      </div>
-
-      <div class="cut-slide">
-        <div class="cut-image">
-          <img src="/images/cut-05.jpg" alt="Corte de pelo OFFCUT" />
-        </div>
-
-        <div class="cut-number">05</div>
-      </div>
+            <span class="cut-name"> OFFCUT CUT </span>
+          </div>
+        </article>
+      }
     </div>
 
     <button
@@ -87,15 +87,23 @@
 
   <div class="carousel-info">
     <div class="carousel-progress">
-      <span class="progress-active"></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
+      @for (cut of cuts; track $index) {
+        <span [class.progress-active]="currentSlide === $index"> </span>
+      }
     </div>
 
-    <div class="carousel-counter">01 <span>/</span> 05</div>
+    <div class="carousel-counter">
+      <strong>
+        {{ (currentSlide + 1).toString().padStart(2, '0') }}
+      </strong>
 
-    <div class="carousel-hint">DESLIZA PARA VER MÁS</div>
+      <span>/</span>
+
+      <span>
+        {{ cuts.length.toString().padStart(2, '0') }}
+      </span>
+    </div>
+
+    <div class="carousel-hint">ARRASTRA PARA EXPLORAR</div>
   </div>
 </section>
