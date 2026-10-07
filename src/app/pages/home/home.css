@@ -2,12 +2,7 @@
 
 .hero {
   width: 100%;
-  min-height: 100vh;
-
-  margin: 0;
   padding: 0;
-
-  background-color: #1e2945;
 }
 
 .hero-image {
@@ -15,99 +10,124 @@
 
   width: 100%;
   height: 100vh;
-  min-height: 650px;
+  min-height: 680px;
 
-  margin: 0;
-  padding: 0;
-
-  background-color: #1e2945;
   background-image: url('/images/offcut-hero.jpg');
-
   background-size: cover;
   background-position: center;
 
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
 
   overflow: hidden;
 }
+
 .hero-image-overlay {
   position: absolute;
-
   inset: 0;
 
   background: linear-gradient(
-    to top,
-    rgba(30, 41, 69, 0.85) 0%,
-    rgba(30, 41, 69, 0.25) 50%,
-    rgba(30, 41, 69, 0.05) 100%
+    180deg,
+    rgba(0, 0, 0, 0.08) 0%,
+    rgba(0, 0, 0, 0.08) 45%,
+    rgba(0, 0, 0, 0.38) 100%
   );
+
+  z-index: 1;
 }
 
 .hero-content {
   position: relative;
 
-  z-index: 1;
+  z-index: 2;
 
   width: 100%;
-  max-width: 1200px;
 
-  padding: 60px 40px;
+  padding: 86px 24px 40px;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
 
   text-align: center;
 }
 
-.hero-brand {
-  margin: 0;
+.hero-title {
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
 
   color: #ffffff;
 
-  font-size: clamp(60px, 10vw, 140px);
+  font-family: Arial, Helvetica, sans-serif;
 
-  font-weight: 800;
-
-  line-height: 0.85;
-
-  letter-spacing: -5px;
-}
-
-.hero-subtitle {
-  margin: 20px 0 30px;
-
-  color: #ffffff;
-
-  font-size: 13px;
+  font-size: clamp(52px, 8vw, 118px);
 
   font-weight: 700;
 
-  letter-spacing: 5px;
+  line-height: 0.88;
+
+  letter-spacing: -5px;
+
+  text-transform: uppercase;
+
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.15);
+}
+
+.hero-title span:last-child {
+  margin-top: 8px;
 }
 
 .hero-booking-button {
-  display: inline-block;
+  display: inline-flex;
 
-  padding: 17px 35px;
+  align-items: center;
+  justify-content: center;
 
-  background-color: #b8b352;
+  margin-top: 42px;
 
-  color: #1e2945;
+  min-width: 175px;
+  height: 48px;
 
-  font-size: 13px;
+  padding: 0 28px;
 
-  font-weight: 800;
+  border: 1px solid rgba(255, 255, 255, 0.85);
 
-  letter-spacing: 0.5px;
+  background-color: rgba(30, 41, 69, 0.78);
+
+  color: #ffffff;
 
   text-decoration: none;
 
+  font-family: Arial, Helvetica, sans-serif;
+
+  font-size: 10px;
+
+  font-weight: 600;
+
+  letter-spacing: 2px;
+
+  text-transform: uppercase;
+
+  backdrop-filter: blur(6px);
+
   transition:
-    background-color 0.2s,
-    transform 0.2s;
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    transform 0.3s ease;
 }
 
 .hero-booking-button:hover {
-  background-color: #ffffff;
+  background-color: #b8b352;
+
+  border-color: #b8b352;
+
+  color: #1e2945;
 
   transform: translateY(-2px);
 }
@@ -360,7 +380,6 @@
   transform: scale(1.035);
 }
 
-
 /* PIE DE FOTO */
 
 .cut-caption {
@@ -450,7 +469,6 @@
 .carousel-button-right {
   right: 10px;
 }
-
 
 /* INFORMACIÓN */
 
@@ -557,13 +575,14 @@
   }
 
   .hero-image {
+    min-height: 620px;
     height: 100vh;
 
-    min-height: 500px;
+    background-position: center;
   }
 
   .hero-content {
-    padding: 40px 20px;
+    padding: 74px 20px 35px;
   }
 
   .hero-brand {
@@ -572,10 +591,15 @@
     letter-spacing: -3px;
   }
 
-  .hero-subtitle {
-    font-size: 10px;
+  .hero-title {
+    font-size: clamp(42px, 12vw, 68px);
 
-    letter-spacing: 3px;
+    letter-spacing: -2.5px;
+
+    line-height: 0.9;
+  }
+  .hero-title span:last-child {
+    margin-top: 6px;
   }
 
   .latest-cuts {
@@ -703,5 +727,17 @@
   .carousel-progress,
   .carousel-hint {
     display: none;
+  }
+
+  .hero-booking-button {
+    margin-top: 32px;
+
+    min-width: 160px;
+    height: 46px;
+
+    padding: 0 22px;
+
+    font-size: 9px;
+    letter-spacing: 1.7px;
   }
 }
