@@ -1,0 +1,211 @@
+<section class="register-page">
+  <!-- VOLVER AL INICIO -->
+  <a class="back-home" routerLink="/" aria-label="Volver al inicio" title="Volver al inicio">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M19 12H5"></path>
+      <path d="m12 19-7-7 7-7"></path>
+    </svg>
+    <span>Volver al inicio</span>
+  </a>
+
+  <div class="register-container">
+    <!-- ENCABEZADO -->
+    <div class="register-heading">
+      <span class="eyebrow">
+        {{ verificationStep ? 'UN ÚLTIMO PASO' : 'ÚNETE A OFFCUT' }}
+      </span>
+
+      <h1>
+        {{ verificationStep ? 'Activa tu cuenta.' : 'Tu estilo empieza aquí.' }}
+      </h1>
+
+      <p>
+        {{
+          verificationStep
+            ? 'Verifica tu teléfono y crea tu contraseña para terminar el registro.'
+            : 'Crea tu cuenta para gestionar tus próximas visitas y disfrutar de OFFCUT.'
+        }}
+      </p>
+    </div>
+
+    <!-- MENSAJE DE ERROR -->
+    @if (errorMessage) {
+      <p class="register-error" role="alert">
+        {{ errorMessage }}
+      </p>
+    }
+
+    <!-- MENSAJE DE CONFIRMACION -->
+    @if (successMessage) {
+      <p class="register-success" role="status">
+        {{ successMessage }}
+      </p>
+    }
+
+    <!-- FASE 1: DATOS PERSONALES -->
+    @if (!verificationStep) {
+      <form class="register-form" #registerForm="ngForm" (ngSubmit)="onRegister()">
+        <div class="form-field">
+          <label for="name">Nombre completo</label>
+          <input
+            id="name"
+            type="text"
+            name="name"
+            [(ngModel)]="name"
+            placeholder="Tu nombre y apellidos"
+            autocomplete="name"
+            maxlength="100"
+            required
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="phone">Teléfono</label>
+          <input
+            #phoneInput
+            id="phone"
+            type="tel"
+            name="phone"
+            [(ngModel)]="phone"
+            placeholder="600 123 456"
+            autocomplete="tel-national"
+            required
+          />
+          <span class="field-hint"> Utilizaremos este número para verificar tu cuenta. </span>
+        </div>
+
+        <div class="form-field">
+          <label for="email">
+            Correo electrónico
+            <span class="optional-label">Opcional</span>
+          </label>
+          <input
+            id="email"
+            type="email"
+            name="email"
+            [(ngModel)]="email"
+            placeholder="tu@correo.com"
+            autocomplete="email"
+            maxlength="150"
+            email
+          />
+        </div>
+
+        <button class="register-button" type="submit" [disabled]="registerForm.invalid || loading">
+          {{ loading ? 'Creando cuenta...' : 'Crear cuenta' }}
+
+          @if (!loading) {
+            <span aria-hidden="true">→</span>
+          }
+        </button>
+
+        <p class="login-link">
+          ¿Ya tienes una cuenta?
+          <a routerLink="/login">Iniciar sesión</a>
+        </p>
+      </form>
+    }
+
+    <!-- FASE 2: VERIFICACION Y ACTIVACION -->
+    @if (verificationStep) {
+      <form class="register-form" #activationForm="ngForm" (ngSubmit)="onActivate()">
+        <div class="phone-summary">
+          <span class="summary-label">TELÉFONO REGISTRADO</span>
+          <strong>{{ phone }}</strong>
+        </div>
+
+        <div class="form-field">
+          <label for="code">Código de verificación</label>
+          <input
+            id="code"
+            type="text"
+            name="code"
+            [(ngModel)]="code"
+            placeholder="000000"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            pattern="[0-9]{6}"
+            required
+          />
+          <span class="field-hint"> Introduce el código de seis cifras que hayas recibido. </span>
+        </div>
+
+        <div class="form-field">
+          <label for="password">Crea una contraseña</label>
+
+          <div class="password-wrapper">
+            <input
+              id="password"
+              [type]="showPassword ? 'text' : 'password'"
+              name="password"
+              [(ngModel)]="password"
+              placeholder="Mínimo 8 caracteres"
+              autocomplete="new-password"
+              minlength="8"
+              maxlength="72"
+              required
+            />
+
+            <button class="password-toggle" type="button" (click)="showPassword = !showPassword">
+              {{ showPassword ? 'Ocultar' : 'Mostrar' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="confirmPassword">Confirma la contraseña</label>
+
+          <div class="password-wrapper">
+            <input
+              id="confirmPassword"
+              [type]="showConfirmPassword ? 'text' : 'password'"
+              name="confirmPassword"
+              [(ngModel)]="confirmPassword"
+              placeholder="Repite tu contraseña"
+              autocomplete="new-password"
+              minlength="8"
+              maxlength="72"
+              required
+            />
+
+            <button
+              class="password-toggle"
+              type="button"
+              (click)="showConfirmPassword = !showConfirmPassword"
+            >
+              {{ showConfirmPassword ? 'Ocultar' : 'Mostrar' }}
+            </button>
+          </div>
+        </div>
+
+        <button
+          class="register-button"
+          type="submit"
+          [disabled]="activationForm.invalid || loading"
+        >
+          {{ loading ? 'Activando cuenta...' : 'Verificar y activar cuenta' }}
+
+          @if (!loading) {
+            <span aria-hidden="true">→</span>
+          }
+        </button>
+
+        <button
+          class="resend-button"
+          type="button"
+          [disabled]="sendingCode"
+          (click)="requestCode()"
+        >
+          {{ sendingCode ? 'Solicitando código...' : 'Solicitar otro código' }}
+        </button>
+      </form>
+    }
+
+    <!-- FIRMA DE MARCA -->
+    <div class="register-footer">
+      <span>OFFCUT</span>
+      <p>Tu estilo. Tu momento.</p>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,441 @@
+<main class="appointments-page">
+  <section class="appointments-header">
+    <a routerLink="/" class="back-link">
+      <span aria-hidden="true">←</span>
+      Volver al inicio
+    </a>
+
+    <p class="section-eyebrow">OFFCUT · RESERVAS</p>
+    <h1>Reserva tu cita</h1>
+    <p class="section-description">
+      Elige tu servicio y encuentra el momento perfecto para tu próximo corte.
+    </p>
+
+    <div class="booking-progress" aria-label="Progreso de la reserva">
+      <div class="progress-step" [class.active]="bookingStep === 1">
+        <span class="step-number">01</span>
+        <span>Servicio</span>
+      </div>
+
+      <span class="progress-line"></span>
+
+      <div class="progress-step" [class.active]="bookingStep === 2">
+        <span class="step-number">02</span>
+        <span>Fecha y hora</span>
+      </div>
+
+      <span class="progress-line"></span>
+
+      <div class="progress-step" [class.active]="bookingStep === 3">
+        <span class="step-number">03</span>
+        <span>Confirmación</span>
+      </div>
+    </div>
+  </section>
+
+  @if (bookingStep === 1) {
+    <section class="services-section">
+      <div class="services-heading">
+        <div>
+          <p class="section-eyebrow">NUESTROS SERVICIOS</p>
+          <h2>¿Qué necesitas hoy?</h2>
+        </div>
+
+        @if (!loading && services.length > 0) {
+          <p class="services-count">
+            {{ services.length }}
+            {{ services.length === 1 ? 'servicio disponible' : 'servicios disponibles' }}
+          </p>
+        }
+      </div>
+
+      @if (loading) {
+        <div class="loading-state">
+          <span class="loading-spinner" aria-hidden="true"></span>
+          <p>Cargando servicios...</p>
+        </div>
+      } @else if (errorMessage) {
+        <div class="error-state">
+          <p>{{ errorMessage }}</p>
+          <button type="button" class="retry-button" (click)="loadServices()">
+            Volver a intentarlo
+          </button>
+        </div>
+      } @else if (services.length === 0) {
+        <div class="empty-state">
+          <h3>Estamos preparando nuestros servicios</h3>
+          <p>En este momento no hay servicios disponibles para reservar.</p>
+        </div>
+      } @else {
+        <div class="services-grid">
+          @for (service of services; track service.id) {
+            <button
+              type="button"
+              class="service-card"
+              [class.selected]="selectedServiceId === service.id"
+              [attr.aria-pressed]="selectedServiceId === service.id"
+              (click)="selectService(service.id)"
+            >
+              <span class="service-card-top">
+                <span class="service-label">SERVICIO OFFCUT</span>
+                <span class="selection-indicator" aria-hidden="true">
+                  @if (selectedServiceId === service.id) {
+                    <span>✓</span>
+                  }
+                </span>
+              </span>
+
+              <span class="service-name">{{ service.name }}</span>
+
+              <span class="service-description">
+                {{ service.description || 'Un servicio pensado para cuidar tu estilo.' }}
+              </span>
+
+              <span class="service-divider"></span>
+
+              <span class="service-details">
+                <span class="service-duration">
+                  <span aria-hidden="true">◷</span>
+                  {{ service.durationMinutes }} min
+                </span>
+
+                <span class="service-price"> {{ service.price | number: '1.2-2' }} € </span>
+              </span>
+
+              <span class="service-select-label">
+                {{
+                  selectedServiceId === service.id
+                    ? 'SERVICIO SELECCIONADO'
+                    : 'SELECCIONAR SERVICIO'
+                }}
+              </span>
+            </button>
+          }
+        </div>
+
+        <section class="beard-section" aria-labelledby="beard-heading">
+          <div class="beard-heading">
+            <p class="section-eyebrow">COMPLEMENTA TU SERVICIO</p>
+            <h3 id="beard-heading">¿Quieres arreglarte la barba?</h3>
+            <p>Es opcional. Elige el acabado que prefieras.</p>
+          </div>
+
+          <div class="beard-options">
+            @for (supplement of beardSupplements; track supplement.value) {
+              <button
+                type="button"
+                class="beard-option"
+                [class.selected]="selectedBeardSupplement === supplement.value"
+                [attr.aria-pressed]="selectedBeardSupplement === supplement.value"
+                (click)="selectBeardSupplement(supplement.value)"
+              >
+                <span class="beard-option-top">
+                  <span class="beard-option-name">{{ supplement.name }}</span>
+
+                  <span class="beard-option-price">
+                    @if (supplement.price === 0) {
+                      Sin coste
+                    } @else {
+                      +{{ supplement.price | number: '1.2-2' }} €
+                    }
+                  </span>
+                </span>
+
+                <span class="beard-option-description">
+                  {{ supplement.description }}
+                </span>
+
+                <span class="beard-option-selection">
+                  @if (selectedBeardSupplement === supplement.value) {
+                    ✓ SELECCIONADO
+                  } @else {
+                    SELECCIONAR
+                  }
+                </span>
+              </button>
+            }
+          </div>
+
+          <div class="booking-price-summary">
+            <div>
+              <span>Servicio principal</span>
+              <strong>{{ getSelectedService()?.price ?? 0 | number: '1.2-2' }} €</strong>
+            </div>
+
+            <div>
+              <span>Complemento de barba</span>
+              <strong>+{{ getSelectedBeardSupplement().price | number: '1.2-2' }} €</strong>
+            </div>
+
+            <div class="booking-price-total">
+              <span>Precio total</span>
+              <strong>{{ getTotalPrice() | number: '1.2-2' }} €</strong>
+            </div>
+          </div>
+        </section>
+      }
+    </section>
+  }
+
+  @if (bookingStep === 2) {
+    <section class="services-section booking-date-section">
+      <div class="services-heading">
+        <div>
+          <p class="section-eyebrow">ELIGE TU MOMENTO</p>
+          <h2>Fecha y hora</h2>
+          <p class="section-description">
+            Servicio seleccionado: <strong>{{ getSelectedServiceName() }}</strong>
+          </p>
+          <p class="date-step-price">
+            Total: <strong>{{ getTotalPrice() | number: '1.2-2' }} €</strong>
+          </p>
+        </div>
+      </div>
+
+      <div class="date-picker-panel">
+        <label for="appointment-date">Selecciona el día</label>
+
+        <input
+          id="appointment-date"
+          type="date"
+          [value]="selectedDate"
+          [min]="minimumDate"
+          [max]="maximumDate"
+          (change)="onDateChange($any($event.target).value)"
+        />
+
+        <div class="availability-heading">
+          <h3>Horarios disponibles</h3>
+          <p>Selecciona una hora para continuar.</p>
+        </div>
+
+        @if (loadingAvailability) {
+          <div class="loading-state">
+            <span class="loading-spinner" aria-hidden="true"></span>
+            <p>Consultando disponibilidad...</p>
+          </div>
+        } @else if (availabilityError) {
+          <div class="error-state">
+            <p>{{ availabilityError }}</p>
+            <button type="button" class="retry-button" (click)="loadAvailability()">
+              Volver a consultar
+            </button>
+          </div>
+        } @else if (availableTimes.length === 0) {
+          <div class="empty-state">
+            <h3>No hay horarios disponibles</h3>
+            <p>Prueba con otra fecha para encontrar tu cita.</p>
+          </div>
+        } @else {
+          <div class="time-slots">
+            @for (time of availableTimes; track time) {
+              <button
+                type="button"
+                class="time-slot"
+                [class.selected]="selectedTime === time"
+                [attr.aria-pressed]="selectedTime === time"
+                (click)="selectTime(time)"
+              >
+                {{ time }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (bookingStep === 3) {
+    <section class="services-section confirmation-section">
+      @if (appointmentCreated; as appointment) {
+        <p class="section-eyebrow">OFFCUT · RESERVAS</p>
+        <h2>¡Tu cita está reservada!</h2>
+        <p class="section-description">Hemos guardado tu reserva correctamente.</p>
+
+        <div class="confirmation-card">
+          <div class="confirmation-row">
+            <span>Número de reserva</span>
+            <strong>#{{ appointment.id }}</strong>
+          </div>
+
+          <div class="confirmation-row">
+            <span>Servicio</span>
+            <strong>{{ appointment.serviceName }}</strong>
+          </div>
+
+          <div class="confirmation-row">
+            <span>Complemento de barba</span>
+            <strong>{{ appointment.beardSupplementName }}</strong>
+          </div>
+
+          <div class="confirmation-row">
+            <span>Fecha</span>
+            <strong>{{ appointment.startTime | slice: 0 : 10 }}</strong>
+          </div>
+
+          <div class="confirmation-row">
+            <span>Hora</span>
+            <strong>{{ appointment.startTime | slice: 11 : 16 }}</strong>
+          </div>
+
+          <div class="confirmation-row">
+            <span>Estado</span>
+            <strong>{{ appointment.status }}</strong>
+          </div>
+
+          <div class="confirmation-row confirmation-total">
+            <span>Precio total</span>
+            <strong>{{ appointment.totalPrice | number: '1.2-2' }} €</strong>
+          </div>
+
+          <p class="confirmation-note">
+            Guarda el número de reserva para poder consultarla más adelante.
+          </p>
+        </div>
+      } @else {
+        <p class="section-eyebrow">RESUMEN DE TU RESERVA</p>
+        <h2>Revisa tu selección</h2>
+
+        <div class="confirmation-card">
+          <div class="confirmation-row">
+            <span>Servicio</span>
+            <strong>{{ getSelectedServiceName() }}</strong>
+          </div>
+
+          <div class="confirmation-row">
+            <span>Complemento de barba</span>
+            <strong>{{ getSelectedBeardSupplement().name }}</strong>
+          </div>
+
+          <div class="confirmation-row">
+            <span>Precio del servicio</span>
+            <strong>{{ getSelectedService()?.price ?? 0 | number: '1.2-2' }} €</strong>
+          </div>
+
+          <div class="confirmation-row">
+            <span>Precio del complemento</span>
+            <strong>+{{ getSelectedBeardSupplement().price | number: '1.2-2' }} €</strong>
+          </div>
+
+          <div class="confirmation-row confirmation-total">
+            <span>Precio total estimado</span>
+            <strong>{{ getTotalPrice() | number: '1.2-2' }} €</strong>
+          </div>
+
+          <div class="confirmation-row">
+            <span>Fecha</span>
+            <strong>{{ selectedDate }}</strong>
+          </div>
+
+          <div class="confirmation-row">
+            <span>Hora</span>
+            <strong>{{ selectedTime }}</strong>
+          </div>
+
+          <p class="confirmation-note">
+            Comprueba los datos antes de confirmar. La cita solo se guardará cuando pulses
+            «Confirmar reserva».
+          </p>
+        </div>
+
+        @if (bookingError) {
+          <div class="error-state" role="alert">
+            <p>{{ bookingError }}</p>
+            @if (bookingError.includes('horario')) {
+              <button type="button" class="retry-button" (click)="goBack()">
+                Elegir otra hora
+              </button>
+            }
+          </div>
+        }
+      }
+    </section>
+  }
+
+  @if (selectedServiceId !== null && !loading && bookingStep < 3) {
+    <div class="booking-bottom-bar">
+      <div class="selection-summary">
+        <span class="summary-label">
+          {{ bookingStep === 1 ? 'TU ELECCIÓN' : 'FECHA Y HORA' }}
+        </span>
+
+        <strong>
+          @if (bookingStep === 1) {
+            {{ getSelectedServiceName() }}
+            · {{ getTotalPrice() | number: '1.2-2' }} €
+          } @else {
+            {{ selectedDate }}{{ selectedTime ? ' · ' + selectedTime : '' }} ·
+            {{ getTotalPrice() | number: '1.2-2' }} €
+          }
+        </strong>
+      </div>
+
+      <div class="booking-actions">
+        @if (bookingStep === 2) {
+          <button type="button" class="back-step-button" (click)="goBack()">Volver</button>
+        }
+
+        <button
+          type="button"
+          class="continue-button"
+          [disabled]="
+            (bookingStep === 1 && selectedServiceId === null) ||
+            (bookingStep === 2 &&
+              (selectedTime === null || loadingAvailability || !!availabilityError))
+          "
+          (click)="continueBooking()"
+        >
+          Continuar
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (bookingStep === 3 && !appointmentCreated) {
+    <div class="booking-bottom-bar">
+      <div class="selection-summary">
+        <span class="summary-label">RESUMEN</span>
+        <strong>{{ getTotalPrice() | number: '1.2-2' }} €</strong>
+      </div>
+
+      <div class="booking-actions">
+        <button
+          type="button"
+          class="back-step-button"
+          [disabled]="submittingAppointment"
+          (click)="goBack()"
+        >
+          Modificar selección
+        </button>
+
+        <button
+          type="button"
+          class="continue-button"
+          [disabled]="submittingAppointment"
+          (click)="confirmAppointment()"
+        >
+          @if (submittingAppointment) {
+            Guardando...
+          } @else {
+            Confirmar reserva
+          }
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (appointmentCreated) {
+    <div class="booking-bottom-bar">
+      <div class="selection-summary">
+        <span class="summary-label">RESERVA CONFIRMADA</span>
+        <strong>Reserva #{{ appointmentCreated.id }}</strong>
+      </div>
+
+      <a routerLink="/" class="continue-button">
+        Volver al inicio
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  }
+</main>

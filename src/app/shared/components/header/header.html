@@ -1,8 +1,18 @@
-<header class="header" [class.header-scrolled]="isScrolled">
+<header
+  class="header"
+  [class.header-scrolled]="headerScrolled"
+  [class.auth-page-header]="isAuthPage"
+>
   <div class="header-container">
-    <!-- ESTADO INICIAL -->
-    <div class="header-menu-mobile">
-      <button class="menu-button" type="button" aria-label="Abrir menú">
+    <!-- HAMBURGUESA -->
+    <div class="header-menu-mobile" [hidden]="isAuthPage">
+      <button
+        class="menu-button"
+        type="button"
+        aria-label="Abrir menú"
+        [attr.aria-expanded]="menuOpen"
+        (click)="toggleMenu()"
+      >
         <span></span>
         <span></span>
         <span></span>
@@ -10,7 +20,7 @@
     </div>
 
     <!-- LOGO -->
-    <a routerLink="/" class="logo"> OFFCUT </a>
+    <a routerLink="/" class="logo" (click)="closeMenu()"> OFFCUT </a>
 
     <!-- NAVEGACIÓN -->
     <nav class="navigation">
@@ -27,6 +37,19 @@
 
     <!-- ACCIONES -->
     <div class="header-actions">
+      <!-- USUARIO -->
+      <a
+        class="user-button"
+        [routerLink]="isLoggedIn ? null : '/login'"
+        [attr.aria-label]="isLoggedIn ? 'Sesión iniciada' : 'Iniciar sesión'"
+        [attr.title]="isLoggedIn ? userName : 'Iniciar sesión'"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8" r="4"></circle>
+          <path d="M4 21v-2a8 8 0 0 1 16 0v2"></path>
+        </svg>
+      </a>
+
       <!-- IDIOMA -->
       <button class="language-selector" type="button" aria-label="Seleccionar idioma">
         <span>ES</span>
@@ -36,11 +59,48 @@
       <!-- CARRITO -->
       <a routerLink="/carrito" class="cart-button" aria-label="Carrito">
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.4L21 8H6" />
-          <circle cx="9" cy="20" r="1.3" />
-          <circle cx="18" cy="20" r="1.3" />
+          <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.4L21 8H6"></path>
+          <circle cx="9" cy="20" r="1.3"></circle>
+          <circle cx="18" cy="20" r="1.3"></circle>
         </svg>
       </a>
     </div>
   </div>
+
+  <!-- MENÚ DESPLEGABLE -->
+  @if (menuOpen) {
+    <div class="menu-backdrop" (click)="closeMenu()"></div>
+
+    <nav class="dropdown-menu" aria-label="Menú principal">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        (click)="closeMenu()"
+      >
+        Inicio
+      </a>
+
+      <a routerLink="/galeria" routerLinkActive="active" (click)="closeMenu()"> Galería </a>
+
+      <a routerLink="/productos" routerLinkActive="active" (click)="closeMenu()"> Tienda </a>
+
+      <a routerLink="/servicios" routerLinkActive="active" (click)="closeMenu()"> Servicios </a>
+
+      <a routerLink="/carrito" routerLinkActive="active" (click)="closeMenu()"> Carrito </a>
+
+      @if (isLoggedIn) {
+        <button type="button" class="logout-button" (click)="logout()">Cerrar sesión</button>
+      } @else {
+        <a
+          routerLink="/login"
+          routerLinkActive="active"
+          class="login-menu-link"
+          (click)="closeMenu()"
+        >
+          Iniciar sesión
+        </a>
+      }
+    </nav>
+  }
 </header>
