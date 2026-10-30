@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@ang
 import { RouterLink } from '@angular/router';
 import { SalonServiceApi } from '../../core/services/salon-service';
 import { refreshView } from '../../core/utils/refresh-view';
+import { RevealDirective } from '../../shared/directives/reveal.directive';
 
 interface GalleryPhoto {
   src: string;
@@ -16,7 +17,7 @@ const DEFAULT_PHOTOS: GalleryPhoto[] = [1, 2, 3, 4, 5].map((n) => ({
 
 @Component({
   selector: 'app-galeria',
-  imports: [RouterLink],
+  imports: [RouterLink, RevealDirective],
   templateUrl: './galeria.html',
   styleUrl: './galeria.css',
 })

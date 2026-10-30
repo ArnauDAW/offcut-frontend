@@ -1,49 +1,62 @@
+<!-- HERO -->
 <section class="hero">
   <div class="hero-image">
     <div class="hero-image-overlay"></div>
 
     <div class="hero-content">
-      <div class="hero-title">
-        <span>PELUQUERÍA</span>
-        <span>& BARBERÍA</span>
-      </div>
+      <span class="hero-status" [class.is-open]="openStatus.open">
+        <span class="status-dot" aria-hidden="true"></span>
+        {{ openStatus.label }}
+      </span>
 
-      <a routerLink="/citas" class="hero-booking-button"> RESERVAR CITA </a>
+      <h1 class="hero-title">
+        <span>Barbería</span>
+        <span class="hero-title-accent">OFFCUT</span>
+      </h1>
+
+      <div class="hero-actions">
+        <a routerLink="/citas" class="button button-gold">
+          Reservar cita
+          <span aria-hidden="true">→</span>
+        </a>
+        <a
+          routerLink="/"
+          fragment="servicios"
+          class="button button-glass"
+          (click)="scrollToSection('servicios', $event)"
+        >Ver servicios</a>
+      </div>
     </div>
+
+    <a
+      routerLink="/"
+      fragment="ultimos-cortes"
+      class="hero-scroll"
+      aria-label="Seguir bajando"
+      (click)="scrollToSection('ultimos-cortes', $event)"
+    >
+      <span></span>
+    </a>
   </div>
 </section>
 
-<section class="latest-cuts">
-  <div class="latest-cuts-header">
-    <div class="editorial-header">
-      <div class="editorial-topline">
-        <span> OFFCUT </span>
-
-        <span> PELUQUERÍA & BARBERÍA </span>
+<!-- ÚLTIMOS CORTES -->
+<section class="latest-cuts" id="ultimos-cortes">
+  <div class="section-inner">
+    <header class="section-header section-header-row" appReveal>
+      <div>
+        <span class="kicker">Nuestro trabajo</span>
+        <h2 class="section-title">Últimos cortes</h2>
       </div>
 
-      <div class="editorial-title">
-        <span>ÚLTIMOS</span>
-
-        <span class="editorial-outline">CORTES.</span>
-      </div>
-
-      <div class="editorial-bottomline">
-        <span class="editorial-number"> 01 </span>
-
-        <span class="editorial-description"> NUESTRO TRABAJO </span>
-
-        <span class="editorial-line"></span>
-
-        <a routerLink="/galeria" class="gallery-link">
-          VER GALERÍA
-          <span>↗</span>
-        </a>
-      </div>
-    </div>
+      <a routerLink="/galeria" class="text-link">
+        Ver galería completa
+        <span aria-hidden="true">↗</span>
+      </a>
+    </header>
   </div>
 
-  <div class="carousel-container">
+  <div class="carousel-container" appReveal>
     <button
       class="carousel-button carousel-button-left"
       type="button"
@@ -63,15 +76,10 @@
               loading="lazy"
               decoding="async"
             />
+            <span class="cut-number">{{ cut.number }}</span>
           </div>
 
-          <div class="cut-caption">
-            <span class="cut-number">
-              {{ cut.number }}
-            </span>
-
-            <span class="cut-name">{{ cut.title || 'OFFCUT CUT' }}</span>
-          </div>
+          <p class="cut-caption">{{ cut.title || 'Corte OFFCUT' }}</p>
         </article>
       }
     </div>
@@ -87,25 +95,16 @@
   </div>
 
   <div class="carousel-info">
-    <div class="carousel-progress">
+    <div class="carousel-progress" aria-hidden="true">
       @for (cut of cuts; track $index) {
-        <span [class.progress-active]="currentSlide === $index"> </span>
+        <span [class.progress-active]="currentSlide === $index"></span>
       }
     </div>
 
     <div class="carousel-counter">
-      <strong>
-        {{ (currentSlide + 1).toString().padStart(2, '0') }}
-      </strong>
-
-      <span>/</span>
-
-      <span>
-        {{ cuts.length.toString().padStart(2, '0') }}
-      </span>
+      <strong>{{ (currentSlide + 1).toString().padStart(2, '0') }}</strong>
+      <span>/ {{ cuts.length.toString().padStart(2, '0') }}</span>
     </div>
-
-    <div class="carousel-hint">ARRASTRA PARA EXPLORAR</div>
   </div>
 </section>
 
@@ -114,37 +113,32 @@
 
 <!-- CONTACTO -->
 <section class="contact" id="contacto" aria-labelledby="contact-title">
-  <div class="contact-inner">
-    <div class="editorial-topline contact-topline">
-      <span> OFFCUT </span>
-      <span> CONTACTO Y UBICACIÓN </span>
-    </div>
-
-    <h2 class="contact-title" id="contact-title">
-      <span>VEN A</span>
-      <span class="contact-outline">VERNOS.</span>
-    </h2>
+  <div class="section-inner">
+    <header class="section-header" appReveal>
+      <span class="kicker">Contacto y ubicación</span>
+      <h2 class="section-title" id="contact-title">Ven a vernos</h2>
+    </header>
 
     <div class="contact-grid">
-      <div class="contact-info">
+      <div class="contact-info" appReveal>
         <div class="contact-block">
-          <span class="contact-label">DIRECCIÓN</span>
+          <span class="contact-label">Dirección</span>
           <address>
             <strong>{{ salon.name }}</strong>
             {{ address }}
           </address>
           <div class="contact-actions">
-            <a class="contact-button" [href]="mapsUrl" target="_blank" rel="noopener">
-              ABRIR EN GOOGLE MAPS <span aria-hidden="true">↗</span>
+            <a class="button button-gold" [href]="mapsUrl" target="_blank" rel="noopener">
+              Abrir en Google Maps <span aria-hidden="true">↗</span>
             </a>
-            <a class="contact-button contact-button-ghost" [href]="directionsUrl" target="_blank" rel="noopener">
-              CÓMO LLEGAR
+            <a class="button button-outline-light" [href]="directionsUrl" target="_blank" rel="noopener">
+              Cómo llegar
             </a>
           </div>
         </div>
 
         <div class="contact-block">
-          <span class="contact-label">HORARIO</span>
+          <span class="contact-label">Horario</span>
           <dl class="contact-hours">
             @for (slot of salon.hours; track slot.days) {
               <div>
@@ -157,27 +151,25 @@
 
         @if (salon.phone) {
           <div class="contact-block">
-            <span class="contact-label">TELÉFONO</span>
+            <span class="contact-label">Teléfono</span>
             <a class="contact-phone" [href]="'tel:' + salon.phone">{{ salon.phone }}</a>
           </div>
         }
 
         <div class="contact-block contact-app">
-          <span class="contact-label">APP OFFCUT</span>
+          <span class="contact-label">App OFFCUT</span>
           <p>Reserva desde el móvil en segundos instalando la app de OFFCUT.</p>
           @if (salon.pwaUrl) {
-            <a class="contact-button" [href]="salon.pwaUrl" target="_blank" rel="noopener">
-              DESCARGAR LA APP <span aria-hidden="true">↗</span>
+            <a class="button button-gold" [href]="salon.pwaUrl" target="_blank" rel="noopener">
+              Descargar la app <span aria-hidden="true">↗</span>
             </a>
           } @else {
-            <span class="contact-button contact-button-disabled" aria-disabled="true">
-              PRÓXIMAMENTE
-            </span>
+            <span class="button button-disabled" aria-disabled="true">Próximamente</span>
           }
         </div>
       </div>
 
-      <div class="contact-map">
+      <div class="contact-map" appReveal [revealDelay]="120">
         <iframe
           [src]="mapsEmbedUrl"
           title="Ubicación de OFFCUT en Google Maps"

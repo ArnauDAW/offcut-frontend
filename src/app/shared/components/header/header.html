@@ -3,6 +3,7 @@
   [class.header-scrolled]="headerScrolled"
   [class.auth-page-header]="isAuthPage"
   [class.panel-page-header]="isPanelPage"
+  [class.header-over-hero]="overHero"
 >
   <div class="header-container">
     <!-- HAMBURGUESA (en los paneles se sustituye por "volver al inicio") -->
@@ -32,23 +33,37 @@
 
     <!-- NAVEGACIÓN -->
     <nav class="navigation" aria-label="Navegación principal">
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-        Inicio
-      </a>
+      <a routerLink="/" [class.active]="activeNav === 'inicio'" (click)="goToSection('inicio', $event)">Inicio</a>
 
-      <a routerLink="/galeria" routerLinkActive="active"> Galería </a>
+      <a routerLink="/galeria" [class.active]="activeNav === 'galeria'">Galería</a>
 
-      <a routerLink="/" fragment="servicios" (click)="goToSection('servicios', $event)"> Servicios </a>
+      <a
+        routerLink="/"
+        fragment="servicios"
+        [class.active]="activeNav === 'servicios'"
+        (click)="goToSection('servicios', $event)"
+        >Servicios</a
+      >
 
       @if (shopEnabled) {
         <a routerLink="/productos" routerLinkActive="active"> Tienda </a>
       }
 
-      <a routerLink="/" fragment="contacto" (click)="goToSection('contacto', $event)"> Contacto </a>
+      <a
+        routerLink="/"
+        fragment="contacto"
+        [class.active]="activeNav === 'contacto'"
+        (click)="goToSection('contacto', $event)"
+        >Contacto</a
+      >
     </nav>
 
     <!-- ACCIONES -->
     <div class="header-actions">
+      @if (!isPanelPage) {
+        <a routerLink="/citas" class="header-cta">Reservar</a>
+      }
+
       <!-- USUARIO -->
       <a
         class="user-button"
@@ -98,18 +113,17 @@
     <div class="menu-backdrop" aria-hidden="true" (click)="closeMenu()"></div>
 
     <nav class="dropdown-menu" aria-label="Menú principal">
+      <a routerLink="/" [class.active]="activeNav === 'inicio'" (click)="goToSection('inicio', $event)">Inicio</a>
+
+      <a routerLink="/galeria" [class.active]="activeNav === 'galeria'" (click)="closeMenu()">Galería</a>
+
       <a
         routerLink="/"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: true }"
-        (click)="closeMenu()"
+        fragment="servicios"
+        [class.active]="activeNav === 'servicios'"
+        (click)="goToSection('servicios', $event)"
+        >Servicios</a
       >
-        Inicio
-      </a>
-
-      <a routerLink="/galeria" routerLinkActive="active" (click)="closeMenu()"> Galería </a>
-
-      <a routerLink="/" fragment="servicios" (click)="goToSection('servicios', $event)"> Servicios </a>
 
       @if (shopEnabled) {
         <a routerLink="/productos" routerLinkActive="active" (click)="closeMenu()"> Tienda </a>
@@ -117,7 +131,13 @@
         <a routerLink="/carrito" routerLinkActive="active" (click)="closeMenu()"> Carrito </a>
       }
 
-      <a routerLink="/" fragment="contacto" (click)="goToSection('contacto', $event)"> Contacto </a>
+      <a
+        routerLink="/"
+        fragment="contacto"
+        [class.active]="activeNav === 'contacto'"
+        (click)="goToSection('contacto', $event)"
+        >Contacto</a
+      >
 
       @if (isLoggedIn) {
         <a [routerLink]="userPanelUrl" routerLinkActive="active" (click)="closeMenu()">

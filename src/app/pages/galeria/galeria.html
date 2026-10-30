@@ -1,13 +1,7 @@
 <section class="gallery-page">
-  <header class="editorial">
-    <div class="topline">
-      <span>OFFCUT</span>
-      <span>NUESTRO TRABAJO</span>
-    </div>
-    <h1>
-      <span>GALERÍA</span>
-      <span class="outline">DE CORTES.</span>
-    </h1>
+  <header class="page-header">
+    <span class="kicker">Nuestro trabajo</span>
+    <h1 class="section-title">Galería de <em>cortes</em></h1>
     <p class="intro">Cortes, degradados y arreglos de barba recientes hechos en el salón.</p>
   </header>
 
@@ -22,26 +16,36 @@
         <button
           type="button"
           class="gallery-item"
+          appReveal
+          [revealDelay]="(i % 4) * 80"
           (click)="open(i)"
           [attr.aria-label]="'Ampliar foto ' + (i + 1)"
         >
-          <img
-            [src]="image.src"
-            [alt]="image.title || 'Trabajo de OFFCUT ' + number(i)"
-            loading="lazy"
-            decoding="async"
-          />
+          <span class="gallery-photo">
+            <img
+              [src]="image.src"
+              [alt]="image.title || 'Trabajo de OFFCUT ' + number(i)"
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="gallery-zoom" aria-hidden="true">⤢</span>
+          </span>
           <span class="gallery-caption">
             <span class="gallery-number">{{ number(i) }}</span>
-            {{ image.title || 'OFFCUT CUT' }}
+            <span>{{ image.title || 'Corte OFFCUT' }}</span>
           </span>
         </button>
       }
     </div>
 
-    <div class="gallery-cta">
-      <span>¿TE GUSTA ALGUNO?</span>
-      <a routerLink="/citas" class="cta-button">RESERVAR CITA</a>
+    <div class="gallery-cta" appReveal>
+      <div>
+        <h2>¿Te gusta alguno?</h2>
+        <p>Cuéntanoslo al reservar y lo hacemos a tu medida.</p>
+      </div>
+      <a routerLink="/citas" class="button button-gold">
+        Reservar cita <span aria-hidden="true">→</span>
+      </a>
     </div>
   }
 </section>
@@ -60,7 +64,7 @@
     <figure (click)="$event.stopPropagation()">
       <img [src]="image.src" [alt]="image.title || 'Trabajo de OFFCUT'" />
       <figcaption>
-        <span>{{ image.title || 'OFFCUT CUT' }}</span>
+        <span>{{ image.title || 'Corte OFFCUT' }}</span>
         <span>{{ number(selectedIndex) }} / {{ number(images.length - 1) }}</span>
       </figcaption>
     </figure>

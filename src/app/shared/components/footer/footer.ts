@@ -1,6 +1,7 @@
-import { Component, HostListener, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, inject } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter } from 'rxjs';
 import { SALON_INFO, salonFullAddress } from '../../../core/config/salon-info';
 
 @Component({
@@ -17,6 +18,14 @@ export class Footer {
   readonly year = new Date().getFullYear();
 
   showBackToTop = false;
+
+  constructor() {
+    // Sin zone.js el pie no se repinta solo al cambiar de página (se oculta en los paneles).
+    const cdr = inject(ChangeDetectorRef);
+    this.router.events
+      .pipe(filter((event) => event instanceof NavigationEnd))
+      .subscribe(() => cdr.markForCheck());
+  }
 
   // Los paneles de cliente y administración tienen su propio diseño a pantalla completa.
   get hidden(): boolean {
