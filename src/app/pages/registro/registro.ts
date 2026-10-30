@@ -10,7 +10,7 @@ import { Auth } from '../../core/services/auth';
   selector: 'app-registro',
   imports: [FormsModule, RouterLink],
   templateUrl: './registro.html',
-  styleUrl: './registro.css',
+  styleUrl: '../auth-shared.css',
 })
 export class Registro implements AfterViewInit, OnDestroy {
   private auth = inject(Auth);

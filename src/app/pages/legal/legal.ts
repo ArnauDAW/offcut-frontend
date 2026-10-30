@@ -5,9 +5,9 @@ import { SALON_INFO, salonFullAddress } from '../../core/config/salon-info';
 export type LegalDocument = 'privacidad' | 'cookies' | 'aviso-legal';
 
 const TITLES: Record<LegalDocument, [string, string]> = {
-  privacidad: ['POLÍTICA DE', 'PRIVACIDAD.'],
-  cookies: ['POLÍTICA DE', 'COOKIES.'],
-  'aviso-legal': ['AVISO', 'LEGAL.'],
+  privacidad: ['Política de', 'privacidad'],
+  cookies: ['Política de', 'cookies'],
+  'aviso-legal': ['Aviso', 'legal'],
 };
 
 /*

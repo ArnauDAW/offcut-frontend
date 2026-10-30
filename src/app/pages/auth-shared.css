@@ -1,0 +1,402 @@
+/* =========================================================
+   LOGIN Y REGISTRO · estilo compartido
+   ========================================================= */
+.login-page,
+.register-page {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 130px 24px 72px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(184, 179, 82, 0.18), transparent 32%),
+    radial-gradient(circle at 88% 82%, rgba(184, 113, 76, 0.12), transparent 30%),
+    var(--cream);
+  color: var(--ink);
+}
+
+/* VOLVER AL INICIO */
+.back-home {
+  position: absolute;
+  top: 104px;
+  left: 32px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px 9px 12px;
+  border: 1px solid var(--sand);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    color 0.2s ease,
+    box-shadow 0.25s var(--ease);
+}
+
+.back-home:hover {
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+}
+
+.back-home svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.25s var(--ease);
+}
+
+.back-home:hover svg {
+  transform: translateX(-3px);
+}
+
+/* TARJETA */
+.login-container,
+.register-container {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  padding: 44px 40px 36px;
+  border: 1px solid var(--sand);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  box-shadow: var(--shadow-lift);
+  animation: auth-in 0.7s var(--ease) both;
+}
+
+@keyframes auth-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/* ENCABEZADO */
+.login-heading,
+.register-heading {
+  margin-bottom: 30px;
+}
+
+.eyebrow {
+  display: inline-block;
+  margin-bottom: 14px;
+  color: var(--gold-text);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.login-heading h1,
+.register-heading h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 5vw, 42px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.login-heading > p,
+.register-heading > p {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* FORMULARIO */
+.login-form,
+.register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-field label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.optional-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.form-field input,
+:host ::ng-deep .iti input {
+  width: 100%;
+  min-width: 0;
+  height: 54px;
+  padding: 0 16px;
+  border: 1.5px solid var(--sand);
+  border-radius: 14px;
+  outline: none;
+  background: var(--cream);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.form-field input:focus,
+:host ::ng-deep .iti input:focus {
+  border-color: var(--gold);
+  background: var(--paper);
+  box-shadow: 0 0 0 4px rgba(184, 179, 82, 0.18);
+}
+
+.form-field input::placeholder {
+  color: #a79e91;
+}
+
+.field-hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* TELÉFONO INTERNACIONAL */
+:host ::ng-deep .iti {
+  display: block;
+  width: 100%;
+}
+
+:host ::ng-deep .iti__dropdown-content {
+  z-index: 20;
+  max-width: calc(100vw - 48px);
+  border: 1px solid var(--sand);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lift);
+}
+
+/* CONTRASEÑA */
+.password-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrapper input {
+  padding-right: 96px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 8px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.password-toggle:hover {
+  background: var(--cream-deep);
+}
+
+/* TELÉFONO REGISTRADO */
+.phone-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--cream-deep);
+}
+
+.summary-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.phone-summary strong {
+  font-size: 16px;
+}
+
+/* BOTÓN PRINCIPAL */
+.login-button,
+.register-button {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 6px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.25s var(--ease),
+    box-shadow 0.25s var(--ease);
+}
+
+.login-button:hover:not(:disabled),
+.register-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(30, 41, 69, 0.28);
+}
+
+.login-button:disabled,
+.register-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* SOLICITAR OTRO CÓDIGO */
+.resend-button {
+  align-self: center;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.resend-button:hover:not(:disabled) {
+  color: var(--gold-text);
+}
+
+.resend-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ENLACES */
+.register-link,
+.login-link {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.register-link a,
+.login-link a {
+  margin-left: 4px;
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* MENSAJES */
+.login-error,
+.register-error,
+.register-success {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.register-error,
+.register-success {
+  margin-bottom: 20px;
+}
+
+.login-error,
+.register-error {
+  background: #fbebe7;
+  color: var(--danger);
+}
+
+.register-success {
+  background: #eaf3e9;
+  color: var(--success);
+}
+
+/* FIRMA DE MARCA */
+.login-footer,
+.register-footer {
+  margin-top: 34px;
+  padding-top: 22px;
+  border-top: 1px solid var(--sand);
+  text-align: center;
+}
+
+.login-footer span,
+.register-footer span {
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0.3em;
+}
+
+.login-footer p,
+.register-footer p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-style: italic;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .login-page,
+  .register-page {
+    padding: 150px 16px 48px;
+  }
+
+  .back-home {
+    top: 90px;
+    left: 16px;
+  }
+
+  .login-container,
+  .register-container {
+    padding: 32px 22px 28px;
+  }
+
+  :host ::ng-deep .iti__dropdown-content {
+    max-width: calc(100vw - 44px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-container,
+  .register-container {
+    animation: none;
+  }
+}

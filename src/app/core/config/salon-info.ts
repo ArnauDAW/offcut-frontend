@@ -3,7 +3,7 @@
  * los usan la portada (Servicios y Contacto), el pie de página y los textos legales.
  */
 export const SALON_INFO = {
-  name: 'OFFCUT Peluquería & Barbería',
+  name: 'OFFCUT Barbería',
 
   // TODO(OFFCUT): sustituir por la dirección real del salón.
   address: {
@@ -43,6 +43,61 @@ export const SALON_INFO = {
     { days: 'Domingo', time: 'Cerrado' },
   ],
 };
+
+/**
+ * Franjas de apertura por día de la semana (0 = domingo … 6 = sábado).
+ * Debe coincidir con `hours` y con el horario que valida el backend.
+ */
+const OPENING_RANGES: Record<number, [string, string][]> = {
+  0: [],
+  1: [['09:00', '14:00'], ['16:00', '20:00']],
+  2: [['09:00', '14:00'], ['16:00', '20:00']],
+  3: [['09:00', '14:00'], ['16:00', '20:00']],
+  4: [['09:00', '14:00'], ['16:00', '20:00']],
+  5: [['09:00', '14:00'], ['16:00', '20:00']],
+  6: [['10:00', '14:00']],
+};
+
+const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+export interface OpenStatus {
+  open: boolean;
+  label: string;
+}
+
+/** Indica si el salón está abierto ahora y cuándo cierra o vuelve a abrir. */
+export function salonOpenStatus(now = new Date()): OpenStatus {
+  const minutes = (time: string) => {
+    const [h, m] = time.split(':').map(Number);
+    return h * 60 + m;
+  };
+  const current = now.getHours() * 60 + now.getMinutes();
+  const today = OPENING_RANGES[now.getDay()];
+
+  const openRange = today.find(([from, to]) => current >= minutes(from) && current < minutes(to));
+
+  if (openRange) {
+    return { open: true, label: `Abierto ahora · hasta las ${openRange[1]}` };
+  }
+
+  const laterToday = today.find(([from]) => minutes(from) > current);
+
+  if (laterToday) {
+    return { open: false, label: `Cerrado · abrimos hoy a las ${laterToday[0]}` };
+  }
+
+  for (let offset = 1; offset <= 7; offset++) {
+    const day = (now.getDay() + offset) % 7;
+    const first = OPENING_RANGES[day][0];
+
+    if (first) {
+      const when = offset === 1 ? 'mañana' : `el ${WEEKDAYS[day]}`;
+      return { open: false, label: `Cerrado · abrimos ${when} a las ${first[0]}` };
+    }
+  }
+
+  return { open: false, label: 'Cerrado' };
+}
 
 export function salonFullAddress(): string {
   const { street, postalCode, city } = SALON_INFO.address;

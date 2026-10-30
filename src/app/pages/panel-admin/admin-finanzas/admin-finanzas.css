@@ -59,7 +59,7 @@
 }
 
 .kpi-negative strong {
-  color: #b91c1c;
+  color: var(--danger);
 }
 
 .kpi-muted strong {

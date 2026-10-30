@@ -51,7 +51,7 @@ h3 {
 }
 
 .eyebrow {
-  color: #a0844f;
+  color: var(--gold-text);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1.5px;
@@ -63,7 +63,7 @@ h3 {
   margin-bottom: 16px;
   padding: 20px;
   border: 1px solid var(--admin-border);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--admin-surface);
   box-shadow: var(--admin-shadow-sm);
 }
@@ -81,7 +81,7 @@ h3 {
   gap: 6px;
   min-height: 36px;
   padding: 0 14px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -117,7 +117,7 @@ h3 {
 }
 
 .link-button.danger {
-  color: #b91c1c;
+  color: var(--danger);
 }
 
 .field,
@@ -137,7 +137,7 @@ select {
   min-height: 36px;
   padding: 0 10px;
   border: 1px solid var(--admin-border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: #fff;
   color: var(--admin-text-main);
   font: inherit;
@@ -147,21 +147,21 @@ select {
 .notice {
   margin: 12px 0;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   font-size: 12px;
   font-weight: 600;
 }
 
 .notice-error {
-  border: 1px solid #fecaca;
-  background: #fef2f2;
-  color: #991b1b;
+  border: 1px solid #ecc5bb;
+  background: #f8e6e1;
+  color: var(--danger);
 }
 
 .notice-success {
-  border: 1px solid #bbf7d0;
-  background: #f0fdf4;
-  color: #166534;
+  border: 1px solid #c7dbc0;
+  background: #e8f0e4;
+  color: var(--success);
 }
 
 .empty-state {
@@ -172,7 +172,7 @@ select {
   min-height: 120px;
   padding: 20px;
   border: 1px dashed var(--admin-border);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: #fff;
   color: var(--admin-text-muted);
   font-size: 12px;

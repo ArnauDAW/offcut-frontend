@@ -25,7 +25,7 @@ import {
 export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   RENT: 'Alquiler',
   SUPPLIES: 'Suministros (luz, agua, internet)',
-  PRODUCTS: 'Productos de peluquería',
+  PRODUCTS: 'Productos de barbería',
   SALARIES: 'Personal',
   TAXES: 'Impuestos y gestoría',
   EQUIPMENT: 'Equipamiento',

@@ -10,7 +10,7 @@ import { Auth } from '../../core/services/auth';
   selector: 'app-login',
   imports: [FormsModule, RouterLink],
   templateUrl: './login.html',
-  styleUrl: './login.css',
+  styleUrl: '../auth-shared.css',
 })
 export class Login implements AfterViewInit, OnDestroy {
   private auth = inject(Auth);

@@ -7,10 +7,11 @@ import {
 } from '../../../core/services/salon-service';
 import { SALON_INFO } from '../../../core/config/salon-info';
 import { refreshView } from '../../../core/utils/refresh-view';
+import { RevealDirective } from '../../../shared/directives/reveal.directive';
 
 @Component({
   selector: 'app-servicios-section',
-  imports: [RouterLink],
+  imports: [RouterLink, RevealDirective],
   templateUrl: './servicios-section.html',
   styleUrl: './servicios-section.css',
 })
