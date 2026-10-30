@@ -57,7 +57,12 @@
       @for (cut of carouselCuts; track $index) {
         <article class="cut-slide">
           <div class="cut-image">
-            <img [src]="cut.image" [alt]="'Corte de pelo OFFCUT ' + cut.number" />
+            <img
+              [src]="cut.image"
+              [alt]="cut.title || 'Corte de pelo OFFCUT ' + cut.number"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
 
           <div class="cut-caption">
@@ -65,7 +70,7 @@
               {{ cut.number }}
             </span>
 
-            <span class="cut-name"> OFFCUT CUT </span>
+            <span class="cut-name">{{ cut.title || 'OFFCUT CUT' }}</span>
           </div>
         </article>
       }
@@ -101,5 +106,86 @@
     </div>
 
     <div class="carousel-hint">ARRASTRA PARA EXPLORAR</div>
+  </div>
+</section>
+
+<!-- SERVICIOS -->
+<app-servicios-section />
+
+<!-- CONTACTO -->
+<section class="contact" id="contacto" aria-labelledby="contact-title">
+  <div class="contact-inner">
+    <div class="editorial-topline contact-topline">
+      <span> OFFCUT </span>
+      <span> CONTACTO Y UBICACIÓN </span>
+    </div>
+
+    <h2 class="contact-title" id="contact-title">
+      <span>VEN A</span>
+      <span class="contact-outline">VERNOS.</span>
+    </h2>
+
+    <div class="contact-grid">
+      <div class="contact-info">
+        <div class="contact-block">
+          <span class="contact-label">DIRECCIÓN</span>
+          <address>
+            <strong>{{ salon.name }}</strong>
+            {{ address }}
+          </address>
+          <div class="contact-actions">
+            <a class="contact-button" [href]="mapsUrl" target="_blank" rel="noopener">
+              ABRIR EN GOOGLE MAPS <span aria-hidden="true">↗</span>
+            </a>
+            <a class="contact-button contact-button-ghost" [href]="directionsUrl" target="_blank" rel="noopener">
+              CÓMO LLEGAR
+            </a>
+          </div>
+        </div>
+
+        <div class="contact-block">
+          <span class="contact-label">HORARIO</span>
+          <dl class="contact-hours">
+            @for (slot of salon.hours; track slot.days) {
+              <div>
+                <dt>{{ slot.days }}</dt>
+                <dd>{{ slot.time }}</dd>
+              </div>
+            }
+          </dl>
+        </div>
+
+        @if (salon.phone) {
+          <div class="contact-block">
+            <span class="contact-label">TELÉFONO</span>
+            <a class="contact-phone" [href]="'tel:' + salon.phone">{{ salon.phone }}</a>
+          </div>
+        }
+
+        <div class="contact-block contact-app">
+          <span class="contact-label">APP OFFCUT</span>
+          <p>Reserva desde el móvil en segundos instalando la app de OFFCUT.</p>
+          @if (salon.pwaUrl) {
+            <a class="contact-button" [href]="salon.pwaUrl" target="_blank" rel="noopener">
+              DESCARGAR LA APP <span aria-hidden="true">↗</span>
+            </a>
+          } @else {
+            <span class="contact-button contact-button-disabled" aria-disabled="true">
+              PRÓXIMAMENTE
+            </span>
+          }
+        </div>
+      </div>
+
+      <div class="contact-map">
+        <iframe
+          [src]="mapsEmbedUrl"
+          title="Ubicación de OFFCUT en Google Maps"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen
+        ></iframe>
+      </div>
+    </div>
   </div>
 </section>

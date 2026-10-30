@@ -1,17 +1,54 @@
-import { AfterViewInit, Component, ElementRef, ViewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  OnInit,
+  ViewChild,
+  inject,
+} from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
+import { SalonServiceApi } from '../../core/services/salon-service';
+import { ServiciosSection } from './servicios-section/servicios-section';
+import {
+  SALON_INFO,
+  salonFullAddress,
+  salonMapsEmbedUrl,
+  salonMapsUrl,
+} from '../../core/config/salon-info';
+
+interface CarouselCut {
+  image: string;
+  number: string;
+  title?: string | null;
+}
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink],
+  imports: [RouterLink, ServiciosSection],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
-export class Home implements AfterViewInit {
+export class Home implements OnInit, AfterViewInit {
+  private readonly salonServiceApi = inject(SalonServiceApi);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  // CONTACTO
+  readonly salon = SALON_INFO;
+  readonly address = salonFullAddress();
+  readonly mapsUrl = salonMapsUrl();
+  readonly directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+    salonFullAddress(),
+  )}`;
+  // URL construida a partir de la configuración propia, no de datos del usuario.
+  readonly mapsEmbedUrl = inject(DomSanitizer).bypassSecurityTrustResourceUrl(salonMapsEmbedUrl());
+
   @ViewChild('cutsCarousel')
   cutsCarousel!: ElementRef<HTMLDivElement>;
 
-  readonly cuts = [
+  // Imágenes por defecto mientras no haya fotos subidas desde el panel de administración.
+  cuts: CarouselCut[] = [
     {
       image: '/images/cut-01.jpg',
       number: '01',
@@ -34,17 +71,39 @@ export class Home implements AfterViewInit {
     },
   ];
 
-  readonly carouselCuts = [...this.cuts, ...this.cuts, ...this.cuts];
+  carouselCuts: CarouselCut[] = [...this.cuts, ...this.cuts, ...this.cuts];
 
   currentSlide = 0;
 
-  private readonly originalStart = this.cuts.length;
-
-  private currentIndex = this.originalStart;
+  private currentIndex = this.cuts.length;
 
   private isNormalizing = false;
 
   private normalizeTimeout?: ReturnType<typeof setTimeout>;
+
+  ngOnInit(): void {
+    // La galería gestionada desde el panel sustituye a las imágenes por defecto.
+    this.salonServiceApi.getGallery().subscribe({
+      next: (images) => {
+        if (!images?.length) {
+          return;
+        }
+
+        this.cuts = images.map((image, index) => ({
+          image: this.salonServiceApi.galleryImageUrl(image),
+          number: String(index + 1).padStart(2, '0'),
+          title: image.title,
+        }));
+        this.carouselCuts = [...this.cuts, ...this.cuts, ...this.cuts];
+        this.currentIndex = this.cuts.length;
+        this.currentSlide = 0;
+        this.cdr.detectChanges();
+        this.scrollToIndex(this.currentIndex, false);
+      },
+      // Si la API no responde se mantienen las imágenes por defecto.
+      error: () => undefined,
+    });
+  }
 
   ngAfterViewInit(): void {
     setTimeout(() => {
@@ -120,7 +179,7 @@ export class Home implements AfterViewInit {
     const scrollPosition =
       selectedSlide.offsetLeft - (carousel.clientWidth - selectedSlide.offsetWidth) / 2;
 
-    carousel.scrollTo({
+    if (typeof carousel.scrollTo === "function") carousel.scrollTo({
       left: scrollPosition,
       behavior: smooth ? 'smooth' : 'auto',
     });
@@ -162,3 +221,4 @@ export class Home implements AfterViewInit {
     }
   }
 }
+

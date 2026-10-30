@@ -1,0 +1,108 @@
+@if (!hidden) {
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-columns">
+        <!-- DATOS DEL SALÓN -->
+        <section class="footer-column">
+          <h2 class="footer-heading">OFFCUT</h2>
+          <address class="footer-list">
+            <span>{{ address }}</span>
+            @if (salon.phone) {
+              <a [href]="'tel:' + salon.phone">Tel. {{ salon.phone }}</a>
+            }
+            @if (salon.email) {
+              <a [href]="'mailto:' + salon.email">{{ salon.email }}</a>
+            }
+            @for (slot of salon.hours; track slot.days) {
+              <span class="footer-hours">{{ slot.days }} · {{ slot.time }}</span>
+            }
+          </address>
+        </section>
+
+        <!-- ACCESOS RÁPIDOS -->
+        <nav class="footer-column" aria-label="Accesos rápidos">
+          <h2 class="footer-heading">ACCESOS RÁPIDOS</h2>
+          <ul class="footer-list">
+            <li><a routerLink="/">Inicio</a></li>
+            <li>
+              <a routerLink="/" fragment="servicios" (click)="goToSection('servicios', $event)">
+                Servicios y precios
+              </a>
+            </li>
+            <li><a routerLink="/galeria">Galería</a></li>
+            <li><a routerLink="/citas">Reservar cita</a></li>
+            <li><a routerLink="/panel">Mi cuenta</a></li>
+            <li>
+              <a routerLink="/" fragment="contacto" (click)="goToSection('contacto', $event)">
+                Contacto
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <!-- REDES SOCIALES -->
+        <section class="footer-column">
+          <h2 class="footer-heading">REDES SOCIALES</h2>
+          <ul class="footer-list footer-social">
+            @for (network of salon.social; track network.id) {
+              <li>
+                @if (network.url) {
+                  <a [href]="network.url" target="_blank" rel="noopener">
+                    <ng-container *ngTemplateOutlet="icon; context: { $implicit: network.id }" />
+                    {{ network.label }}
+                  </a>
+                } @else {
+                  <span class="social-pending" [attr.title]="network.label + ' (próximamente)'">
+                    <ng-container *ngTemplateOutlet="icon; context: { $implicit: network.id }" />
+                    {{ network.label }}
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      </div>
+
+      <nav class="footer-legal" aria-label="Información legal">
+        <a routerLink="/politica-de-cookies">Política de cookies</a>
+        <span aria-hidden="true">·</span>
+        <a routerLink="/politica-de-privacidad">Política de privacidad</a>
+        <span aria-hidden="true">·</span>
+        <a routerLink="/aviso-legal">Aviso legal</a>
+      </nav>
+
+      <p class="footer-copyright">
+        © {{ year }} {{ salon.name }} · Todos los derechos reservados
+      </p>
+    </div>
+  </footer>
+
+  @if (showBackToTop) {
+    <button type="button" class="back-to-top" (click)="backToTop()" aria-label="Volver arriba">
+      ↑
+    </button>
+  }
+}
+
+<ng-template #icon let-id>
+  <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+    @switch (id) {
+      @case ('instagram') {
+        <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+        <circle cx="12" cy="12" r="4"></circle>
+        <circle cx="17.5" cy="6.5" r="0.6" class="filled"></circle>
+      }
+      @case ('tiktok') {
+        <path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"></path>
+        <path d="M14 3c.4 2.6 2.2 4.4 5 4.6"></path>
+      }
+      @case ('whatsapp') {
+        <path d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20z"></path>
+        <path d="M9.2 8.6c.3 2.6 2.2 4.8 4.9 5.6l1.2-1.1-1.7-1-.9.6c-.9-.5-1.6-1.2-2-2.1l.6-.9-1-1.7-1.1 1.1z"></path>
+      }
+      @case ('facebook') {
+        <path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"></path>
+      }
+    }
+  </svg>
+</ng-template>

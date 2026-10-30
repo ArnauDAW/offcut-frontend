@@ -1,0 +1,76 @@
+<section class="gallery-page">
+  <header class="editorial">
+    <div class="topline">
+      <span>OFFCUT</span>
+      <span>NUESTRO TRABAJO</span>
+    </div>
+    <h1>
+      <span>GALERÍA</span>
+      <span class="outline">DE CORTES.</span>
+    </h1>
+    <p class="intro">Cortes, degradados y arreglos de barba recientes hechos en el salón.</p>
+  </header>
+
+  @if (loading) {
+    <div class="gallery-state" role="status">
+      <span class="gallery-spinner"></span>
+      Cargando fotografías…
+    </div>
+  } @else {
+    <div class="gallery-grid">
+      @for (image of images; track image.src; let i = $index) {
+        <button
+          type="button"
+          class="gallery-item"
+          (click)="open(i)"
+          [attr.aria-label]="'Ampliar foto ' + (i + 1)"
+        >
+          <img
+            [src]="image.src"
+            [alt]="image.title || 'Trabajo de OFFCUT ' + number(i)"
+            loading="lazy"
+            decoding="async"
+          />
+          <span class="gallery-caption">
+            <span class="gallery-number">{{ number(i) }}</span>
+            {{ image.title || 'OFFCUT CUT' }}
+          </span>
+        </button>
+      }
+    </div>
+
+    <div class="gallery-cta">
+      <span>¿TE GUSTA ALGUNO?</span>
+      <a routerLink="/citas" class="cta-button">RESERVAR CITA</a>
+    </div>
+  }
+</section>
+
+@if (selectedIndex !== null && images[selectedIndex]; as image) {
+  <div class="lightbox" (click)="close()" role="dialog" aria-modal="true" aria-label="Foto ampliada">
+    <button type="button" class="lightbox-close" (click)="close()" aria-label="Cerrar">×</button>
+    <button
+      type="button"
+      class="lightbox-nav lightbox-prev"
+      (click)="move(-1, $event)"
+      aria-label="Anterior"
+    >
+      ←
+    </button>
+    <figure (click)="$event.stopPropagation()">
+      <img [src]="image.src" [alt]="image.title || 'Trabajo de OFFCUT'" />
+      <figcaption>
+        <span>{{ image.title || 'OFFCUT CUT' }}</span>
+        <span>{{ number(selectedIndex) }} / {{ number(images.length - 1) }}</span>
+      </figcaption>
+    </figure>
+    <button
+      type="button"
+      class="lightbox-nav lightbox-next"
+      (click)="move(1, $event)"
+      aria-label="Siguiente"
+    >
+      →
+    </button>
+  </div>
+}

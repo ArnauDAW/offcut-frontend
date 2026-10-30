@@ -1,0 +1,82 @@
+<section class="services-section" id="servicios" aria-labelledby="services-title">
+  <header class="editorial">
+    <div class="topline">
+      <span>OFFCUT</span>
+      <span>SERVICIOS Y PRECIOS</span>
+    </div>
+    <h2 class="title" id="services-title">
+      <span>NUESTROS</span>
+      <span class="outline">SERVICIOS.</span>
+    </h2>
+    <p class="intro">
+      Precios finales con IVA incluido. Elige tu servicio y reserva en el horario que mejor te
+      venga.
+    </p>
+  </header>
+
+  @if (loading) {
+    <div class="state" role="status"><span class="spinner"></span>Cargando servicios…</div>
+  } @else if (errorMessage) {
+    <div class="state state-error" role="alert">
+      {{ errorMessage }}
+      <button type="button" class="button" (click)="load()">REINTENTAR</button>
+    </div>
+  } @else if (services.length === 0) {
+    <div class="state">Pronto publicaremos nuestros servicios.</div>
+  } @else {
+    <ol class="service-list">
+      @for (service of services; track service.id; let i = $index) {
+        <li class="service">
+          <span class="service-number">{{ number(i) }}</span>
+          <div class="service-body">
+            <h3>{{ service.name }}</h3>
+            @if (service.description) {
+              <p>{{ service.description }}</p>
+            }
+            <span class="service-duration">{{ service.durationMinutes }} MIN</span>
+          </div>
+          <strong class="service-price">{{ formatPrice(service.price) }}</strong>
+          <a
+            class="button"
+            routerLink="/citas"
+            [queryParams]="{ servicio: service.id }"
+            [attr.aria-label]="'Reservar ' + service.name"
+          >
+            RESERVAR
+          </a>
+        </li>
+      }
+    </ol>
+  }
+
+  <div class="extras">
+    <section class="extras-block">
+      <span class="label">COMPLEMENTOS DE BARBA</span>
+      <p class="extras-hint">Se añaden a cualquier servicio al reservar (elige uno).</p>
+      <ul class="supplements">
+        @for (supplement of supplements; track supplement.value) {
+          <li>
+            <span>
+              <strong>{{ supplement.name }}</strong>
+              <small>{{ supplement.description }}</small>
+            </span>
+            <strong>+{{ formatPrice(supplement.price) }}</strong>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="extras-block">
+      <span class="label">HORARIO</span>
+      <dl class="hours">
+        @for (slot of hours; track slot.days) {
+          <div>
+            <dt>{{ slot.days }}</dt>
+            <dd>{{ slot.time }}</dd>
+          </div>
+        }
+      </dl>
+      <a class="button button-dark" routerLink="/citas">RESERVAR CITA</a>
+    </section>
+  </div>
+</section>

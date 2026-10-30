@@ -2,37 +2,49 @@
   class="header"
   [class.header-scrolled]="headerScrolled"
   [class.auth-page-header]="isAuthPage"
+  [class.panel-page-header]="isPanelPage"
 >
   <div class="header-container">
-    <!-- HAMBURGUESA -->
+    <!-- HAMBURGUESA (en los paneles se sustituye por "volver al inicio") -->
     <div class="header-menu-mobile" [hidden]="isAuthPage">
-      <button
-        class="menu-button"
-        type="button"
-        aria-label="Abrir menú"
-        [attr.aria-expanded]="menuOpen"
-        (click)="toggleMenu()"
-      >
-        <span></span>
-        <span></span>
-        <span></span>
-      </button>
+      @if (isPanelPage) {
+        <a routerLink="/" class="back-home-link" aria-label="Volver a la página de inicio">
+          <span aria-hidden="true">←</span>
+          <span class="back-home-label">VOLVER AL INICIO</span>
+        </a>
+      } @else {
+        <button
+          class="menu-button"
+          type="button"
+          aria-label="Abrir menú"
+          [attr.aria-expanded]="menuOpen"
+          (click)="toggleMenu()"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      }
     </div>
 
     <!-- LOGO -->
-    <a routerLink="/" class="logo" (click)="closeMenu()"> OFFCUT </a>
+    <a routerLink="/" class="logo" (click)="closeMenu()">OFFCUT</a>
 
     <!-- NAVEGACIÓN -->
-    <nav class="navigation">
+    <nav class="navigation" aria-label="Navegación principal">
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
         Inicio
       </a>
 
       <a routerLink="/galeria" routerLinkActive="active"> Galería </a>
 
-      <a routerLink="/productos" routerLinkActive="active"> Tienda </a>
+      <a routerLink="/" fragment="servicios" (click)="goToSection('servicios', $event)"> Servicios </a>
 
-      <a routerLink="/servicios" routerLinkActive="active"> Servicios </a>
+      @if (shopEnabled) {
+        <a routerLink="/productos" routerLinkActive="active"> Tienda </a>
+      }
+
+      <a routerLink="/" fragment="contacto" (click)="goToSection('contacto', $event)"> Contacto </a>
     </nav>
 
     <!-- ACCIONES -->
@@ -40,36 +52,50 @@
       <!-- USUARIO -->
       <a
         class="user-button"
-        [routerLink]="isLoggedIn ? null : '/login'"
-        [attr.aria-label]="isLoggedIn ? 'Sesión iniciada' : 'Iniciar sesión'"
-        [attr.title]="isLoggedIn ? userName : 'Iniciar sesión'"
+        [class.user-button-logged]="isLoggedIn"
+        [routerLink]="isLoggedIn ? userPanelUrl : '/login'"
+        [attr.aria-label]="isLoggedIn ? (isAdmin ? 'Abrir el panel de administración' : 'Abrir mi panel de cliente') : 'Iniciar sesión'"
+        [attr.title]="isLoggedIn ? (isAdmin ? 'Panel de administración: ' : 'Mi cuenta: ') + userName : 'Iniciar sesión'"
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="8" r="4"></circle>
-          <path d="M4 21v-2a8 8 0 0 1 16 0v2"></path>
-        </svg>
+        @if (isLoggedIn) {
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 21v-2a8 8 0 0 1 16 0v2"></path>
+          </svg>
+
+          <span class="user-button-label">{{ isAdmin ? 'PANEL ADMIN' : 'MI CUENTA' }}</span>
+
+          <span class="user-session-dot" aria-hidden="true"></span>
+        } @else {
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 21v-2a8 8 0 0 1 16 0v2"></path>
+          </svg>
+        }
       </a>
 
       <!-- IDIOMA -->
       <button class="language-selector" type="button" aria-label="Seleccionar idioma">
         <span>ES</span>
-        <span class="language-arrow">⌄</span>
+        <span class="language-arrow" aria-hidden="true">⌄</span>
       </button>
 
-      <!-- CARRITO -->
-      <a routerLink="/carrito" class="cart-button" aria-label="Carrito">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.4L21 8H6"></path>
-          <circle cx="9" cy="20" r="1.3"></circle>
-          <circle cx="18" cy="20" r="1.3"></circle>
-        </svg>
-      </a>
+      <!-- CARRITO (oculto hasta que exista la tienda) -->
+      @if (shopEnabled) {
+        <a routerLink="/carrito" class="cart-button" aria-label="Carrito" title="Carrito">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.4L21 8H6"></path>
+            <circle cx="9" cy="20" r="1.3"></circle>
+            <circle cx="18" cy="20" r="1.3"></circle>
+          </svg>
+        </a>
+      }
     </div>
   </div>
 
   <!-- MENÚ DESPLEGABLE -->
   @if (menuOpen) {
-    <div class="menu-backdrop" (click)="closeMenu()"></div>
+    <div class="menu-backdrop" aria-hidden="true" (click)="closeMenu()"></div>
 
     <nav class="dropdown-menu" aria-label="Menú principal">
       <a
@@ -83,13 +109,21 @@
 
       <a routerLink="/galeria" routerLinkActive="active" (click)="closeMenu()"> Galería </a>
 
-      <a routerLink="/productos" routerLinkActive="active" (click)="closeMenu()"> Tienda </a>
+      <a routerLink="/" fragment="servicios" (click)="goToSection('servicios', $event)"> Servicios </a>
 
-      <a routerLink="/servicios" routerLinkActive="active" (click)="closeMenu()"> Servicios </a>
+      @if (shopEnabled) {
+        <a routerLink="/productos" routerLinkActive="active" (click)="closeMenu()"> Tienda </a>
 
-      <a routerLink="/carrito" routerLinkActive="active" (click)="closeMenu()"> Carrito </a>
+        <a routerLink="/carrito" routerLinkActive="active" (click)="closeMenu()"> Carrito </a>
+      }
+
+      <a routerLink="/" fragment="contacto" (click)="goToSection('contacto', $event)"> Contacto </a>
 
       @if (isLoggedIn) {
+        <a [routerLink]="userPanelUrl" routerLinkActive="active" (click)="closeMenu()">
+          {{ isAdmin ? 'Panel de administración' : 'Mi cuenta' }} · {{ userName }}
+        </a>
+
         <button type="button" class="logout-button" (click)="logout()">Cerrar sesión</button>
       } @else {
         <a
