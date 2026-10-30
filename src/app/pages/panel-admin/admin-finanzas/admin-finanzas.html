@@ -1,0 +1,319 @@
+<section class="page-heading">
+  <div>
+    <span class="eyebrow">CONTROL ECONÓMICO</span>
+    <h1>Finanzas</h1>
+    <p>{{ periodLabel() }} · {{ rangeText() }}</p>
+  </div>
+
+  <div class="heading-actions">
+    <label class="period-select">
+      <span>Periodo</span>
+      <select
+        [ngModel]="period()"
+        (ngModelChange)="setPeriod($event)"
+        aria-label="Periodo de finanzas"
+      >
+        <option value="week">Esta semana</option>
+        <option value="month">Este mes</option>
+        <option value="quarter">Este trimestre</option>
+        <option value="year">Este año</option>
+      </select>
+    </label>
+    <button type="button" class="btn btn-secondary" (click)="exportCsv()">⇩ CSV</button>
+    <button type="button" class="btn btn-secondary" (click)="exportPdf()">⇩ PDF</button>
+  </div>
+</section>
+
+<p class="criteria">
+  <strong>Cómo se calcula:</strong> los ingresos son el precio final (servicio + complemento) de las
+  citas <strong>completadas</strong> cuya fecha cae en el periodo. Una cita pasa a completada
+  automáticamente a las 12:00 del día siguiente si no se ha cancelado. Las citas pendientes o
+  confirmadas solo cuentan como previsión. Los gastos son los que registras abajo.
+</p>
+
+@if (loading() && appointments().length === 0) {
+  <div class="empty-state"><span class="spinner"></span>Cargando citas…</div>
+} @else {
+  <section class="kpi-grid">
+    <article class="kpi kpi-primary">
+      <span>Ingresos</span>
+      <strong>{{ formatPrice(revenue()) }}</strong>
+      <small>{{ completed().length }} citas completadas</small>
+    </article>
+    <article class="kpi">
+      <span>Gastos</span>
+      <strong>{{ formatPrice(expensesTotal()) }}</strong>
+      <small>{{ expenses().length }} gastos registrados</small>
+    </article>
+    <article class="kpi" [class.kpi-negative]="netProfit() < 0">
+      <span>Beneficio neto</span>
+      <strong>{{ formatPrice(netProfit()) }}</strong>
+      <small>Margen {{ margin() | number: '1.0-1' }} %</small>
+    </article>
+    <article class="kpi">
+      <span>Ticket medio</span>
+      <strong>{{ formatPrice(averageTicket()) }}</strong>
+      <small>Por cita completada</small>
+    </article>
+    <article class="kpi">
+      <span>Cobros registrados</span>
+      <strong>{{ formatPrice(registeredPayments()) }}</strong>
+      <small>{{ unregistered().length }} citas sin método de cobro</small>
+    </article>
+    <article class="kpi kpi-muted">
+      <span>Previsión</span>
+      <strong>{{ formatPrice(forecast()) }}</strong>
+      <small>{{ forecastCount() }} citas aún no completadas · {{ cancelledCount() }} canceladas</small>
+    </article>
+  </section>
+
+  <!-- EVOLUCIÓN -->
+  <section class="card">
+    <div class="card-heading">
+      <div>
+        <span class="eyebrow">EVOLUCIÓN</span>
+        <h2>Ingresos y gastos</h2>
+      </div>
+      <div class="legend">
+        <span><i class="dot dot-revenue"></i>Ingresos</span>
+        <span><i class="dot dot-expense"></i>Gastos</span>
+      </div>
+    </div>
+
+    @if (revenue() === 0 && expensesTotal() === 0) {
+      <div class="chart-empty">Sin ingresos ni gastos en este periodo.</div>
+    } @else {
+      <div class="chart" [class.chart-dense]="period() === 'month'">
+        @for (item of chart(); track item.label) {
+          <div
+            class="chart-column"
+            [title]="item.label + ' · ingresos ' + formatPrice(item.revenue) + ' · gastos ' + formatPrice(item.expenses)"
+          >
+            <div class="chart-track">
+              <div class="chart-bar bar-revenue" [style.height.%]="item.revenueHeight"></div>
+              <div class="chart-bar bar-expense" [style.height.%]="item.expensesHeight"></div>
+            </div>
+            <span class="chart-label">{{ item.label }}</span>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="two-columns">
+    <!-- MÉTODOS DE COBRO -->
+    <article class="card">
+      <span class="eyebrow">COBROS</span>
+      <h2>Por método de pago</h2>
+      <ul class="breakdown">
+        @for (entry of paymentBreakdown(); track entry.label) {
+          <li>
+            <div class="breakdown-row">
+              <span>{{ entry.label }} <small>({{ entry.count }})</small></span>
+              <strong>{{ formatPrice(entry.amount) }}</strong>
+            </div>
+            <div class="progress"><div [style.width.%]="entry.share"></div></div>
+          </li>
+        }
+      </ul>
+    </article>
+
+    <!-- BENEFICIO Y OBJETIVO -->
+    <article class="card">
+      <span class="eyebrow">MÁRGENES</span>
+      <h2>Punto de equilibrio y objetivo</h2>
+
+      <div class="breakdown-row">
+        <span>Servicios para cubrir gastos</span>
+        <strong>
+          @if (breakEvenServices() === null) {
+            —
+          } @else {
+            {{ breakEvenServices() }} de {{ completed().length }} realizados
+          }
+        </strong>
+      </div>
+      <p class="hint">
+        Calculado con el ticket medio del periodo ({{ formatPrice(averageTicket()) }}).
+      </p>
+
+      <label class="field goal-field">
+        <span>Objetivo de ingresos ({{ periodLabel().toLowerCase() }})</span>
+        <input
+          type="number"
+          min="0"
+          step="10"
+          [ngModel]="goal() || null"
+          (change)="setGoal($any($event.target).value)"
+          placeholder="Ej. 3000"
+        />
+      </label>
+      @if (goal() > 0) {
+        <div class="breakdown-row">
+          <span>{{ formatPrice(revenue()) }} de {{ formatPrice(goal()) }}</span>
+          <strong>{{ (revenue() / goal()) * 100 | number: '1.0-0' }} %</strong>
+        </div>
+        <div class="progress progress-gold">
+          <div [style.width.%]="(revenue() / goal()) * 100 > 100 ? 100 : (revenue() / goal()) * 100"></div>
+        </div>
+      }
+      <p class="hint">El objetivo se guarda en este navegador.</p>
+    </article>
+  </section>
+
+  <section class="two-columns">
+    <article class="card">
+      <span class="eyebrow">SERVICIOS</span>
+      <h2>Ingresos por servicio</h2>
+      @if (serviceBreakdown().length === 0) {
+        <p class="hint">Sin citas completadas en el periodo.</p>
+      } @else {
+        <ul class="breakdown">
+          @for (entry of serviceBreakdown(); track entry.name) {
+            <li class="breakdown-row">
+              <span>{{ entry.name }} <small>× {{ entry.count }}</small></span>
+              <strong>{{ formatPrice(entry.amount) }}</strong>
+            </li>
+          }
+        </ul>
+      }
+    </article>
+
+    <article class="card">
+      <span class="eyebrow">CLIENTES</span>
+      <h2>Clientes con más gasto</h2>
+      @if (topClients().length === 0) {
+        <p class="hint">Sin citas completadas en el periodo.</p>
+      } @else {
+        <ul class="breakdown">
+          @for (entry of topClients(); track entry.name) {
+            <li class="breakdown-row">
+              <span>{{ entry.name }} <small>× {{ entry.count }}</small></span>
+              <strong>{{ formatPrice(entry.amount) }}</strong>
+            </li>
+          }
+        </ul>
+      }
+    </article>
+  </section>
+
+  <!-- COBROS PENDIENTES DE REGISTRAR -->
+  <section class="card">
+    <div class="card-heading">
+      <div>
+        <span class="eyebrow">COBROS</span>
+        <h2>Citas completadas sin método de cobro</h2>
+        <p class="hint">Indica cómo pagó el cliente (efectivo, tarjeta o Bizum).</p>
+      </div>
+    </div>
+
+    @if (paymentError()) {
+      <div class="notice notice-error" role="alert">{{ paymentError() }}</div>
+    }
+
+    @if (unregistered().length === 0) {
+      <p class="hint">Todas las citas completadas del periodo tienen el cobro registrado.</p>
+    } @else {
+      <ul class="row-list">
+        @for (item of unregistered(); track item.id) {
+          <li>
+            <span class="row-date">{{ formatDateTime(item.startTime) }}</span>
+            <span class="row-main">
+              <strong>{{ item.clientName }}</strong>
+              <small>{{ item.serviceName }} · #{{ item.id }}</small>
+            </span>
+            <strong class="row-amount">{{ formatPrice(item.totalPrice) }}</strong>
+            <select
+              (change)="registerPayment(item, $any($event.target).value)"
+              [disabled]="processingPaymentId() !== null"
+              aria-label="Método de cobro"
+            >
+              <option value="" selected>
+                {{ processingPaymentId() === item.id ? 'Guardando…' : 'Registrar cobro…' }}
+              </option>
+              <option value="CASH">Efectivo</option>
+              <option value="CARD">Tarjeta</option>
+              <option value="BIZUM">Bizum</option>
+            </select>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <!-- GASTOS -->
+  <section class="card">
+    <div class="card-heading">
+      <div>
+        <span class="eyebrow">GASTOS</span>
+        <h2>{{ editingExpenseId === null ? 'Registrar gasto' : 'Editar gasto' }}</h2>
+      </div>
+    </div>
+
+    <form class="expense-form" (ngSubmit)="saveExpense()">
+      <label class="field field-wide">
+        <span>Concepto</span>
+        <input name="concept" [(ngModel)]="expenseForm.concept" maxlength="120" required placeholder="Ej. Alquiler del local" />
+      </label>
+      <label class="field">
+        <span>Categoría</span>
+        <select name="category" [(ngModel)]="expenseForm.category">
+          @for (option of categoryOptions; track option[0]) {
+            <option [ngValue]="option[0]">{{ option[1] }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>Importe (€)</span>
+        <input name="amount" type="number" min="0.01" step="0.01" [(ngModel)]="expenseForm.amount" required />
+      </label>
+      <label class="field">
+        <span>Fecha</span>
+        <input name="expenseDate" type="date" [(ngModel)]="expenseForm.expenseDate" required />
+      </label>
+      <label class="field field-wide">
+        <span>Notas (opcional)</span>
+        <input name="notes" [(ngModel)]="expenseForm.notes" maxlength="500" />
+      </label>
+      <div class="form-actions">
+        @if (editingExpenseId !== null) {
+          <button type="button" class="btn btn-secondary" (click)="resetExpenseForm()">Cancelar</button>
+        }
+        <button type="submit" class="btn btn-primary" [disabled]="savingExpense()">
+          {{ savingExpense() ? 'Guardando…' : editingExpenseId === null ? 'Añadir gasto' : 'Guardar cambios' }}
+        </button>
+      </div>
+    </form>
+
+    @if (expensesError()) {
+      <div class="notice notice-error" role="alert">{{ expensesError() }}</div>
+    }
+    @if (expenseMessage()) {
+      <div class="notice notice-success" role="status">{{ expenseMessage() }}</div>
+    }
+
+    <h3>Gastos del periodo</h3>
+    @if (loadingExpenses() && expenses().length === 0) {
+      <div class="empty-state"><span class="spinner"></span>Cargando gastos…</div>
+    } @else if (expenses().length === 0) {
+      <p class="hint">No hay gastos registrados en este periodo.</p>
+    } @else {
+      <ul class="row-list">
+        @for (expense of expenses(); track expense.id) {
+          <li>
+            <span class="row-date">{{ formatDay(expense.expenseDate) }}</span>
+            <span class="row-main">
+              <strong>{{ expense.concept }}</strong>
+              <small>{{ categoryLabels[expense.category] }}{{ expense.notes ? ' · ' + expense.notes : '' }}</small>
+            </span>
+            <strong class="row-amount">{{ formatPrice(expense.amount) }}</strong>
+            <span class="row-actions">
+              <button type="button" class="link-button" (click)="editExpense(expense)">Editar</button>
+              <button type="button" class="link-button danger" (click)="deleteExpense(expense)">Eliminar</button>
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

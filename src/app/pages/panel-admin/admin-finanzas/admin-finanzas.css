@@ -1,0 +1,285 @@
+.criteria {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  background: var(--admin-surface);
+}
+
+.kpi span {
+  color: var(--admin-text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.kpi strong {
+  color: var(--admin-navy);
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi small {
+  color: var(--admin-text-subtle);
+  font-size: 11px;
+}
+
+.kpi-primary {
+  border-color: var(--admin-navy);
+  background: var(--admin-navy);
+}
+
+.kpi-primary span,
+.kpi-primary small {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.kpi-primary strong {
+  color: #fff;
+}
+
+.kpi-negative strong {
+  color: #b91c1c;
+}
+
+.kpi-muted strong {
+  color: var(--admin-text-muted);
+}
+
+.legend {
+  display: flex;
+  gap: 14px;
+  color: var(--admin-text-muted);
+  font-size: 11px;
+}
+
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+}
+
+.dot-revenue,
+.bar-revenue {
+  background: var(--admin-gold);
+}
+
+.dot-expense,
+.bar-expense {
+  background: #94a3b8;
+}
+
+.chart {
+  display: flex;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.chart-dense {
+  gap: 2px;
+}
+
+.chart-column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.chart-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  height: 140px;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.chart-bar {
+  width: min(40%, 16px);
+  min-height: 0;
+  border-radius: 3px 3px 0 0;
+  transition: height 0.28s ease;
+}
+
+.chart-label {
+  color: var(--admin-text-muted);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.chart-dense .chart-label {
+  font-size: 8px;
+}
+
+.chart-empty {
+  display: grid;
+  min-height: 140px;
+  place-items: center;
+  color: var(--admin-text-muted);
+  font-size: 12px;
+}
+
+.two-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breakdown-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0;
+  color: var(--admin-text-main);
+  font-size: 12px;
+}
+
+.breakdown-row small {
+  color: var(--admin-text-subtle);
+}
+
+.breakdown-row strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f1f5f9;
+}
+
+.progress div {
+  height: 100%;
+  background: var(--admin-navy);
+}
+
+.progress-gold div {
+  background: var(--admin-gold);
+}
+
+.goal-field {
+  margin: 16px 0 8px;
+}
+
+.row-list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row-list li {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--admin-border-subtle);
+  font-size: 12px;
+}
+
+.row-date {
+  color: var(--admin-text-muted);
+}
+
+.row-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row-main small {
+  overflow: hidden;
+  color: var(--admin-text-subtle);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.expense-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.field-wide {
+  grid-column: span 3;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  grid-column: span 3;
+}
+
+@media (max-width: 900px) {
+  .kpi-grid,
+  .two-columns {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .two-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .kpi-grid,
+  .expense-form {
+    grid-template-columns: 1fr;
+  }
+
+  .field-wide,
+  .form-actions {
+    grid-column: auto;
+  }
+
+  .row-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .row-date {
+    grid-column: span 2;
+  }
+}

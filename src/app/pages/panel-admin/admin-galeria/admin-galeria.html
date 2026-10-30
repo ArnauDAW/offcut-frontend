@@ -1,0 +1,74 @@
+<section class="page-heading">
+  <div>
+    <span class="eyebrow">IMAGEN DEL SALÓN</span>
+    <h1>Galería</h1>
+    <p>Las fotos se muestran en el carrusel de la portada y en la página Galería, en este orden.</p>
+  </div>
+
+  <label class="btn btn-primary upload-button" [class.disabled]="uploading() > 0">
+    <input
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      multiple
+      (change)="onFilesSelected($event)"
+      [disabled]="uploading() > 0"
+    />
+    {{ uploading() > 0 ? 'Subiendo ' + uploading() + '…' : '＋ Subir fotos' }}
+  </label>
+</section>
+
+<p class="hint gallery-hint">
+  JPG, PNG o WEBP de hasta 5 MB. Las fotos grandes se optimizan automáticamente antes de subirlas.
+  Arrastra las tarjetas o usa las flechas para cambiar el orden.
+</p>
+
+@if (error()) {
+  <div class="notice notice-error" role="alert">{{ error() }}</div>
+}
+@if (message()) {
+  <div class="notice notice-success" role="status">{{ message() }}</div>
+}
+
+@if (loading()) {
+  <div class="empty-state"><span class="spinner"></span>Cargando galería…</div>
+} @else if (images().length === 0) {
+  <div class="empty-state">
+    Todavía no hay fotos. Mientras tanto la portada muestra las imágenes por defecto.
+  </div>
+} @else {
+  <ul class="gallery-grid" [class.is-busy]="busy()">
+    @for (image of images(); track image.id; let i = $index; let first = $first; let last = $last) {
+      <li
+        class="gallery-card"
+        draggable="true"
+        [class.dragging]="dragIndex() === i"
+        (dragstart)="onDragStart(i)"
+        (dragover)="$event.preventDefault()"
+        (drop)="onDrop(i, $event)"
+        (dragend)="dragIndex.set(null)"
+      >
+        <div class="thumb">
+          <img [src]="imageUrl(image)" [alt]="image.title || 'Foto ' + (i + 1)" loading="lazy" />
+          <span class="position">{{ i + 1 }}</span>
+        </div>
+
+        <input
+          class="title-input"
+          [value]="image.title ?? ''"
+          maxlength="120"
+          placeholder="Título (opcional)"
+          (blur)="saveTitle(image, $any($event.target).value)"
+          (keydown.enter)="$any($event.target).blur()"
+          aria-label="Título de la imagen"
+        />
+
+        <div class="card-actions">
+          <span class="size">{{ formatSize(image.sizeBytes) }}</span>
+          <button type="button" class="link-button" (click)="move(i, -1)" [disabled]="first || busy()" aria-label="Mover antes">←</button>
+          <button type="button" class="link-button" (click)="move(i, 1)" [disabled]="last || busy()" aria-label="Mover después">→</button>
+          <button type="button" class="link-button danger" (click)="remove(image)" [disabled]="busy()">Eliminar</button>
+        </div>
+      </li>
+    }
+  </ul>
+}

@@ -98,6 +98,22 @@ export class Auth {
     }
   }
 
+  updateStoredUser(updatedData: { name: string; email: string | null }): void {
+    const currentUser = this.getUser();
+
+    if (!currentUser) {
+      return;
+    }
+
+    const updatedUser: AuthUser = {
+      ...currentUser,
+      name: updatedData.name,
+      email: updatedData.email,
+    };
+
+    localStorage.setItem('offcut_user', JSON.stringify(updatedUser));
+  }
+
   logout(): void {
     localStorage.removeItem('offcut_token');
     localStorage.removeItem('offcut_user');

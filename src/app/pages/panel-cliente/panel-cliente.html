@@ -1,0 +1,804 @@
+<main class="client-panel">
+  <header class="panel-header">
+    <div class="panel-heading">
+      <span class="panel-eyebrow">OFFCUT · ÁREA PERSONAL</span>
+      <h1>Hola, {{ userName }}</h1>
+      <p>Gestiona tus citas y tus datos personales desde un mismo lugar.</p>
+    </div>
+
+    <div class="panel-actions">
+      <button type="button" class="btn-refresh" (click)="refresh()" [disabled]="refreshing">
+        {{ refreshing ? 'Actualizando...' : '↻ Actualizar' }}
+      </button>
+
+      <a routerLink="/citas" class="btn-primary">+ Reservar cita</a>
+    </div>
+  </header>
+
+  @if (successMessage) {
+    <div class="message message-success" role="status">
+      {{ successMessage }}
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="message message-error" role="alert">
+      {{ errorMessage }}
+
+      <button type="button" class="btn-retry" (click)="refresh()" [disabled]="refreshing">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <div class="panel-layout">
+    <aside class="panel-sidebar">
+      <div class="sidebar-account">
+        <div class="sidebar-avatar">
+          {{ userName.charAt(0).toUpperCase() }}
+        </div>
+
+        <div class="sidebar-account-info">
+          <strong>{{ userName }}</strong>
+          <span>Mi cuenta OFFCUT</span>
+        </div>
+      </div>
+
+      <span class="sidebar-label">MI ESPACIO</span>
+
+      <nav class="sidebar-navigation" aria-label="Navegación del panel">
+        <button
+          type="button"
+          class="sidebar-link"
+          [class.active]="activeSection === 'resumen'"
+          [attr.aria-current]="activeSection === 'resumen' ? 'page' : null"
+          (click)="navigateSection('resumen')"
+        >
+          <span class="sidebar-icon">⌂</span>
+          <span>Resumen</span>
+        </button>
+
+        <button
+          type="button"
+          class="sidebar-link"
+          [class.active]="activeSection === 'citas'"
+          [attr.aria-current]="activeSection === 'citas' ? 'page' : null"
+          (click)="navigateSection('citas')"
+        >
+          <span class="sidebar-icon">▦</span>
+          <span>Mis citas</span>
+        </button>
+
+        <button
+          type="button"
+          class="sidebar-link"
+          [class.active]="activeSection === 'historial'"
+          [attr.aria-current]="activeSection === 'historial' ? 'page' : null"
+          (click)="navigateSection('historial')"
+        >
+          <span class="sidebar-icon">◷</span>
+          <span>Historial</span>
+        </button>
+      </nav>
+
+      <span class="sidebar-label sidebar-label-profile">MI PERFIL</span>
+
+      <nav class="sidebar-navigation" aria-label="Opciones de perfil">
+        <button
+          type="button"
+          class="sidebar-link"
+          [class.active]="activeSection === 'datos'"
+          [attr.aria-current]="activeSection === 'datos' ? 'page' : null"
+          (click)="navigateSection('datos')"
+        >
+          <span class="sidebar-icon">♙</span>
+          <span>Mis datos</span>
+        </button>
+
+        <button
+          type="button"
+          class="sidebar-link"
+          [class.active]="activeSection === 'contrasena'"
+          [attr.aria-current]="activeSection === 'contrasena' ? 'page' : null"
+          (click)="navigateSection('contrasena')"
+        >
+          <span class="sidebar-icon">♧</span>
+          <span>Cambiar contraseña</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-divider"></div>
+
+        <button type="button" class="sidebar-link sidebar-logout" (click)="logout()">
+          <span class="sidebar-icon">↪</span>
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="panel-content">
+      <!-- RESUMEN -->
+      @if (activeSection === 'resumen') {
+        <section class="content-section summary-section">
+          <div class="content-title">
+            <span class="section-eyebrow">TU ACTIVIDAD</span>
+            <h2>Resumen</h2>
+            <p>Esto es lo que tienes pendiente en OFFCUT.</p>
+          </div>
+
+          <div class="summary-stats">
+            <article class="summary-stat">
+              <span class="summary-stat-label">Próximas citas</span>
+              <strong>{{ upcomingAppointments.length }}</strong>
+              <span class="summary-stat-caption">Reservas pendientes de disfrutar</span>
+            </article>
+
+            <article class="summary-stat">
+              <span class="summary-stat-label">Historial</span>
+              <strong>{{ historyAppointments.length }}</strong>
+              <span class="summary-stat-caption">Citas anteriores o canceladas</span>
+            </article>
+          </div>
+
+          <div class="summary-section-heading">
+            <div>
+              <span class="section-eyebrow">TU PRÓXIMA VISITA</span>
+              <h3>Próxima cita</h3>
+            </div>
+
+            <button type="button" class="text-link" (click)="navigateSection('citas')">
+              Ver todas
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+
+          @if (loading) {
+            <div class="panel-loading">
+              <span class="loading-spinner"></span>
+              <p>Cargando tus citas...</p>
+            </div>
+          } @else {
+            @if (nextAppointment; as appointment) {
+              <article class="summary-appointment">
+                <div class="summary-date-block">
+                  <span class="summary-date-day">
+                    {{ appointment.startTime | date: 'dd' }}
+                  </span>
+                  <span class="summary-date-month">
+                    {{ appointment.startTime | date: 'MMM' }}
+                  </span>
+                  <span class="summary-date-year">
+                    {{ appointment.startTime | date: 'yyyy' }}
+                  </span>
+                </div>
+
+                <div class="summary-appointment-info">
+                  <div class="summary-appointment-top">
+                    <span class="summary-eyebrow">RESERVA OFFCUT</span>
+
+                    <span
+                      class="appointment-status"
+                      [class.status-pending]="appointment.status === 'PENDING'"
+                      [class.status-confirmed]="appointment.status === 'CONFIRMED'"
+                      [class.status-cancelled]="appointment.status === 'CANCELLED'"
+                      [class.status-completed]="appointment.status === 'COMPLETED'"
+                    >
+                      {{ statusLabel(appointment.status) }}
+                    </span>
+                  </div>
+
+                  <h3>{{ appointment.serviceName }}</h3>
+
+                  <p class="summary-full-date">
+                    {{ appointment.startTime | date: "EEEE, d 'de' MMMM 'de' y" }}
+                  </p>
+
+                  <div class="summary-details">
+                    <span>
+                      <span class="detail-label">Horario</span>
+                      {{ appointment.startTime | date: 'HH:mm' }} –
+                      {{ appointment.endTime | date: 'HH:mm' }}
+                    </span>
+
+                    <span>
+                      <span class="detail-label">Precio</span>
+                      {{ appointment.totalPrice | number: '1.2-2' }} €
+                    </span>
+                  </div>
+
+                  @if (appointment.notes) {
+                    <p class="summary-notes"><strong>Notas:</strong> {{ appointment.notes }}</p>
+                  }
+
+                  <div class="summary-appointment-actions">
+                    <button
+                      type="button"
+                      class="secondary-button"
+                      (click)="navigateSection('citas')"
+                    >
+                      Gestionar cita
+                    </button>
+
+                    <a routerLink="/citas" class="text-link">Nueva reserva →</a>
+                  </div>
+                </div>
+              </article>
+            } @else {
+              <div class="empty-state summary-empty">
+                <div class="empty-icon">✂</div>
+                <h3>No tienes citas próximas</h3>
+                <p>
+                  Tu próxima visita está a un paso. Elige tu servicio y encuentra el horario que
+                  mejor te venga.
+                </p>
+                <a routerLink="/citas" class="btn-primary">Reservar una cita</a>
+              </div>
+            }
+          }
+
+          <div class="summary-quick-links">
+            <button type="button" class="quick-link-card" (click)="navigateSection('datos')">
+              <span class="quick-link-icon">♙</span>
+              <span class="quick-link-copy">
+                <strong>Mis datos personales</strong>
+                <small>Actualiza tu información de contacto</small>
+              </span>
+              <span class="quick-link-arrow">→</span>
+            </button>
+
+            <button type="button" class="quick-link-card" (click)="navigateSection('contrasena')">
+              <span class="quick-link-icon">♧</span>
+              <span class="quick-link-copy">
+                <strong>Seguridad de la cuenta</strong>
+                <small>Cambia tu contraseña</small>
+              </span>
+              <span class="quick-link-arrow">→</span>
+            </button>
+          </div>
+        </section>
+      }
+
+      <!-- MIS CITAS -->
+      @if (activeSection === 'citas') {
+        <section class="content-section appointments-section">
+          <div class="content-title content-title-row">
+            <div>
+              <span class="section-eyebrow">TUS RESERVAS</span>
+              <h2>Mis citas</h2>
+              <p>Consulta tus próximas visitas y gestiona tus reservas.</p>
+            </div>
+
+            <span class="appointments-count">
+              {{ upcomingAppointments.length }}
+              {{ upcomingAppointments.length === 1 ? 'cita' : 'citas' }}
+            </span>
+          </div>
+
+          @if (loading) {
+            <div class="panel-loading">
+              <span class="loading-spinner"></span>
+              <p>Cargando tus citas...</p>
+            </div>
+          } @else {
+            @if (upcomingAppointments.length > 0) {
+              <div class="appointments-list">
+                @for (appointment of upcomingAppointments; track appointment.id) {
+                  <article class="appointment-card">
+                    <div class="appointment-date">
+                      <span class="date-day">
+                        {{ appointment.startTime | date: 'dd' }}
+                      </span>
+                      <span class="date-month">
+                        {{ appointment.startTime | date: 'MMM' }}
+                      </span>
+                      <span class="date-year">
+                        {{ appointment.startTime | date: 'yyyy' }}
+                      </span>
+                    </div>
+
+                    <div class="appointment-info">
+                      <div class="appointment-title-row">
+                        <h3>{{ appointment.serviceName }}</h3>
+
+                        <span
+                          class="appointment-status"
+                          [class.status-pending]="appointment.status === 'PENDING'"
+                          [class.status-confirmed]="appointment.status === 'CONFIRMED'"
+                          [class.status-cancelled]="appointment.status === 'CANCELLED'"
+                          [class.status-completed]="appointment.status === 'COMPLETED'"
+                        >
+                          {{ statusLabel(appointment.status) }}
+                        </span>
+                      </div>
+
+                      <p class="appointment-full-date">
+                        {{ appointment.startTime | date: "EEEE, d 'de' MMMM 'de' y" }}
+                      </p>
+
+                      <div class="appointment-details">
+                        <span>
+                          <span class="detail-label">Horario</span>
+                          {{ appointment.startTime | date: 'HH:mm' }} –
+                          {{ appointment.endTime | date: 'HH:mm' }}
+                        </span>
+
+                        <span>
+                          <span class="detail-label">Precio</span>
+                          {{ appointment.totalPrice | number: '1.2-2' }} €
+                        </span>
+                      </div>
+
+                      @if (appointment.notes) {
+                        <div class="appointment-notes">
+                          <span class="detail-label">Notas de la reserva</span>
+                          <span>{{ appointment.notes }}</span>
+                        </div>
+                      }
+
+                      <div class="appointment-actions">
+                        @if (canCancel(appointment)) {
+                          <button
+                            type="button"
+                            class="btn-cancel"
+                            (click)="cancelAppointment(appointment)"
+                            [disabled]="cancellingId === appointment.id"
+                          >
+                            {{
+                              cancellingId === appointment.id ? 'Cancelando...' : 'Cancelar cita'
+                            }}
+                          </button>
+                        }
+
+                        <a
+                          routerLink="/citas"
+                          [queryParams]="{ serviceId: appointment.serviceId }"
+                          class="btn-rebook"
+                        >
+                          Volver a reservar este servicio
+                        </a>
+                      </div>
+                    </div>
+                  </article>
+                }
+              </div>
+            } @else {
+              <div class="empty-state">
+                <div class="empty-icon">✂</div>
+                <h3>No tienes citas próximas</h3>
+                <p>
+                  Cuando reserves una cita, aparecerá aquí con su fecha, horario, servicio y estado.
+                </p>
+                <a routerLink="/citas" class="btn-primary">Reservar una cita</a>
+              </div>
+            }
+          }
+        </section>
+      }
+
+      <!-- HISTORIAL -->
+      @if (activeSection === 'historial') {
+        <section class="content-section appointments-section history-section">
+          <div class="content-title content-title-row">
+            <div>
+              <span class="section-eyebrow">TUS VISITAS ANTERIORES</span>
+              <h2>Historial de citas</h2>
+              <p>Aquí se conservan las citas pasadas, completadas y canceladas.</p>
+            </div>
+
+            <span class="appointments-count">
+              {{ historyAppointments.length }}
+              {{ historyAppointments.length === 1 ? 'registro' : 'registros' }}
+            </span>
+          </div>
+
+          @if (loading) {
+            <div class="panel-loading">
+              <span class="loading-spinner"></span>
+              <p>Cargando tu historial...</p>
+            </div>
+          } @else {
+            @if (historyAppointments.length > 0) {
+              <div class="appointments-list">
+                @for (appointment of visibleHistoryAppointments; track appointment.id) {
+                  <article class="appointment-card history-card">
+                    <div class="appointment-date">
+                      <span class="date-day">
+                        {{ appointment.startTime | date: 'dd' }}
+                      </span>
+                      <span class="date-month">
+                        {{ appointment.startTime | date: 'MMM' }}
+                      </span>
+                      <span class="date-year">
+                        {{ appointment.startTime | date: 'yyyy' }}
+                      </span>
+                    </div>
+
+                    <div class="appointment-info">
+                      <div class="appointment-title-row">
+                        <h3>{{ appointment.serviceName }}</h3>
+
+                        <span
+                          class="appointment-status"
+                          [class.status-pending]="appointment.status === 'PENDING'"
+                          [class.status-confirmed]="appointment.status === 'CONFIRMED'"
+                          [class.status-cancelled]="appointment.status === 'CANCELLED'"
+                          [class.status-completed]="appointment.status === 'COMPLETED'"
+                        >
+                          {{ statusLabel(appointment.status) }}
+                        </span>
+                      </div>
+
+                      <p class="appointment-full-date">
+                        {{ appointment.startTime | date: "EEEE, d 'de' MMMM 'de' y" }}
+                      </p>
+
+                      <div class="appointment-details">
+                        <span>
+                          <span class="detail-label">Horario</span>
+                          {{ appointment.startTime | date: 'HH:mm' }} –
+                          {{ appointment.endTime | date: 'HH:mm' }}
+                        </span>
+
+                        <span>
+                          <span class="detail-label">Precio</span>
+                          {{ appointment.totalPrice | number: '1.2-2' }} €
+                        </span>
+                      </div>
+
+                      @if (appointment.notes) {
+                        <div class="appointment-notes">
+                          <span class="detail-label">Notas de la reserva</span>
+                          <span>{{ appointment.notes }}</span>
+                        </div>
+                      }
+
+                      <div class="appointment-actions">
+                        <a
+                          routerLink="/citas"
+                          [queryParams]="{ serviceId: appointment.serviceId }"
+                          class="btn-rebook"
+                        >
+                          Reservar este servicio de nuevo →
+                        </a>
+                      </div>
+                    </div>
+                  </article>
+                }
+              </div>
+
+              @if (hasMoreHistory || historyVisibleCount > historyPageSize) {
+                <div class="history-pagination">
+                  <span>
+                    Mostrando {{ visibleHistoryAppointments.length }} de
+                    {{ historyAppointments.length }} registros
+                  </span>
+
+                  <button type="button" class="secondary-button" (click)="toggleHistory()">
+                    {{ hasMoreHistory ? 'Ver más citas' : 'Ver menos' }}
+                  </button>
+                </div>
+              }
+            } @else {
+              <div class="empty-state">
+                <div class="empty-icon">◷</div>
+                <h3>Tu historial está vacío</h3>
+                <p>
+                  Cuando tengas citas anteriores o canceladas, las encontrarás aquí para poder
+                  consultarlas.
+                </p>
+                <a routerLink="/citas" class="btn-primary">Reservar una cita</a>
+              </div>
+            }
+          }
+        </section>
+      }
+
+      <!-- MIS DATOS -->
+      @if (activeSection === 'datos') {
+        <section class="content-section account-section">
+          <div class="content-title">
+            <span class="section-eyebrow">INFORMACIÓN PERSONAL</span>
+            <h2>Mis datos</h2>
+            <p>Mantén actualizados los datos de tu cuenta.</p>
+          </div>
+
+          @if (profileSuccessMessage) {
+            <div class="message message-success" role="status">
+              {{ profileSuccessMessage }}
+            </div>
+          }
+
+          @if (profileErrorMessage) {
+            <div class="message message-error" role="alert">
+              {{ profileErrorMessage }}
+            </div>
+          }
+
+          <!-- FORMULARIO DE DATOS PERSONALES -->
+          <form class="account-form" (ngSubmit)="saveProfile()">
+            <div class="form-intro">
+              <h3>Datos personales</h3>
+              <p>Los cambios se guardarán en tu cuenta OFFCUT.</p>
+            </div>
+
+            <div class="form-field">
+              <label for="profileName">Nombre completo</label>
+              <input
+                id="profileName"
+                name="profileName"
+                type="text"
+                [(ngModel)]="profileName"
+                autocomplete="name"
+                maxlength="100"
+                required
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="profileEmail">Correo electrónico</label>
+              <input
+                id="profileEmail"
+                name="profileEmail"
+                type="email"
+                [(ngModel)]="profileEmail"
+                autocomplete="email"
+                maxlength="150"
+              />
+              <small>El correo electrónico es opcional.</small>
+            </div>
+
+            <div class="form-field">
+              <label for="profilePhone">Teléfono actual</label>
+              <input
+                id="profilePhone"
+                name="profilePhone"
+                type="tel"
+                [value]="auth.getUser()?.phone ?? ''"
+                autocomplete="tel"
+                readonly
+              />
+              <small>
+                Para cambiarlo, utiliza el formulario de verificación que aparece debajo.
+              </small>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary" [disabled]="savingProfile">
+                {{ savingProfile ? 'Guardando...' : 'Guardar cambios' }}
+              </button>
+            </div>
+          </form>
+
+          <!-- CAMBIO DE TELÉFONO -->
+          <div class="phone-change-section">
+            <div class="form-intro">
+              <h3>Cambiar teléfono</h3>
+              <p>
+                Introduce tu nuevo número y verifícalo antes de actualizar tu cuenta. No necesitas
+                recibir un código en tu número antiguo.
+              </p>
+            </div>
+
+            @if (phoneChangeSuccessMessage) {
+              <div class="message message-success" role="status">
+                {{ phoneChangeSuccessMessage }}
+              </div>
+            }
+
+            @if (phoneChangeErrorMessage) {
+              <div class="message message-error" role="alert">
+                {{ phoneChangeErrorMessage }}
+              </div>
+            }
+
+            <!-- SOLICITAR CÓDIGO -->
+            <form class="account-form" (ngSubmit)="requestPhoneChange()">
+              <div class="form-field">
+                <label for="newPhone">Nuevo teléfono</label>
+                <input
+                  id="newPhone"
+                  name="newPhone"
+                  type="tel"
+                  [(ngModel)]="newPhone"
+                  placeholder="+34600111222"
+                  autocomplete="tel"
+                  maxlength="16"
+                  [disabled]="
+                    requestingPhoneChange || confirmingPhoneChange || phoneChangeRequested
+                  "
+                  required
+                />
+                <small> Incluye el prefijo internacional, por ejemplo +34 para España. </small>
+              </div>
+
+              @if (!phoneChangeRequested) {
+                <div class="form-actions">
+                  <button
+                    type="submit"
+                    class="btn-primary"
+                    [disabled]="requestingPhoneChange || confirmingPhoneChange"
+                  >
+                    {{
+                      requestingPhoneChange
+                        ? 'Solicitando código...'
+                        : 'Enviar código de verificación'
+                    }}
+                  </button>
+                </div>
+              }
+            </form>
+
+            <!-- CONFIRMAR CÓDIGO -->
+            @if (phoneChangeRequested) {
+              <form class="account-form phone-confirm-form" (ngSubmit)="confirmPhoneChange()">
+                <div class="form-field">
+                  <label for="phoneChangeCode">Código de verificación</label>
+                  <input
+                    id="phoneChangeCode"
+                    name="phoneChangeCode"
+                    type="text"
+                    [(ngModel)]="phoneChangeCode"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="6"
+                    pattern="[0-9]{6}"
+                    placeholder="123456"
+                    [disabled]="confirmingPhoneChange"
+                    required
+                  />
+                  <small>
+                    El código caduca a los 5 minutos. En modo desarrollo, consulta la consola del
+                    backend para obtenerlo.
+                  </small>
+                </div>
+
+                <div class="form-actions">
+                  <button
+                    type="submit"
+                    class="btn-primary"
+                    [disabled]="confirmingPhoneChange || requestingPhoneChange"
+                  >
+                    {{ confirmingPhoneChange ? 'Verificando...' : 'Confirmar nuevo teléfono' }}
+                  </button>
+
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    [disabled]="confirmingPhoneChange || requestingPhoneChange"
+                    (click)="
+                      phoneChangeRequested = false;
+                      phoneChangeCode = '';
+                      phoneChangeErrorMessage = '';
+                      phoneChangeSuccessMessage = ''
+                    "
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- CAMBIAR CONTRASEÑA -->
+      @if (activeSection === 'contrasena') {
+        <section class="content-section account-section">
+          <div class="content-title">
+            <span class="section-eyebrow">SEGURIDAD</span>
+            <h2>Cambiar contraseña</h2>
+            <p>Utiliza una contraseña segura para proteger tu cuenta.</p>
+          </div>
+
+          @if (passwordSuccessMessage) {
+            <div class="message message-success" role="status">
+              {{ passwordSuccessMessage }}
+            </div>
+          }
+
+          @if (passwordErrorMessage) {
+            <div class="message message-error" role="alert">
+              {{ passwordErrorMessage }}
+            </div>
+          }
+
+          <form class="account-form" (ngSubmit)="changePassword()">
+            <div class="form-intro">
+              <h3>Actualizar contraseña</h3>
+              <p>Introduce tu contraseña actual y elige la nueva.</p>
+            </div>
+
+            <div class="form-field">
+              <label for="currentPassword">Contraseña actual</label>
+
+              <div class="password-input-wrap">
+                <input
+                  id="currentPassword"
+                  name="currentPassword"
+                  [type]="showCurrentPassword ? 'text' : 'password'"
+                  [(ngModel)]="currentPassword"
+                  autocomplete="current-password"
+                  required
+                />
+
+                <button
+                  type="button"
+                  class="password-toggle"
+                  (click)="showCurrentPassword = !showCurrentPassword"
+                  [attr.aria-label]="
+                    showCurrentPassword ? 'Ocultar contraseña actual' : 'Mostrar contraseña actual'
+                  "
+                >
+                  {{ showCurrentPassword ? 'Ocultar' : 'Mostrar' }}
+                </button>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="newPassword">Nueva contraseña</label>
+
+              <div class="password-input-wrap">
+                <input
+                  id="newPassword"
+                  name="newPassword"
+                  [type]="showNewPassword ? 'text' : 'password'"
+                  [(ngModel)]="newPassword"
+                  autocomplete="new-password"
+                  minlength="8"
+                  required
+                />
+
+                <button
+                  type="button"
+                  class="password-toggle"
+                  (click)="showNewPassword = !showNewPassword"
+                  [attr.aria-label]="
+                    showNewPassword ? 'Ocultar nueva contraseña' : 'Mostrar nueva contraseña'
+                  "
+                >
+                  {{ showNewPassword ? 'Ocultar' : 'Mostrar' }}
+                </button>
+              </div>
+
+              <small>Utiliza al menos 8 caracteres.</small>
+            </div>
+
+            <div class="form-field">
+              <label for="confirmNewPassword">Confirmar nueva contraseña</label>
+
+              <div class="password-input-wrap">
+                <input
+                  id="confirmNewPassword"
+                  name="confirmNewPassword"
+                  [type]="showConfirmPassword ? 'text' : 'password'"
+                  [(ngModel)]="confirmNewPassword"
+                  autocomplete="new-password"
+                  minlength="8"
+                  required
+                />
+
+                <button
+                  type="button"
+                  class="password-toggle"
+                  (click)="showConfirmPassword = !showConfirmPassword"
+                  [attr.aria-label]="
+                    showConfirmPassword ? 'Ocultar confirmación' : 'Mostrar confirmación'
+                  "
+                >
+                  {{ showConfirmPassword ? 'Ocultar' : 'Mostrar' }}
+                </button>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary" [disabled]="changingPassword">
+                {{ changingPassword ? 'Actualizando...' : 'Actualizar contraseña' }}
+              </button>
+            </div>
+          </form>
+        </section>
+      }
+    </div>
+  </div>
+</main>

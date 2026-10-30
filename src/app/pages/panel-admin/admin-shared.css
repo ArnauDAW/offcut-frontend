@@ -1,0 +1,195 @@
+/* Estilos comunes de los módulos del panel (Finanzas, Galería).
+   Las variables --admin-* las define el contenedor .admin-layout del panel. */
+:host {
+  display: block;
+}
+
+h2 {
+  margin: 4px 0 12px;
+  color: var(--admin-navy);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+h3 {
+  margin: 22px 0 10px;
+  color: var(--admin-navy);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.page-heading h1 {
+  margin: 4px 0;
+  color: var(--admin-navy);
+  font-size: clamp(23px, 2.3vw, 29px);
+  font-weight: 800;
+  letter-spacing: -0.6px;
+}
+
+.page-heading p,
+.hint {
+  margin: 0;
+  color: var(--admin-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.heading-actions {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.eyebrow {
+  color: #a0844f;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.card {
+  min-width: 0;
+  margin-bottom: 16px;
+  padding: 20px;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-sm);
+}
+
+.card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  border: 0;
+  background: var(--admin-navy);
+  color: #fff;
+}
+
+.btn-secondary {
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--admin-text-main);
+}
+
+.link-button {
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--admin-navy);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.link-button.danger {
+  color: #b91c1c;
+}
+
+.field,
+.period-select {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--admin-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.field input,
+.field select,
+.period-select select,
+select {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--admin-text-main);
+  font: inherit;
+  font-size: 12px;
+}
+
+.notice {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.notice-error {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.notice-success {
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 120px;
+  padding: 20px;
+  border: 1px dashed var(--admin-border);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--admin-text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid #e2e8f0;
+  border-top-color: var(--admin-gold);
+  border-radius: 50%;
+  animation: admin-module-spin 0.7s linear infinite;
+}
+
+@keyframes admin-module-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

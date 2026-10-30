@@ -1,21 +1,16 @@
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { DecimalPipe, SlicePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   SalonService,
   SalonServiceApi,
   OccupiedSlot,
   BeardSupplement,
   AppointmentResponse,
+  BEARD_SUPPLEMENT_OPTIONS,
+  BeardSupplementOption,
 } from '../../core/services/salon-service';
-
-interface BeardSupplementOption {
-  value: BeardSupplement;
-  name: string;
-  price: number;
-  description: string;
-}
 
 @Component({
   selector: 'app-citas',
@@ -26,36 +21,12 @@ interface BeardSupplementOption {
 export class Citas implements OnInit {
   private readonly salonServiceApi = inject(SalonServiceApi);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly route = inject(ActivatedRoute);
 
   services: SalonService[] = [];
   selectedServiceId: number | null = null;
 
-  readonly beardSupplements: BeardSupplementOption[] = [
-    {
-      value: 'NONE',
-      name: 'Sin complemento',
-      price: 0,
-      description: 'Solo el servicio principal.',
-    },
-    {
-      value: 'BEARD_TOUCH_UP',
-      name: 'Repaso barba',
-      price: 2,
-      description: 'Un repaso rápido para mantener la barba.',
-    },
-    {
-      value: 'SHORT_FULL_BEARD',
-      name: 'Repaso barba completa corta',
-      price: 4,
-      description: 'Arreglo de barba completa corta.',
-    },
-    {
-      value: 'LONG_FULL_BEARD',
-      name: 'Repaso barba completa larga',
-      price: 6,
-      description: 'Arreglo de barba completa larga.',
-    },
-  ];
+  readonly beardSupplements = BEARD_SUPPLEMENT_OPTIONS;
 
   selectedBeardSupplement: BeardSupplement = 'NONE';
 
@@ -89,7 +60,23 @@ export class Citas implements OnInit {
 
     this.salonServiceApi.getServices().subscribe({
       next: (services) => {
-        this.services = services;
+        this.services = services ?? [];
+
+        // Recuperar el servicio solicitado desde el panel del cliente.
+        const serviceParam = this.route.snapshot.queryParamMap.get('servicio');
+
+        if (serviceParam && /^\d+$/.test(serviceParam)) {
+          const requestedServiceId = Number(serviceParam);
+
+          const requestedService = this.services.find(
+            (service) => service.id === requestedServiceId,
+          );
+
+          if (requestedService) {
+            this.selectedServiceId = requestedService.id;
+          }
+        }
+
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -293,6 +280,7 @@ export class Citas implements OnInit {
         const time = `${String(hour).padStart(2, '0')}:` + `${String(minute).padStart(2, '0')}`;
 
         const start = new Date(`${this.selectedDate}T${time}:00`);
+
         const end = new Date(start.getTime() + serviceDuration * 60_000);
 
         // No mostrar horas que ya han pasado hoy.
