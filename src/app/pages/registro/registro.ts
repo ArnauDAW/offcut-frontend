@@ -1,10 +1,19 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, inject } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  OnDestroy,
+  ViewChild,
+  inject,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import intlTelInput from 'intl-tel-input';
 import type { Iti } from 'intl-tel-input';
 import { Auth } from '../../core/services/auth';
+import { refreshView } from '../../core/utils/refresh-view';
 
 @Component({
   selector: 'app-registro',
@@ -15,6 +24,7 @@ import { Auth } from '../../core/services/auth';
 export class Registro implements AfterViewInit, OnDestroy {
   private auth = inject(Auth);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
 
   @ViewChild('phoneInput')
   private phoneInputElement!: ElementRef<HTMLInputElement>;
@@ -89,6 +99,8 @@ export class Registro implements AfterViewInit, OnDestroy {
         finalize(() => {
           this.loading = false;
         }),
+        // Sin zone.js el mensaje de error no se mostraría hasta la siguiente interacción.
+        refreshView(this.cdr),
       )
       .subscribe({
         next: (response) => {
@@ -134,6 +146,8 @@ export class Registro implements AfterViewInit, OnDestroy {
         finalize(() => {
           this.sendingCode = false;
         }),
+        // Sin zone.js el mensaje de error no se mostraría hasta la siguiente interacción.
+        refreshView(this.cdr),
       )
       .subscribe({
         next: (response) => {
@@ -184,6 +198,8 @@ export class Registro implements AfterViewInit, OnDestroy {
         finalize(() => {
           this.loading = false;
         }),
+        // Sin zone.js el mensaje de error no se mostraría hasta la siguiente interacción.
+        refreshView(this.cdr),
       )
       .subscribe({
         next: (response) => {
