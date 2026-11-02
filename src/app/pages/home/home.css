@@ -15,7 +15,12 @@
   align-items: flex-end;
   overflow: hidden;
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  /* WebP (más ligera) con la JPEG como respaldo; en móvil, una versión más pequeña. */
   background-image: url('/images/offcut-hero.jpg');
+  background-image: image-set(
+    url('/images/offcut-hero.webp') type('image/webp'),
+    url('/images/offcut-hero.jpg') type('image/jpeg')
+  );
   background-size: cover;
   background-position: center;
 }
@@ -40,10 +45,11 @@
   animation: hero-rise 1s var(--ease) 0.15s both;
 }
 
+/* Solo desplaza: si el título empezara invisible, Lighthouse no lo daría por
+   pintado hasta acabar la animación y el LCP se dispararía. */
 @keyframes hero-rise {
   from {
-    opacity: 0;
-    transform: translateY(30px);
+    transform: translateY(24px);
   }
 }
 
@@ -435,6 +441,10 @@
   .hero-image {
     min-height: 580px;
     border-radius: 0 0 var(--radius) var(--radius);
+    background-image: image-set(
+      url('/images/offcut-hero-800.webp') type('image/webp'),
+      url('/images/offcut-hero.jpg') type('image/jpeg')
+    );
   }
 
   .hero-content {
@@ -503,4 +513,45 @@
   .carousel-progress span {
     transition: none;
   }
+}
+
+/* Mapa bajo demanda */
+.map-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  min-height: inherit;
+  padding: 40px 28px;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(184, 179, 82, 0.16), transparent 55%),
+    repeating-linear-gradient(45deg, rgba(255, 253, 249, 0.03) 0 2px, transparent 2px 22px);
+  color: var(--paper);
+  text-align: center;
+}
+
+.map-pin {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(255, 253, 249, 0.1);
+  color: var(--gold-soft);
+  font-size: 26px;
+}
+
+.map-placeholder strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.map-placeholder p {
+  max-width: 320px;
+  margin: 0 0 6px;
+  color: rgba(255, 253, 249, 0.65);
+  font-size: 13px;
 }

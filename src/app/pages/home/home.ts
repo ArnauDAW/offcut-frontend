@@ -56,6 +56,7 @@ export class Home implements OnInit, AfterViewInit {
     salonFullAddress(),
   )}`;
   // URL construida a partir de la configuración propia, no de datos del usuario.
+  showMap = false;
   readonly mapsEmbedUrl = inject(DomSanitizer).bypassSecurityTrustResourceUrl(salonMapsEmbedUrl());
 
   @ViewChild('cutsCarousel')
@@ -64,23 +65,23 @@ export class Home implements OnInit, AfterViewInit {
   // Imágenes por defecto mientras no haya fotos subidas desde el panel de administración.
   cuts: CarouselCut[] = [
     {
-      image: '/images/cut-01.jpg',
+      image: '/images/cut-01.webp',
       number: '01',
     },
     {
-      image: '/images/cut-02.jpg',
+      image: '/images/cut-02.webp',
       number: '02',
     },
     {
-      image: '/images/cut-03.jpg',
+      image: '/images/cut-03.webp',
       number: '03',
     },
     {
-      image: '/images/cut-04.jpg',
+      image: '/images/cut-04.webp',
       number: '04',
     },
     {
-      image: '/images/cut-05.jpg',
+      image: '/images/cut-05.webp',
       number: '05',
     },
   ];

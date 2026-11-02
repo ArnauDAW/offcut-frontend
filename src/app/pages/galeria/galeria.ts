@@ -11,7 +11,7 @@ interface GalleryPhoto {
 
 // Mismas fotos por defecto que el carrusel de la portada, mientras no se suban fotos desde el panel.
 const DEFAULT_PHOTOS: GalleryPhoto[] = [1, 2, 3, 4, 5].map((n) => ({
-  src: `/images/cut-0${n}.jpg`,
+  src: `/images/cut-0${n}.webp`,
   title: null,
 }));
 

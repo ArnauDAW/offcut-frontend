@@ -49,7 +49,10 @@ body {
   padding: 0;
   width: 100%;
   min-height: 100%;
+  /* Evita el scroll horizontal. Se usa clip y no hidden porque hidden rompe
+     position: sticky, que usan los menús laterales de los paneles. */
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {

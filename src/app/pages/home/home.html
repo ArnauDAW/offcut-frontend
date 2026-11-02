@@ -170,13 +170,25 @@
       </div>
 
       <div class="contact-map" appReveal [revealDelay]="120">
-        <iframe
-          [src]="mapsEmbedUrl"
-          title="Ubicación de OFFCUT en Google Maps"
-          loading="lazy"
-          referrerpolicy="no-referrer-when-downgrade"
-          allowfullscreen
-        ></iframe>
+        <!-- El mapa de Google solo se carga si el visitante lo pide: pesa ~550 KB y
+             además instala cookies de Google. -->
+        @if (showMap) {
+          <iframe
+            [src]="mapsEmbedUrl"
+            title="Ubicación de OFFCUT en Google Maps"
+            referrerpolicy="no-referrer-when-downgrade"
+            allowfullscreen
+          ></iframe>
+        } @else {
+          <div class="map-placeholder">
+            <span class="map-pin" aria-hidden="true">⌖</span>
+            <strong>{{ address }}</strong>
+            <p>Al mostrar el mapa se cargará contenido de Google Maps, que puede usar cookies.</p>
+            <button type="button" class="button button-gold" (click)="showMap = true">
+              Mostrar mapa
+            </button>
+          </div>
+        }
       </div>
     </div>
   </div>
