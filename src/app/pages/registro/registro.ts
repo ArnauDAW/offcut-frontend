@@ -119,7 +119,7 @@ export class Registro implements AfterViewInit, OnDestroy {
             this.errorMessage =
               error.error?.detail ||
               error.error?.message ||
-              'Este teléfono o correo ya tiene una cuenta.';
+              'Este teléfono o correo ya tiene una cuenta. Si te registramos en la barbería, actívala en «Activa tu cuenta».';
           } else if (error.status === 400) {
             this.errorMessage = 'Revisa el nombre, el teléfono y el correo introducidos.';
           } else {

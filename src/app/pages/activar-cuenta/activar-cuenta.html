@@ -1,1 +1,150 @@
-<p>activar-cuenta works!</p>
+<section class="register-page">
+  <!-- VOLVER AL INICIO -->
+  <a class="back-home" routerLink="/" aria-label="Volver al inicio" title="Volver al inicio">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M19 12H5"></path>
+      <path d="m12 19-7-7 7-7"></path>
+    </svg>
+    <span>Volver al inicio</span>
+  </a>
+
+  <div class="register-container">
+    <!-- ENCABEZADO -->
+    <div class="register-heading">
+      <span class="eyebrow">{{ codeStep ? 'UN ÚLTIMO PASO' : 'TE REGISTRAMOS EN LA BARBERÍA' }}</span>
+
+      <h1>{{ codeStep ? 'Crea tu contraseña.' : 'Activa tu cuenta.' }}</h1>
+
+      <p>
+        {{
+          codeStep
+            ? 'Introduce el código que te hemos enviado y elige una contraseña.'
+            : 'Si te dimos de alta en OFFCUT, introduce tu teléfono y te enviaremos un código.'
+        }}
+      </p>
+    </div>
+
+    @if (errorMessage) {
+      <p class="register-error" role="alert">{{ errorMessage }}</p>
+    }
+    @if (successMessage) {
+      <p class="register-success" role="status">{{ successMessage }}</p>
+    }
+
+    @if (!codeStep) {
+      <!-- PASO 1: TELÉFONO -->
+      <form class="register-form" (ngSubmit)="requestCode()">
+        <div class="form-field">
+          <label for="phone">Teléfono</label>
+          <input
+            #phoneInput
+            id="phone"
+            type="tel"
+            name="phone"
+            placeholder="600 123 456"
+            autocomplete="tel-national"
+            required
+          />
+          <span class="field-hint">El mismo número que diste en la barbería.</span>
+        </div>
+
+        <button class="register-button" type="submit" [disabled]="loading">
+          {{ loading ? 'Enviando código…' : 'Enviar código' }}
+          @if (!loading) {
+            <span aria-hidden="true">→</span>
+          }
+        </button>
+
+        <p class="login-link">
+          ¿Ya tienes contraseña?
+          <a routerLink="/login">Inicia sesión</a>
+        </p>
+      </form>
+    } @else {
+      <!-- PASO 2: CÓDIGO Y CONTRASEÑA -->
+      <form class="register-form" (ngSubmit)="activate()">
+        <div class="phone-summary">
+          <span class="summary-label">TELÉFONO</span>
+          <strong>{{ phone }}</strong>
+        </div>
+
+        <div class="form-field">
+          <label for="code">Código de verificación</label>
+          <input
+            id="code"
+            type="text"
+            name="code"
+            [(ngModel)]="code"
+            placeholder="000000"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            required
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="password">Crea una contraseña</label>
+          <div class="password-wrapper">
+            <input
+              id="password"
+              [type]="showPassword ? 'text' : 'password'"
+              name="password"
+              [(ngModel)]="password"
+              placeholder="Mínimo 8 caracteres"
+              autocomplete="new-password"
+              maxlength="72"
+              required
+            />
+            <button class="password-toggle" type="button" (click)="showPassword = !showPassword">
+              {{ showPassword ? 'Ocultar' : 'Mostrar' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="confirmPassword">Confirma la contraseña</label>
+          <div class="password-wrapper">
+            <input
+              id="confirmPassword"
+              [type]="showConfirmPassword ? 'text' : 'password'"
+              name="confirmPassword"
+              [(ngModel)]="confirmPassword"
+              placeholder="Repite tu contraseña"
+              autocomplete="new-password"
+              maxlength="72"
+              required
+            />
+            <button
+              class="password-toggle"
+              type="button"
+              (click)="showConfirmPassword = !showConfirmPassword"
+            >
+              {{ showConfirmPassword ? 'Ocultar' : 'Mostrar' }}
+            </button>
+          </div>
+        </div>
+
+        <button class="register-button" type="submit" [disabled]="loading">
+          {{ loading ? 'Activando…' : 'Activar mi cuenta' }}
+          @if (!loading) {
+            <span aria-hidden="true">→</span>
+          }
+        </button>
+
+        <button class="resend-button" type="button" (click)="requestCode()" [disabled]="loading">
+          Enviarme otro código
+        </button>
+        <button class="resend-button" type="button" (click)="changePhone()" [disabled]="loading">
+          Cambiar de teléfono
+        </button>
+      </form>
+    }
+
+    <!-- FIRMA DE MARCA -->
+    <div class="register-footer">
+      <span>OFFCUT</span>
+      <p>Tu estilo. Tu momento.</p>
+    </div>
+  </div>
+</section>

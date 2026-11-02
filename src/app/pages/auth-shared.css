@@ -372,6 +372,78 @@
   font-style: italic;
 }
 
+/* =========================================================
+   ESCRITORIO: foto de la barbería a la izquierda y formulario a la derecha.
+   La foto y el rótulo son pseudo-elementos, así la estructura HTML no cambia.
+   ========================================================= */
+@media (min-width: 1000px) {
+  .login-page,
+  .register-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 56px;
+    padding: calc(var(--header-height) + 24px) 48px 32px 24px;
+  }
+
+  .login-page::before,
+  .register-page::before {
+    content: '';
+    grid-column: 1;
+    grid-row: 1;
+    align-self: stretch;
+    min-height: calc(100vh - var(--header-height) - 56px);
+    border-radius: var(--radius-lg);
+    background:
+      linear-gradient(
+        0deg,
+        rgba(30, 22, 16, 0.85) 0%,
+        rgba(45, 32, 22, 0.3) 45%,
+        rgba(45, 32, 22, 0.05) 75%
+      ),
+      url('/images/offcut-hero.webp') center / cover;
+    box-shadow: var(--shadow-lift);
+  }
+
+  .login-page::after,
+  .register-page::after {
+    content: 'Barbería\A OFFCUT';
+    position: absolute;
+    left: 64px;
+    bottom: 72px;
+    color: var(--paper);
+    font-family: var(--font-display);
+    font-size: clamp(48px, 5vw, 76px);
+    font-weight: 500;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    white-space: pre;
+    pointer-events: none;
+  }
+
+  .login-container,
+  .register-container {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+  }
+
+  .back-home {
+    top: calc(var(--header-height) + 44px);
+    left: 44px;
+    border-color: rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .back-home:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.24);
+  }
+}
+
 /* RESPONSIVE */
 @media (max-width: 768px) {
   .login-page,

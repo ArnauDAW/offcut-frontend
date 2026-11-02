@@ -47,7 +47,7 @@ export class Header {
   }
 
   get isAuthPage(): boolean {
-    return ['/login', '/registro'].includes(this.router.url.split('?')[0]);
+    return ['/login', '/registro', '/activar-cuenta'].includes(this.router.url.split('?')[0]);
   }
 
   // En los paneles de cliente y administración la cabecera se queda fija en su estado
