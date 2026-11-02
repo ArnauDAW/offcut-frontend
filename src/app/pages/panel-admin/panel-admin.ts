@@ -798,8 +798,8 @@ export class PanelAdmin {
           }
 
           this.appointmentActionSuccess =
-            `${client.name} se ha dado de alta. Se le ha enviado un código al ${client.phone} ` +
-            'para que active su cuenta en la web (Activar cuenta).';
+            `${client.name} se ha dado de alta. Para activar su cuenta, que entre en la web ` +
+            `en «Activa tu cuenta» con su teléfono (${client.phone}).`;
           this.closeNewClientModal();
         },
         error: (error) => {

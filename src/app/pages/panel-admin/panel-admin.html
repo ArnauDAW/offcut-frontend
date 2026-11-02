@@ -1560,9 +1560,9 @@
       </div>
 
       <p class="new-client-intro">
-        Solo hace falta el nombre y el teléfono. Se le enviará un código al móvil y la cuenta quedará
-        pendiente hasta que entre en la web y cree su contraseña. Mientras tanto ya puedes
-        reservarle citas.
+        Solo hace falta el nombre y el teléfono. La cuenta quedará pendiente hasta que el cliente
+        entre en la web, en «Activa tu cuenta», y cree su contraseña con el código que recibirá
+        entonces. Mientras tanto ya puedes reservarle citas.
       </p>
 
       @if (newClientError) {
@@ -1600,7 +1600,7 @@
             Cancelar
           </button>
           <button type="submit" class="primary-button" [disabled]="creatingClient">
-            {{ creatingClient ? 'Dando de alta…' : 'Dar de alta y enviar código' }}
+            {{ creatingClient ? 'Dando de alta…' : 'Dar de alta' }}
           </button>
         </div>
       </form>
