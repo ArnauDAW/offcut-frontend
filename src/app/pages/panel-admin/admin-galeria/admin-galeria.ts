@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { GalleryImage, SalonServiceApi } from '../../../core/services/salon-service';
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-const MAX_DIMENSION = 1600;
+const MAX_DIMENSION = 1400;
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 @Component({
@@ -117,10 +117,10 @@ export class AdminGaleria {
     canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
 
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.82));
 
     return blob
-      ? { blob, name: file.name.replace(/\.[^.]+$/, '') + '.jpg' }
+      ? { blob, name: file.name.replace(/\.[^.]+$/, '') + (blob.type === 'image/webp' ? '.webp' : '.jpg') }
       : { blob: file, name: file.name };
   }
 

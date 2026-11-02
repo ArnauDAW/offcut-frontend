@@ -1600,3 +1600,17 @@
   background: var(--paper);
   box-shadow: 0 0 0 4px rgba(184, 179, 82, 0.18);
 }
+
+/* Menú lateral fijo bajo la cabecera mientras se hace scroll, sin scroll propio */
+@media (min-width: 769px) {
+  .panel-sidebar {
+    top: calc(var(--header-height) + 20px);
+    overflow: hidden;
+  }
+}
+
+.status-noshow {
+  border-color: #e3cfb0;
+  background: #f3ebe0;
+  color: #8a5a2b;
+}

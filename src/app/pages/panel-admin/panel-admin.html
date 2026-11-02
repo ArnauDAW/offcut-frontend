@@ -22,8 +22,8 @@
           >
             <span class="nav-icon">{{ item.icon }}</span>
             <span class="nav-label">{{ item.label }}</span>
-            @if (item.id === 'citas' && pendingAppointments > 0) {
-              <span class="nav-count">{{ pendingAppointments }}</span>
+            @if (item.id === 'citas' && toCloseCount > 0) {
+              <span class="nav-count" title="Citas por cerrar">{{ toCloseCount }}</span>
             }
           </button>
         }
@@ -279,7 +279,7 @@
           <div class="data-disclaimer">
             <span class="disclaimer-icon">ℹ</span>
             <span>
-              Las citas pasan a completadas automáticamente a las 12:00 del día siguiente (si no se
+              Las citas pasan a completadas automáticamente al terminar el día de la cita, a las 00:00 (si no se
               han cancelado antes) y desde ese momento cuentan como ingreso, con el precio final de
               la reserva (servicio + complemento).
             </span>
@@ -300,10 +300,10 @@
             <article class="status-card">
               <span class="status-card-label">
                 <span class="status-dot dot-pending"></span>
-                Pendientes
+                Por cerrar
               </span>
-              <strong>{{ pendingAppointments }}</strong>
-              <span class="status-card-foot">Esperan confirmación</span>
+              <strong>{{ toCloseCount }}</strong>
+              <span class="status-card-foot">Ya pasaron: ¿vino el cliente?</span>
             </article>
 
             <article class="status-card">
@@ -330,7 +330,9 @@
                 Canceladas
               </span>
               <strong>{{ cancelledAppointments }}</strong>
-              <span class="status-card-foot">Histórico acumulado</span>
+              <span class="status-card-foot">
+                {{ noShowAppointments }} {{ noShowAppointments === 1 ? 'cliente no se presentó' : 'clientes no se presentaron' }}
+              </span>
             </article>
           </section>
 
@@ -364,6 +366,74 @@
             <button type="button" class="finance-link" (click)="selectSection('finanzas')">
               Abrir finanzas detalladas →
             </button>
+          </section>
+        }
+
+        <!-- CITAS POR CERRAR -->
+        @if (appointmentsToClose.length > 0) {
+          <section class="section-heading upcoming-heading">
+            <div>
+              <h2>Citas por cerrar</h2>
+              <p>
+                Ya han empezado hoy. Indica si el cliente vino, si no se presentó o cancélala si no
+                quieres que cuente. Si no haces nada, se completará sola a las 00:00.
+              </p>
+            </div>
+          </section>
+
+          <section class="appointment-list">
+            @for (appointment of appointmentsToClose; track appointment.id) {
+              <article class="appointment-card to-close-card">
+                <div class="date-badge">
+                  <span class="date-badge-day">{{ getDayNumber(appointment.startTime) }}</span>
+                  <span class="date-badge-month">{{ getMonthShort(appointment.startTime) }}</span>
+                  <span class="date-badge-weekday">{{ getWeekdayShort(appointment.startTime) }}</span>
+                </div>
+
+                <div class="appointment-date-info">
+                  <strong>{{ formatDate(appointment.startTime) }}</strong>
+                  <span>{{ formatTime(appointment.startTime) }} – {{ formatTime(appointment.endTime) }}</span>
+                  <small>{{ autoCompleteLabel(appointment) }}</small>
+                </div>
+
+                <div class="appointment-main">
+                  <h3>{{ appointment.clientName }}</h3>
+                  <div class="service-tag-row">
+                    <span class="service-pill">{{ appointment.serviceName }}</span>
+                  </div>
+                </div>
+
+                <div class="appointment-meta">
+                  <strong class="appointment-price">{{ formatPrice(appointment.totalPrice) }}</strong>
+                  <div class="appointment-card-actions">
+                    <button
+                      type="button"
+                      class="confirm-button"
+                      (click)="closeAppointment(appointment, 'COMPLETED')"
+                      [disabled]="processingAppointmentId !== null"
+                    >
+                      ✓ Completada
+                    </button>
+                    <button
+                      type="button"
+                      class="cancel-button"
+                      (click)="closeAppointment(appointment, 'NO_SHOW')"
+                      [disabled]="processingAppointmentId !== null"
+                    >
+                      No se presentó
+                    </button>
+                    <button
+                      type="button"
+                      class="secondary-button"
+                      (click)="cancelAppointment(appointment)"
+                      [disabled]="processingAppointmentId !== null"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              </article>
+            }
           </section>
         }
 
@@ -423,22 +493,35 @@
                     [class.status-confirmed]="appointment.status === 'CONFIRMED'"
                     [class.status-completed]="appointment.status === 'COMPLETED'"
                     [class.status-cancelled]="appointment.status === 'CANCELLED'"
+                    [class.status-noshow]="appointment.status === 'NO_SHOW'"
                   >
                     {{ getStatusLabel(appointment.status) }}
                   </span>
 
                   <div class="appointment-card-actions">
-                    @if (appointment.status === 'PENDING') {
-                      <button
-                        type="button"
-                        class="confirm-button"
-                        (click)="confirmAppointment(appointment)"
-                        [disabled]="processingAppointmentId !== null"
-                      >
-                        ✓ Confirmar
-                      </button>
-                    }
-                    @if (appointment.status !== 'CANCELLED' && appointment.status !== 'COMPLETED') {
+                    @if (canComplete(appointment)) {
+                  <button
+                    type="button"
+                    class="confirm-button"
+                    (click)="closeAppointment(appointment, 'COMPLETED')"
+                    [disabled]="processingAppointmentId !== null"
+                  >
+                    ✓ Completada
+                  </button>
+                  }
+                @if (isAwaitingClosure(appointment)) {
+                  <button
+                    type="button"
+                    class="cancel-button"
+                    (click)="closeAppointment(appointment, 'NO_SHOW')"
+                    [disabled]="processingAppointmentId !== null"
+                  >
+                    No se presentó
+                  </button>
+                }
+                    @if (
+                  appointment.status === 'CONFIRMED' || appointment.status === 'PENDING'
+                ) {
                       <button
                         type="button"
                         class="cancel-button"
@@ -603,6 +686,8 @@
                         [class.status-pending]="appointment.status === 'PENDING'"
                         [class.status-confirmed]="appointment.status === 'CONFIRMED'"
                         [class.status-completed]="appointment.status === 'COMPLETED'"
+                        [class.status-noshow]="appointment.status === 'NO_SHOW'"
+                        [class.to-close]="isAwaitingClosure(appointment)"
                         [style.top.px]="appointmentTop(appointment.startTime)"
                         [style.height.px]="appointmentHeight(appointment)"
                         [title]="appointment.clientName + ' · ' + appointment.serviceName"
@@ -676,6 +761,7 @@
                   [class.status-confirmed]="appointment.status === 'CONFIRMED'"
                   [class.status-completed]="appointment.status === 'COMPLETED'"
                   [class.status-cancelled]="appointment.status === 'CANCELLED'"
+                    [class.status-noshow]="appointment.status === 'NO_SHOW'"
                 >
                   {{ getStatusLabel(appointment.status) }}
                 </span>
@@ -709,18 +795,30 @@
             }
 
             <div class="calendar-detail-actions">
-              @if (appointment.status === 'PENDING') {
-                <button
-                  type="button"
-                  class="primary-button"
-                  (click)="confirmAppointment(appointment)"
-                  [disabled]="processingAppointmentId !== null"
-                >
-                  {{ processingAppointmentId === appointment.id ? 'Confirmando…' : '✓ Confirmar cita' }}
-                </button>
-              }
+              @if (canComplete(appointment)) {
+                  <button
+                    type="button"
+                    class="confirm-button"
+                    (click)="closeAppointment(appointment, 'COMPLETED')"
+                    [disabled]="processingAppointmentId !== null"
+                  >
+                    ✓ Completada
+                  </button>
+                  }
+                @if (isAwaitingClosure(appointment)) {
+                  <button
+                    type="button"
+                    class="cancel-button"
+                    (click)="closeAppointment(appointment, 'NO_SHOW')"
+                    [disabled]="processingAppointmentId !== null"
+                  >
+                    No se presentó
+                  </button>
+                }
 
-              @if (appointment.status !== 'CANCELLED' && appointment.status !== 'COMPLETED') {
+              @if (
+                  appointment.status === 'CONFIRMED' || appointment.status === 'PENDING'
+                ) {
                 <button
                   type="button"
                   class="cancel-button"
@@ -759,7 +857,7 @@
                   <span>Estado</span>
                   <select [(ngModel)]="appointmentStatusFilter">
                     <option value="ALL">Todos los estados</option>
-                    <option value="PENDING">Pendiente</option>
+                    <option value="NO_SHOW">No presentado</option>
                     <option value="CONFIRMED">Confirmada</option>
                     <option value="COMPLETED">Completada</option>
                     <option value="CANCELLED">Cancelada</option>
@@ -831,22 +929,33 @@
                         [class.status-pending]="appointment.status === 'PENDING'"
                         [class.status-confirmed]="appointment.status === 'CONFIRMED'"
                         [class.status-cancelled]="appointment.status === 'CANCELLED'"
+                    [class.status-noshow]="appointment.status === 'NO_SHOW'"
                         [class.status-completed]="appointment.status === 'COMPLETED'"
                       >
                         {{ getStatusLabel(appointment.status) }}
                       </span>
 
                       <div class="appointment-card-actions">
-                        @if (appointment.status === 'PENDING') {
-                          <button
-                            type="button"
-                            class="confirm-button"
-                            (click)="confirmAppointment(appointment)"
-                            [disabled]="processingAppointmentId !== null"
-                          >
-                            ✓ Confirmar
-                          </button>
-                        }
+                        @if (canComplete(appointment)) {
+                  <button
+                    type="button"
+                    class="confirm-button"
+                    (click)="closeAppointment(appointment, 'COMPLETED')"
+                    [disabled]="processingAppointmentId !== null"
+                  >
+                    ✓ Completada
+                  </button>
+                  }
+                @if (isAwaitingClosure(appointment)) {
+                  <button
+                    type="button"
+                    class="cancel-button"
+                    (click)="closeAppointment(appointment, 'NO_SHOW')"
+                    [disabled]="processingAppointmentId !== null"
+                  >
+                    No se presentó
+                  </button>
+                }
                         @if (appointment.status === 'COMPLETED') {
                           <select
                             class="payment-select"
@@ -861,8 +970,8 @@
                           </select>
                         }
                         @if (
-                          appointment.status !== 'CANCELLED' && appointment.status !== 'COMPLETED'
-                        ) {
+                  appointment.status === 'CONFIRMED' || appointment.status === 'PENDING'
+                ) {
                           <button
                             type="button"
                             class="cancel-button"
@@ -893,14 +1002,19 @@
             <p>Consulta datos de contacto, verificación y el historial de citas registradas.</p>
           </div>
 
-          <button
-            type="button"
-            class="primary-button"
-            (click)="loadClients()"
-            [disabled]="loadingClients"
-          >
-            {{ loadingClients ? 'Actualizando…' : '↻ Actualizar' }}
-          </button>
+          <div class="page-heading-actions">
+            <button
+              type="button"
+              class="secondary-button"
+              (click)="loadClients()"
+              [disabled]="loadingClients"
+            >
+              {{ loadingClients ? 'Actualizando…' : '↻ Actualizar' }}
+            </button>
+            <button type="button" class="primary-button" (click)="openNewClientModal()">
+              ＋ Nuevo cliente
+            </button>
+          </div>
         </section>
 
         <section class="panel-card clients-directory">
@@ -1009,7 +1123,7 @@
                     </span>
 
                     <span class="client-badge" [class.badge-whatsapp]="client.registrationSource === 'WHATSAPP'" [class.badge-web]="client.registrationSource !== 'WHATSAPP'">
-                      {{ client.registrationSource === 'WHATSAPP' ? 'WhatsApp' : 'Web' }}
+                      {{ registrationSourceLabel(client) }}
                     </span>
 
                     <span class="client-badge" [class.badge-verified]="client.phoneVerified" [class.badge-unverified]="!client.phoneVerified">
@@ -1318,15 +1432,27 @@
       }
 
       <form class="admin-appointment-form" (ngSubmit)="submitNewAppointment()">
-        <label class="form-field">
-          <span>Seleccionar cliente *</span>
-          <select [(ngModel)]="newAppointmentForm.clientId" name="clientId" required>
+        <div class="form-field">
+          <span class="client-field-heading">
+            <span>Seleccionar cliente *</span>
+            <button type="button" class="text-button" (click)="openNewClientModal(true)">
+              ＋ Cliente nuevo
+            </button>
+          </span>
+          <select
+            [(ngModel)]="newAppointmentForm.clientId"
+            name="clientId"
+            required
+            aria-label="Seleccionar cliente"
+          >
             <option [ngValue]="null" disabled>Elige un cliente…</option>
             @for (c of clients; track c.id) {
-              <option [ngValue]="c.id">{{ c.name }} ({{ c.phone }})</option>
+              <option [ngValue]="c.id">
+                {{ c.name }} ({{ c.phone }}){{ c.active ? '' : ' · pendiente de activar' }}
+              </option>
             }
           </select>
-        </label>
+        </div>
 
         <label class="form-field">
           <span>Servicio *</span>
@@ -1420,6 +1546,69 @@
 }
 
 <!-- =========================================
+     MODAL: ALTA PRESENCIAL DE CLIENTE
+========================================= -->
+@if (showNewClientModal) {
+  <div class="modal-backdrop" (click)="closeNewClientModal()">
+    <div class="modal-dialog new-client-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">CLIENTE NUEVO</span>
+          <h2>Dar de alta en la barbería</h2>
+        </div>
+        <button type="button" class="modal-close-btn" (click)="closeNewClientModal()">×</button>
+      </div>
+
+      <p class="new-client-intro">
+        Solo hace falta el nombre y el teléfono. Se le enviará un código al móvil y la cuenta quedará
+        pendiente hasta que entre en la web y cree su contraseña. Mientras tanto ya puedes
+        reservarle citas.
+      </p>
+
+      @if (newClientError) {
+        <div class="notice notice-error" role="alert">{{ newClientError }}</div>
+      }
+
+      <form class="admin-appointment-form" (ngSubmit)="submitNewClient()">
+        <label class="form-field">
+          <span>Nombre completo *</span>
+          <input
+            name="newClientName"
+            [(ngModel)]="newClientForm.name"
+            maxlength="100"
+            autocomplete="off"
+            placeholder="Nombre y apellidos"
+            required
+          />
+        </label>
+
+        <label class="form-field">
+          <span>Teléfono móvil *</span>
+          <input
+            name="newClientPhone"
+            type="tel"
+            [(ngModel)]="newClientForm.phone"
+            autocomplete="off"
+            placeholder="600 123 456"
+            required
+          />
+          <small class="field-hint">Sin prefijo se entiende +34 (España).</small>
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" class="secondary-button" (click)="closeNewClientModal()">
+            Cancelar
+          </button>
+          <button type="submit" class="primary-button" [disabled]="creatingClient">
+            {{ creatingClient ? 'Dando de alta…' : 'Dar de alta y enviar código' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- =========================================
      DRAWER: FICHA DE CLIENTE E HISTORIAL
 ========================================= -->
 @if (selectedClient; as client) {
@@ -1449,7 +1638,7 @@
           </div>
           <div class="drawer-contact-item">
             <span>Canal de alta</span>
-            <strong>{{ client.registrationSource === 'WHATSAPP' ? 'WhatsApp' : 'Web' }}</strong>
+            <strong>{{ registrationSourceLabel(client) }}</strong>
           </div>
           <div class="drawer-contact-item">
             <span>Estado de cuenta</span>
@@ -1481,6 +1670,7 @@
                       [class.status-confirmed]="apt.status === 'CONFIRMED'"
                       [class.status-completed]="apt.status === 'COMPLETED'"
                       [class.status-cancelled]="apt.status === 'CANCELLED'"
+                    [class.status-noshow]="apt.status === 'NO_SHOW'"
                     >
                       {{ getStatusLabel(apt.status) }}
                     </span>

@@ -122,6 +122,10 @@ export class AdminFinanzas {
     () => this.periodAppointments().filter((item) => item.status === 'CANCELLED').length,
   );
 
+  readonly noShowCount = computed(
+    () => this.periodAppointments().filter((item) => item.status === 'NO_SHOW').length,
+  );
+
   readonly averageTicket = computed(() =>
     this.completed().length ? roundMoney(this.revenue() / this.completed().length) : 0,
   );

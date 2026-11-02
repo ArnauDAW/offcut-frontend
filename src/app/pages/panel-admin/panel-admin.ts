@@ -28,6 +28,26 @@ import {
 import { AdminFinanzas } from './admin-finanzas/admin-finanzas';
 import { AdminGaleria } from './admin-galeria/admin-galeria';
 
+// Formateadores creados una sola vez: crear uno nuevo en cada llamada es caro y
+// el panel formatea fechas y precios de cada cita en cada repintado.
+const FMT_FULL_DAY = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+const FMT_DAY_MONTH = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' });
+const FMT_DAY_MONTH_YEAR = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+const FMT_WEEKDAY_DAY = new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric' });
+const FMT_MONTH = new Intl.DateTimeFormat('es-ES', { month: 'short' });
+const FMT_WEEKDAY = new Intl.DateTimeFormat('es-ES', { weekday: 'short' });
+const FMT_DATE = new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: 'long', year: 'numeric' });
+const FMT_EUR = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
+
 type AdminSection =
   'resumen' | 'citas' | 'clientes' | 'servicios' | 'actividad' | 'galeria' | 'finanzas';
 
@@ -73,6 +93,29 @@ export class PanelAdmin {
   set statisticsPeriod(period: StatisticsPeriod) {
     this._statisticsPeriod = period;
     this.recomputeStatistics();
+  }
+
+  // CACHÉ DE CÁLCULOS DE LA VISTA
+  //
+  // Angular vuelve a evaluar el template en cada interacción. Los listados y
+  // contadores se guardan y solo se recalculan cuando cambian sus datos de
+  // entrada (las citas, los filtros o, si dependen de la hora, el minuto).
+  private readonly memoCache = new Map<string, { deps: unknown[]; value: unknown }>();
+
+  private memo<T>(key: string, deps: unknown[], compute: () => T): T {
+    const hit = this.memoCache.get(key);
+
+    if (hit && hit.deps.length === deps.length && hit.deps.every((dep, i) => dep === deps[i])) {
+      return hit.value as T;
+    }
+
+    const value = compute();
+    this.memoCache.set(key, { deps, value });
+    return value;
+  }
+
+  private get minute(): number {
+    return Math.floor(Date.now() / 60000);
   }
 
   get appointments(): AppointmentResponse[] {
@@ -122,6 +165,14 @@ export class PanelAdmin {
 
   // NUEVA CITA PRESENCIAL (ADMIN)
   showNewAppointmentModal = false;
+
+  // ALTA PRESENCIAL DE CLIENTE
+  showNewClientModal = false;
+  creatingClient = false;
+  newClientError = '';
+  newClientForm = { name: '', phone: '' };
+  /** Si el alta se abrió desde una cita, el cliente creado se selecciona en ella. */
+  private newClientForAppointment = false;
   submittingNewAppointment = false;
   newAppointmentError = '';
   newAppointmentSuccess = '';
@@ -148,47 +199,39 @@ export class PanelAdmin {
   readonly calendarHours = Array.from({ length: 12 }, (_, i) => 9 + i);
 
   get calendarDays(): Date[] {
-    if (this.calendarView === 'day') {
-      return [new Date(this.calendarDate)];
-    }
-
-    const monday = new Date(this.calendarDate);
-    const offset = (monday.getDay() + 6) % 7;
-    monday.setDate(monday.getDate() - offset);
-    monday.setHours(0, 0, 0, 0);
-
-    // OFFCUT abre de lunes a sábado; el domingo no se muestra en la agenda.
-    return Array.from({ length: 6 }, (_, i) => {
-      const date = new Date(monday);
-      date.setDate(monday.getDate() + i);
-      return date;
+    return this.memo('calendarDays', [this.calendarDate, this.calendarView], () => {
+      if (this.calendarView === 'day') {
+        return [new Date(this.calendarDate)];
+      }
+  
+      const monday = new Date(this.calendarDate);
+      const offset = (monday.getDay() + 6) % 7;
+      monday.setDate(monday.getDate() - offset);
+      monday.setHours(0, 0, 0, 0);
+  
+      // OFFCUT abre de lunes a sábado; el domingo no se muestra en la agenda.
+      return Array.from({ length: 6 }, (_, i) => {
+        const date = new Date(monday);
+        date.setDate(monday.getDate() + i);
+        return date;
+      });
     });
   }
 
   get calendarTitle(): string {
-    const days = this.calendarDays;
-
-    if (this.calendarView === 'day') {
-      return new Intl.DateTimeFormat('es-ES', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }).format(days[0]);
-    }
-
-    const first = new Intl.DateTimeFormat('es-ES', {
-      day: 'numeric',
-      month: 'short',
-    }).format(days[0]);
-
-    const last = new Intl.DateTimeFormat('es-ES', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }).format(days[days.length - 1]);
-
-    return `${first} – ${last}`;
+    return this.memo('calendarTitle', [this.calendarDate, this.calendarView], () => {
+      const days = this.calendarDays;
+  
+      if (this.calendarView === 'day') {
+        return FMT_FULL_DAY.format(days[0]);
+      }
+  
+      const first = FMT_DAY_MONTH.format(days[0]);
+  
+      const last = FMT_DAY_MONTH_YEAR.format(days[days.length - 1]);
+  
+      return `${first} – ${last}`;
+    });
   }
 
   isToday(date: Date): boolean {
@@ -213,14 +256,23 @@ export class PanelAdmin {
   }
 
   appointmentsForDay(date: Date): AppointmentResponse[] {
-    const key = this.getLocalDateKey(date);
+    const byDay = this.memo('appointmentsByDay', [this._appointments], () => {
+      const map = new Map<string, AppointmentResponse[]>();
 
-    return this.appointments
-      .filter(
-        (appointment) =>
-          this.getDateKey(appointment.startTime) === key && appointment.status !== 'CANCELLED',
-      )
-      .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+      for (const appointment of this._appointments) {
+        if (appointment.status === 'CANCELLED') continue;
+        const key = this.getDateKey(appointment.startTime);
+        map.set(key, [...(map.get(key) ?? []), appointment]);
+      }
+
+      for (const list of map.values()) {
+        list.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+      }
+
+      return map;
+    });
+
+    return byDay.get(this.getLocalDateKey(date)) ?? [];
   }
 
   appointmentTop(dateTime: string): number {
@@ -239,10 +291,7 @@ export class PanelAdmin {
   }
 
   calendarDayLabel(date: Date): string {
-    return new Intl.DateTimeFormat('es-ES', {
-      weekday: 'short',
-      day: 'numeric',
-    }).format(date);
+    return FMT_WEEKDAY_DAY.format(date);
   }
 
   selectCalendarDate(date: Date): void {
@@ -404,6 +453,8 @@ export class PanelAdmin {
       APPOINTMENT_CONFIRMED: 'Cita confirmada',
       APPOINTMENT_AUTO_CONFIRMED: 'Cita confirmada automáticamente',
       APPOINTMENT_AUTO_COMPLETED: 'Cita completada automáticamente',
+      APPOINTMENT_COMPLETED_BY_ADMIN: 'Cita completada',
+      APPOINTMENT_NO_SHOW: 'Cliente no presentado',
       APPOINTMENT_PAYMENT_REGISTERED: 'Cobro registrado',
       APPOINTMENT_PAYMENT_REMOVED: 'Cobro eliminado',
       GALLERY_IMAGE_UPLOADED: 'Imagen añadida a la galería',
@@ -444,26 +495,28 @@ export class PanelAdmin {
   // FILTROS DE CITAS
 
   get filteredAppointments(): AppointmentResponse[] {
-    const search = this.appointmentSearch.trim().toLocaleLowerCase('es');
-
-    return this.appointments.filter((appointment) => {
-      const matchesSearch =
-        !search ||
-        (appointment.clientName ?? '').toLocaleLowerCase('es').includes(search) ||
-        (appointment.serviceName ?? '').toLocaleLowerCase('es').includes(search) ||
-        (appointment.clientPhone ?? '').includes(search) ||
-        String(appointment.id).includes(search) ||
-        String(appointment.clientId).includes(search);
-
-      const matchesStatus =
-        this.appointmentStatusFilter === 'ALL' ||
-        appointment.status === this.appointmentStatusFilter;
-
-      const matchesDate =
-        !this.appointmentDateFilter ||
-        this.getDateKey(appointment.startTime) === this.appointmentDateFilter;
-
-      return matchesSearch && matchesStatus && matchesDate;
+    return this.memo('filteredAppointments', [this._appointments, this.appointmentSearch, this.appointmentStatusFilter, this.appointmentDateFilter], () => {
+      const search = this.appointmentSearch.trim().toLocaleLowerCase('es');
+  
+      return this.appointments.filter((appointment) => {
+        const matchesSearch =
+          !search ||
+          (appointment.clientName ?? '').toLocaleLowerCase('es').includes(search) ||
+          (appointment.serviceName ?? '').toLocaleLowerCase('es').includes(search) ||
+          (appointment.clientPhone ?? '').includes(search) ||
+          String(appointment.id).includes(search) ||
+          String(appointment.clientId).includes(search);
+  
+        const matchesStatus =
+          this.appointmentStatusFilter === 'ALL' ||
+          appointment.status === this.appointmentStatusFilter;
+  
+        const matchesDate =
+          !this.appointmentDateFilter ||
+          this.getDateKey(appointment.startTime) === this.appointmentDateFilter;
+  
+        return matchesSearch && matchesStatus && matchesDate;
+      });
     });
   }
 
@@ -479,7 +532,8 @@ export class PanelAdmin {
     if (
       this.processingAppointmentId !== null ||
       appointment.status === 'CANCELLED' ||
-      appointment.status === 'COMPLETED'
+      appointment.status === 'COMPLETED' ||
+      appointment.status === 'NO_SHOW'
     ) {
       return;
     }
@@ -516,14 +570,58 @@ export class PanelAdmin {
     });
   }
 
-  // CONFIRMACIÓN DE CITAS
+  // CIERRE DE CITAS PASADAS
+  //
+  // Las reservas quedan confirmadas al momento. Cuando la cita ya ha empezado,
+  // el administrador indica si el cliente vino (completada) o no se presentó.
+  // Si no hace nada, el backend la completa sola a las 00:00 (al terminar el día),
+  // así que solo quedan por cerrar las citas del día en curso.
 
-  confirmAppointment(appointment: AppointmentResponse): void {
+  isAwaitingClosure(appointment: AppointmentResponse): boolean {
+    return (
+      (appointment.status === 'CONFIRMED' || appointment.status === 'PENDING') &&
+      new Date(appointment.startTime).getTime() <= Date.now()
+    );
+  }
+
+  /** Se puede marcar como completada cualquier cita confirmada de hoy (o anterior). */
+  canComplete(appointment: AppointmentResponse): boolean {
+    return (
+      (appointment.status === 'CONFIRMED' || appointment.status === 'PENDING') &&
+      this.getDateKey(appointment.startTime) <= this.getLocalDateKey(new Date())
+    );
+  }
+
+  get appointmentsToClose(): AppointmentResponse[] {
+    return this.memo('appointmentsToClose', [this._appointments, this.minute], () => {
+      return this.appointments
+        .filter((appointment) => this.isAwaitingClosure(appointment))
+        .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+    });
+  }
+
+  /** Momento en que el sistema la completará si nadie la cierra antes. */
+  autoCompleteLabel(appointment: AppointmentResponse): string {
+    // Las de hoy se completan a medianoche. Una de un día anterior solo puede
+    // seguir abierta si el servidor estuvo apagado: se completará al arrancar.
+    return this.getDateKey(appointment.startTime) === this.getLocalDateKey(new Date())
+      ? 'Si no la cierras, se completará sola a las 00:00'
+      : 'Se completará automáticamente en breve';
+  }
+
+  closeAppointment(appointment: AppointmentResponse, result: 'COMPLETED' | 'NO_SHOW'): void {
+    const allowed =
+      result === 'COMPLETED' ? this.canComplete(appointment) : this.isAwaitingClosure(appointment);
+
+    if (this.processingAppointmentId !== null || !allowed) {
+      return;
+    }
+
     if (
-      this.processingAppointmentId !== null ||
-      appointment.status === 'CONFIRMED' ||
-      appointment.status === 'CANCELLED' ||
-      appointment.status === 'COMPLETED'
+      result === 'NO_SHOW' &&
+      !window.confirm(
+        `¿Marcar que ${appointment.clientName} no se presentó a la cita del ${this.formatDate(appointment.startTime)} a las ${this.formatTime(appointment.startTime)}?`,
+      )
     ) {
       return;
     }
@@ -532,16 +630,22 @@ export class PanelAdmin {
     this.appointmentActionError = '';
     this.appointmentActionSuccess = '';
 
-    this.salonService.confirmAppointment(appointment.id).pipe(refreshView(this.cdr)).subscribe({
+    const request$ =
+      result === 'COMPLETED'
+        ? this.salonService.completeAppointment(appointment.id)
+        : this.salonService.markNoShow(appointment.id);
+
+    request$.pipe(refreshView(this.cdr)).subscribe({
       next: (updated) => {
         this.onAppointmentUpdated(updated);
-        this.appointmentActionSuccess = `La cita #${appointment.id} se ha confirmado.`;
+        this.appointmentActionSuccess =
+          result === 'COMPLETED'
+            ? `La cita #${appointment.id} se ha marcado como completada.`
+            : `La cita #${appointment.id} se ha marcado como no presentada.`;
         this.processingAppointmentId = null;
       },
       error: (error) => {
-        console.error('Error al confirmar la cita:', error);
-        this.appointmentActionError =
-          error.error?.message ?? 'No se ha podido confirmar la cita.';
+        this.appointmentActionError = error.error?.message ?? 'No se ha podido cerrar la cita.';
         this.processingAppointmentId = null;
       },
     });
@@ -643,6 +747,73 @@ export class PanelAdmin {
     this.newAppointmentSuccess = '';
     this.showNewAppointmentModal = true;
     this.onNewAppointmentDateChange();
+  }
+
+  // ALTA PRESENCIAL DE CLIENTE
+
+  openNewClientModal(fromAppointment = false): void {
+    this.newClientForAppointment = fromAppointment;
+    this.newClientForm = { name: '', phone: '' };
+    this.newClientError = '';
+    this.showNewClientModal = true;
+  }
+
+  closeNewClientModal(): void {
+    this.showNewClientModal = false;
+    this.newClientError = '';
+  }
+
+  /** Acepta "600 111 222", "0034600111222" o "+34600111222"; sin prefijo se usa +34. */
+  private normalizePhone(value: string): string {
+    let phone = value.replace(/[\s().-]/g, '');
+
+    if (phone.startsWith('00')) phone = '+' + phone.slice(2);
+    if (!phone.startsWith('+')) phone = '+34' + phone;
+
+    return phone;
+  }
+
+  submitNewClient(): void {
+    const name = this.newClientForm.name.trim();
+    const phone = this.normalizePhone(this.newClientForm.phone);
+
+    if (!name || !/^\+[1-9]\d{7,14}$/.test(phone)) {
+      this.newClientError = 'Indica el nombre completo y un teléfono válido.';
+      return;
+    }
+
+    this.creatingClient = true;
+    this.newClientError = '';
+
+    this.salonService
+      .createInPersonClient(name, phone)
+      .pipe(refreshView(this.cdr))
+      .subscribe({
+        next: (client) => {
+          this.creatingClient = false;
+          this.clients = [...this.clients, client].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+
+          if (this.newClientForAppointment) {
+            this.newAppointmentForm.clientId = client.id;
+          }
+
+          this.appointmentActionSuccess =
+            `${client.name} se ha dado de alta. Se le ha enviado un código al ${client.phone} ` +
+            'para que active su cuenta en la web (Activar cuenta).';
+          this.closeNewClientModal();
+        },
+        error: (error) => {
+          this.creatingClient = false;
+          this.newClientError =
+            error.status === 409
+              ? 'Ya existe un cliente con este teléfono: búscalo en la lista.'
+              : (error.error?.message ?? 'No se ha podido dar de alta al cliente.');
+        },
+      });
+  }
+
+  registrationSourceLabel(client: AdminClient): string {
+    return { WEB: 'Web', WHATSAPP: 'WhatsApp', IN_PERSON: 'Presencial' }[client.registrationSource];
   }
 
   closeNewAppointmentModal(): void {
@@ -769,8 +940,7 @@ export class PanelAdmin {
     const parts = dateTime.substring(0, 10).split('-').map(Number);
     if (parts.length !== 3 || parts.some(Number.isNaN)) return '';
     const date = new Date(parts[0], parts[1] - 1, parts[2]);
-    return new Intl.DateTimeFormat('es-ES', { month: 'short' })
-      .format(date)
+    return FMT_MONTH.format(date)
       .toUpperCase()
       .replace('.', '');
   }
@@ -779,8 +949,7 @@ export class PanelAdmin {
     const parts = dateTime.substring(0, 10).split('-').map(Number);
     if (parts.length !== 3 || parts.some(Number.isNaN)) return '';
     const date = new Date(parts[0], parts[1] - 1, parts[2]);
-    return new Intl.DateTimeFormat('es-ES', { weekday: 'short' })
-      .format(date)
+    return FMT_WEEKDAY.format(date)
       .toUpperCase()
       .replace('.', '');
   }
@@ -851,124 +1020,166 @@ export class PanelAdmin {
   }
 
   get todayAppointments(): AppointmentResponse[] {
-    const today = this.getLocalDateKey(new Date());
-
-    return this.appointments.filter(
-      (appointment) =>
-        this.getDateKey(appointment.startTime) === today && appointment.status !== 'CANCELLED',
-    );
+    return this.memo('todayAppointments', [this._appointments, this.minute], () => {
+      const today = this.getLocalDateKey(new Date());
+  
+      return this.appointments.filter(
+        (appointment) =>
+          this.getDateKey(appointment.startTime) === today && appointment.status !== 'CANCELLED',
+      );
+    });
   }
 
   get totalAppointments(): number {
-    return this.appointments.filter((appointment) => appointment.status !== 'CANCELLED').length;
+    return this.memo('totalAppointments', [this._appointments], () => {
+      return this.appointments.filter((appointment) => appointment.status !== 'CANCELLED').length;
+    });
   }
 
-  get pendingAppointments(): number {
-    return this.appointments.filter((appointment) => appointment.status === 'PENDING').length;
+  get toCloseCount(): number {
+    return this.appointmentsToClose.length;
+  }
+
+  get noShowAppointments(): number {
+    return this.memo('noShowAppointments', [this._appointments], () => {
+      return this.appointments.filter((appointment) => appointment.status === 'NO_SHOW').length;
+    });
   }
 
   get confirmedAppointments(): number {
-    return this.appointments.filter((appointment) => appointment.status === 'CONFIRMED').length;
+    return this.memo('confirmedAppointments', [this._appointments], () => {
+      return this.appointments.filter((appointment) => appointment.status === 'CONFIRMED').length;
+    });
   }
 
   get cancelledAppointments(): number {
-    return this.appointments.filter((appointment) => appointment.status === 'CANCELLED').length;
+    return this.memo('cancelledAppointments', [this._appointments], () => {
+      return this.appointments.filter((appointment) => appointment.status === 'CANCELLED').length;
+    });
   }
 
   get completedAppointments(): number {
-    return this.appointments.filter((appointment) => appointment.status === 'COMPLETED').length;
+    return this.memo('completedAppointments', [this._appointments], () => {
+      return this.appointments.filter((appointment) => appointment.status === 'COMPLETED').length;
+    });
   }
 
   get uniqueClientsCount(): number {
-    return new Set(this.appointments.map((appointment) => appointment.clientId)).size;
+    return this.memo('uniqueClientsCount', [this._appointments], () => {
+      return new Set(this.appointments.map((appointment) => appointment.clientId)).size;
+    });
   }
 
   get periodTotalAppointments(): number {
-    return this.periodAppointments.length;
+    return this.memo('periodTotalAppointments', [this.periodAppointments], () => {
+      return this.periodAppointments.length;
+    });
   }
 
   get periodActiveAppointments(): number {
-    return this.periodAppointments.filter(
-      (appointment) => appointment.status === 'PENDING' || appointment.status === 'CONFIRMED',
-    ).length;
+    return this.memo('periodActiveAppointments', [this.periodAppointments], () => {
+      return this.periodAppointments.filter(
+        (appointment) => appointment.status === 'PENDING' || appointment.status === 'CONFIRMED',
+      ).length;
+    });
   }
 
   get periodCompletedAppointments(): number {
-    return this.periodAppointments.filter((appointment) => appointment.status === 'COMPLETED')
-      .length;
+    return this.memo('periodCompletedAppointments', [this.periodAppointments], () => {
+      return this.periodAppointments.filter((appointment) => appointment.status === 'COMPLETED')
+        .length;
+    });
   }
 
   get periodCancelledAppointments(): number {
-    return this.periodAppointments.filter((appointment) => appointment.status === 'CANCELLED')
-      .length;
+    return this.memo('periodCancelledAppointments', [this.periodAppointments], () => {
+      return this.periodAppointments.filter((appointment) => appointment.status === 'CANCELLED')
+        .length;
+    });
   }
 
   get periodPendingAppointments(): number {
-    return this.periodAppointments.filter((appointment) => appointment.status === 'PENDING').length;
+    return this.memo('periodPendingAppointments', [this.periodAppointments], () => {
+      return this.periodAppointments.filter((appointment) => appointment.status === 'PENDING').length;
+    });
   }
 
   get periodConfirmedAppointments(): number {
-    return this.periodAppointments.filter((appointment) => appointment.status === 'CONFIRMED')
-      .length;
+    return this.memo('periodConfirmedAppointments', [this.periodAppointments], () => {
+      return this.periodAppointments.filter((appointment) => appointment.status === 'CONFIRMED')
+        .length;
+    });
   }
 
   get periodCompletedRevenue(): number {
-    return this.periodAppointments
-      .filter((appointment) => appointment.status === 'COMPLETED')
-      .reduce((sum, appointment) => sum + priceOf(appointment), 0);
+    return this.memo('periodCompletedRevenue', [this.periodAppointments], () => {
+      return this.periodAppointments
+        .filter((appointment) => appointment.status === 'COMPLETED')
+        .reduce((sum, appointment) => sum + priceOf(appointment), 0);
+    });
   }
 
   get periodPotentialRevenue(): number {
-    return this.periodAppointments
-      .filter(
-        (appointment) => appointment.status === 'PENDING' || appointment.status === 'CONFIRMED',
-      )
-      .reduce((sum, appointment) => sum + priceOf(appointment), 0);
+    return this.memo('periodPotentialRevenue', [this.periodAppointments], () => {
+      return this.periodAppointments
+        .filter(
+          (appointment) => appointment.status === 'PENDING' || appointment.status === 'CONFIRMED',
+        )
+        .reduce((sum, appointment) => sum + priceOf(appointment), 0);
+    });
   }
 
   get periodAverageTicket(): number {
-    return this.periodCompletedAppointments > 0
-      ? this.periodCompletedRevenue / this.periodCompletedAppointments
-      : 0;
+    return this.memo('periodAverageTicket', [this.periodAppointments], () => {
+      return this.periodCompletedAppointments > 0
+        ? this.periodCompletedRevenue / this.periodCompletedAppointments
+        : 0;
+    });
   }
 
   get periodCancellationRate(): number {
-    return this.periodTotalAppointments > 0
-      ? (this.periodCancelledAppointments / this.periodTotalAppointments) * 100
-      : 0;
+    return this.memo('periodCancellationRate', [this.periodAppointments], () => {
+      return this.periodTotalAppointments > 0
+        ? (this.periodCancelledAppointments / this.periodTotalAppointments) * 100
+        : 0;
+    });
   }
 
   // PRÓXIMAS CITAS
 
   get upcomingAppointments(): AppointmentResponse[] {
-    const now = Date.now();
-
-    return this.appointments
-      .filter(
-        (appointment) =>
-          new Date(appointment.startTime).getTime() >= now &&
-          (appointment.status === 'PENDING' || appointment.status === 'CONFIRMED'),
-      )
-      .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
-      .slice(0, 5);
+    return this.memo('upcomingAppointments', [this._appointments, this.minute], () => {
+      const now = Date.now();
+  
+      return this.appointments
+        .filter(
+          (appointment) =>
+            new Date(appointment.startTime).getTime() >= now &&
+            (appointment.status === 'PENDING' || appointment.status === 'CONFIRMED'),
+        )
+        .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
+        .slice(0, 5);
+    });
   }
 
   // ACTIVIDAD PROVISIONAL: RESERVAS, NO EVENTOS PERSISTIDOS
 
   get recentAppointments(): AppointmentResponse[] {
-    return [...this.appointments]
-      .sort((a, b) => {
-        const dateA = a.createdAt
-          ? new Date(a.createdAt).getTime()
-          : new Date(a.startTime).getTime();
-
-        const dateB = b.createdAt
-          ? new Date(b.createdAt).getTime()
-          : new Date(b.startTime).getTime();
-
-        return dateB - dateA;
-      })
-      .slice(0, 8);
+    return this.memo('recentAppointments', [this._appointments], () => {
+      return [...this.appointments]
+        .sort((a, b) => {
+          const dateA = a.createdAt
+            ? new Date(a.createdAt).getTime()
+            : new Date(a.startTime).getTime();
+  
+          const dateB = b.createdAt
+            ? new Date(b.createdAt).getTime()
+            : new Date(b.startTime).getTime();
+  
+          return dateB - dateA;
+        })
+        .slice(0, 8);
+    });
   }
 
   // FORMATO
@@ -982,11 +1193,7 @@ export class PanelAdmin {
 
     const [year, month, day] = parts;
 
-    return new Intl.DateTimeFormat('es-ES', {
-      day: '2-digit',
-      month: 'long',
-      year: 'numeric',
-    }).format(new Date(year, month - 1, day));
+    return FMT_DATE.format(new Date(year, month - 1, day));
   }
 
   formatTime(dateTime: string): string {
@@ -997,10 +1204,7 @@ export class PanelAdmin {
   formatPrice(price: number): string {
     const amount = Number(price);
 
-    return new Intl.NumberFormat('es-ES', {
-      style: 'currency',
-      currency: 'EUR',
-    }).format(Number.isFinite(amount) ? amount : 0);
+    return FMT_EUR.format(Number.isFinite(amount) ? amount : 0);
   }
 
   getStatusLabel(status: string): string {
@@ -1009,6 +1213,7 @@ export class PanelAdmin {
       CONFIRMED: 'Confirmada',
       CANCELLED: 'Cancelada',
       COMPLETED: 'Completada',
+      NO_SHOW: 'No presentado',
     };
 
     return labels[status] ?? status;

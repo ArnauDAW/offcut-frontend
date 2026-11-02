@@ -139,7 +139,7 @@ export interface AdminClient {
   name: string;
   phone: string;
   email: string | null;
-  registrationSource: 'WEB' | 'WHATSAPP';
+  registrationSource: 'WEB' | 'WHATSAPP' | 'IN_PERSON';
   active: boolean;
   phoneVerified: boolean;
   createdAt: string;
@@ -238,6 +238,15 @@ export class SalonServiceApi {
     return this.http.patch<AppointmentResponse>(`${this.appointmentsUrl}/${id}/confirm`, {});
   }
 
+  // Cierre de una cita que ya ha empezado: vino (completada) o no se presentó.
+  completeAppointment(id: number): Observable<AppointmentResponse> {
+    return this.http.patch<AppointmentResponse>(`${this.appointmentsUrl}/${id}/complete`, {});
+  }
+
+  markNoShow(id: number): Observable<AppointmentResponse> {
+    return this.http.patch<AppointmentResponse>(`${this.appointmentsUrl}/${id}/no-show`, {});
+  }
+
   createAdminAppointment(request: CreateAdminAppointmentRequest): Observable<AppointmentResponse> {
     return this.http.post<AppointmentResponse>(`${this.appointmentsUrl}/admin`, request);
   }
@@ -332,6 +341,11 @@ export class SalonServiceApi {
     }
 
     return this.http.get<AdminClient[]>(this.adminClientsUrl, { params });
+  }
+
+  // Alta presencial: queda pendiente de activar y se envía un código al teléfono.
+  createInPersonClient(name: string, phone: string): Observable<AdminClient> {
+    return this.http.post<AdminClient>(this.adminClientsUrl, { name, phone });
   }
 
   getAdminClient(id: number): Observable<AdminClient> {

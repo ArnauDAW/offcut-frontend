@@ -1,4 +1,6 @@
-.admin-layout {
+:host {
+  /* Variables del panel en el host para que también las hereden los modales,
+     que se pintan fuera de .admin-layout. */
   --admin-navy: var(--ink);
   --admin-navy-dark: #151c30;
   --admin-navy-light: #2a3554;
@@ -16,7 +18,9 @@
   --admin-shadow-sm: 0 2px 10px rgba(30, 41, 69, 0.04);
   --admin-shadow-md: var(--shadow-soft);
   --admin-shadow-lg: var(--shadow-lift);
+}
 
+.admin-layout {
   display: flex;
   min-height: 100vh;
   background: var(--admin-bg);
@@ -1957,3 +1961,36 @@ button:disabled {
   }
   .admin-topbar { margin: 8px 8px 0; }
 }
+/* El menú lateral no tiene scroll propio: en pantallas bajas se compacta para caber */
+.admin-sidebar { overflow: hidden; }
+@media (min-width: 861px) and (max-height: 760px) {
+  .admin-sidebar { padding: 16px 12px 14px; }
+  .brand { padding: 0 8px 12px; }
+  .sidebar-heading { display: none; }
+  .admin-navigation { gap: 1px; }
+  .nav-item { min-height: 36px; }
+  .nav-group-label { padding: 6px 12px 4px; }
+  .nav-group-spaced { margin-top: 8px; }
+  .sidebar-bottom { padding-top: 10px; gap: 2px; }
+  .back-home, .logout-button { min-height: 32px; }
+}
+@media (min-width: 861px) and (max-height: 620px) {
+  .brand-label, .nav-group-label { display: none; }
+  .nav-item { min-height: 32px; }
+}
+/* Cierre de citas: "no presentado" y citas pasadas pendientes de cerrar */
+.status-noshow { background: #f3ebe0; color: #8a5a2b; border: 1px solid #e3cfb0; }
+.calendar-appointment.status-confirmed { color: #34446e; }
+.calendar-appointment.status-noshow {
+  border-left-color: var(--terracotta);
+  background: #f3ebe0;
+  color: #8a5a2b;
+  text-decoration: line-through;
+}
+.calendar-appointment.to-close { border-left-color: #d97706; background: #fef3c7; color: #92400e; }
+.to-close-card { border-color: #fde68a; background: #fffbeb; }
+/* Alta presencial de cliente */
+.new-client-dialog { max-width: 460px; }
+.new-client-intro { margin: 0 0 16px; color: var(--admin-text-muted); font-size: 13px; line-height: 1.55; }
+.client-field-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.field-hint { color: var(--admin-text-muted); font-size: 11px; }

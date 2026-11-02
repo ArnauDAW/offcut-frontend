@@ -378,7 +378,8 @@ export class PanelCliente implements OnInit {
         (appointment) =>
           new Date(appointment.startTime).getTime() >= now &&
           appointment.status !== 'CANCELLED' &&
-          appointment.status !== 'COMPLETED',
+          appointment.status !== 'COMPLETED' &&
+          appointment.status !== 'NO_SHOW',
       )
       .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
   }
@@ -392,6 +393,7 @@ export class PanelCliente implements OnInit {
         (appointment) =>
           appointment.status === 'CANCELLED' ||
           appointment.status === 'COMPLETED' ||
+          appointment.status === 'NO_SHOW' ||
           new Date(appointment.startTime).getTime() < now,
       )
       .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime());
@@ -573,6 +575,8 @@ export class PanelCliente implements OnInit {
         return 'Cancelada';
       case 'COMPLETED':
         return 'Completada';
+      case 'NO_SHOW':
+        return 'No asististe';
       default:
         return status;
     }

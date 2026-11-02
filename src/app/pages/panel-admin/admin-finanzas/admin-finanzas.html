@@ -27,7 +27,7 @@
 <p class="criteria">
   <strong>Cómo se calcula:</strong> los ingresos son el precio final (servicio + complemento) de las
   citas <strong>completadas</strong> cuya fecha cae en el periodo. Una cita pasa a completada
-  automáticamente a las 12:00 del día siguiente si no se ha cancelado. Las citas pendientes o
+  automáticamente a las 00:00, al terminar el día de la cita, si no se ha cancelado. Las citas pendientes o
   confirmadas solo cuentan como previsión. Los gastos son los que registras abajo.
 </p>
 
@@ -63,7 +63,7 @@
     <article class="kpi kpi-muted">
       <span>Previsión</span>
       <strong>{{ formatPrice(forecast()) }}</strong>
-      <small>{{ forecastCount() }} citas aún no completadas · {{ cancelledCount() }} canceladas</small>
+      <small>{{ forecastCount() }} citas aún no completadas · {{ cancelledCount() }} canceladas · {{ noShowCount() }} no presentadas</small>
     </article>
   </section>
 

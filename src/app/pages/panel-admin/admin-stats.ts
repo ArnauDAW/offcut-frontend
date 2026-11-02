@@ -4,7 +4,7 @@ import { AppointmentResponse } from '../../core/services/salon-service';
  * Criterios comunes de las estadísticas del panel de administración.
  *
  * - Una cita cuenta como ingreso cuando está COMPLETADA. El backend la marca
- *   así automáticamente a las 12:00 del día siguiente a la cita (salvo que se
+ *   así automáticamente a las 00:00, al terminar el día de la cita (salvo que se
  *   haya cancelado antes).
  * - El periodo se aplica sobre la fecha de la cita (startTime), no sobre la
  *   fecha en la que se hizo la reserva.
