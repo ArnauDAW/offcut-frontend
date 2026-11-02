@@ -634,6 +634,9 @@
 
             <!-- CONFIRMAR CÓDIGO -->
             @if (phoneChangeRequested) {
+              @if (phoneChangeTelegramLink) {
+                <app-telegram-code [link]="phoneChangeTelegramLink" />
+              }
               <form class="account-form phone-confirm-form" (ngSubmit)="confirmPhoneChange()">
                 <div class="form-field">
                   <label for="phoneChangeCode">Código de verificación</label>

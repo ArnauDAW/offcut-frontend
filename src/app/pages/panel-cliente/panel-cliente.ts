@@ -4,7 +4,8 @@ import { FormsModule } from '@angular/forms';
 import localeEs from '@angular/common/locales/es';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
-import { Auth } from '../../core/services/auth';
+import { Auth, verificationMessage } from '../../core/services/auth';
+import { TelegramCode } from '../../shared/components/telegram-code/telegram-code';
 import {
   AppointmentResponse,
   ChangePasswordRequest,
@@ -16,7 +17,7 @@ registerLocaleData(localeEs);
 
 @Component({
   selector: 'app-panel-cliente',
-  imports: [DatePipe, DecimalPipe, RouterLink, FormsModule],
+  imports: [DatePipe, DecimalPipe, RouterLink, FormsModule, TelegramCode],
   templateUrl: './panel-cliente.html',
   styleUrl: './panel-cliente.css',
 })
@@ -35,6 +36,7 @@ export class PanelCliente implements OnInit {
   newPhone = '';
   phoneChangeCode = '';
   phoneChangeRequested = false;
+  phoneChangeTelegramLink: string | null = null;
   requestingPhoneChange = false;
   confirmingPhoneChange = false;
   phoneChangeErrorMessage = '';
@@ -216,14 +218,14 @@ export class PanelCliente implements OnInit {
     this.requestingPhoneChange = true;
 
     this.salonServiceApi.requestPhoneChange(phone).subscribe({
-      next: () => {
+      next: (response) => {
         this.zone.run(() => {
           this.newPhone = phone;
           this.phoneChangeCode = '';
           this.phoneChangeRequested = true;
           this.requestingPhoneChange = false;
-          this.phoneChangeSuccessMessage =
-            'Solicitud creada. Introduce el código de verificación recibido en el nuevo teléfono.';
+          this.phoneChangeTelegramLink = response?.telegramLink ?? null;
+          this.phoneChangeSuccessMessage = verificationMessage(response ?? { message: '' });
 
           this.cdr.detectChanges();
         });

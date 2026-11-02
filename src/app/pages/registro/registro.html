@@ -118,6 +118,10 @@
           <strong>{{ phone }}</strong>
         </div>
 
+        @if (telegramLink) {
+          <app-telegram-code [link]="telegramLink" />
+        }
+
         <div class="form-field">
           <label for="code">Código de verificación</label>
           <input

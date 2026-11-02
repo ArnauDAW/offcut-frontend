@@ -19,7 +19,7 @@
         {{
           codeStep
             ? 'Introduce el código que te hemos enviado y elige una contraseña.'
-            : 'Si te dimos de alta en OFFCUT, introduce tu teléfono y te enviaremos un código.'
+            : 'Si te dimos de alta en OFFCUT, introduce tu teléfono y te enviaremos un código por Telegram.'
         }}
       </p>
     </div>
@@ -67,6 +67,10 @@
           <span class="summary-label">TELÉFONO</span>
           <strong>{{ phone }}</strong>
         </div>
+
+        @if (telegramLink) {
+          <app-telegram-code [link]="telegramLink" />
+        }
 
         <div class="form-field">
           <label for="code">Código de verificación</label>

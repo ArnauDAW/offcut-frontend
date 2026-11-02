@@ -25,6 +25,18 @@ export interface ActivateAccountRequest {
 
 export interface VerificationResponse {
   message: string;
+  /** El código ya se ha enviado por Telegram. */
+  telegramSent?: boolean | null;
+  /** Enlace al bot para recibir el código cuando el teléfono aún no está vinculado. */
+  telegramLink?: string | null;
+}
+
+/** Texto a mostrar tras pedir un código (vacío si hay que abrir el bot de Telegram). */
+export function verificationMessage(response: VerificationResponse): string {
+  if (response.telegramSent) {
+    return 'Te hemos enviado el código por Telegram. Caduca en 5 minutos.';
+  }
+  return response.telegramLink ? '' : 'Te hemos enviado un código de seis cifras. Caduca en 5 minutos.';
 }
 
 export interface AuthResponse {
@@ -49,7 +61,7 @@ export interface AuthUser {
 })
 export class Auth {
   private http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/auth';
+  private readonly apiUrl = '/api/auth';
 
   readonly isAuthenticated = signal(this.hasStoredSession());
 

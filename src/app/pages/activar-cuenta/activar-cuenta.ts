@@ -12,8 +12,9 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import intlTelInput from 'intl-tel-input';
 import type { Iti } from 'intl-tel-input';
-import { Auth } from '../../core/services/auth';
+import { Auth, verificationMessage } from '../../core/services/auth';
 import { refreshView } from '../../core/utils/refresh-view';
+import { TelegramCode } from '../../shared/components/telegram-code/telegram-code';
 
 /**
  * Activación de una cuenta creada por el administrador en la barbería:
@@ -21,7 +22,7 @@ import { refreshView } from '../../core/utils/refresh-view';
  */
 @Component({
   selector: 'app-activar-cuenta',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, TelegramCode],
   templateUrl: './activar-cuenta.html',
   styleUrl: '../auth-shared.css',
 })
@@ -37,6 +38,7 @@ export class ActivarCuenta implements AfterViewInit, OnDestroy {
   private phoneWidget?: Iti;
 
   codeStep = false;
+  telegramLink: string | null = null;
   phone = '';
   code = '';
   password = '';
@@ -86,12 +88,13 @@ export class ActivarCuenta implements AfterViewInit, OnDestroy {
         refreshView(this.cdr),
       )
       .subscribe({
-        next: () => {
+        next: (response) => {
           this.phone = fullPhone;
           this.phoneWidget?.destroy();
           this.phoneWidget = undefined;
           this.codeStep = true;
-          this.successMessage = 'Te hemos enviado un código de seis cifras. Caduca en 5 minutos.';
+          this.telegramLink = response.telegramLink ?? null;
+          this.successMessage = verificationMessage(response);
         },
         error: (error) => {
           if (error.status === 0) {
@@ -160,6 +163,7 @@ export class ActivarCuenta implements AfterViewInit, OnDestroy {
 
   changePhone(): void {
     this.codeStep = false;
+    this.telegramLink = null;
     this.code = '';
     this.errorMessage = '';
     this.successMessage = '';

@@ -1,8 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import type { VerificationResponse } from './auth';
 
-export const API_BASE_URL = 'http://localhost:8080';
+// La API se sirve en el mismo dominio que la web: en producción el servidor web
+// reenvía /api al backend y en local lo hace ng serve (proxy.conf.json).
+export const API_BASE_URL = '';
 
 export interface SalonService {
   id: number;
@@ -321,8 +324,8 @@ export class SalonServiceApi {
 
   // Cuenta del cliente: solicitar cambio de teléfono
 
-  requestPhoneChange(phone: string): Observable<void> {
-    return this.http.post<void>(`${this.accountUrl}/phone/request`, { phone });
+  requestPhoneChange(phone: string): Observable<VerificationResponse> {
+    return this.http.post<VerificationResponse>(`${this.accountUrl}/phone/request`, { phone });
   }
 
   // Cuenta del cliente: confirmar cambio de teléfono

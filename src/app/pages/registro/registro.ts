@@ -12,12 +12,13 @@ import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import intlTelInput from 'intl-tel-input';
 import type { Iti } from 'intl-tel-input';
-import { Auth } from '../../core/services/auth';
+import { Auth, verificationMessage } from '../../core/services/auth';
 import { refreshView } from '../../core/utils/refresh-view';
+import { TelegramCode } from '../../shared/components/telegram-code/telegram-code';
 
 @Component({
   selector: 'app-registro',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, TelegramCode],
   templateUrl: './registro.html',
   styleUrl: '../auth-shared.css',
 })
@@ -41,6 +42,7 @@ export class Registro implements AfterViewInit, OnDestroy {
   showPassword = false;
   showConfirmPassword = false;
   verificationStep = false;
+  telegramLink: string | null = null;
   loading = false;
   sendingCode = false;
   errorMessage = '';
@@ -151,9 +153,8 @@ export class Registro implements AfterViewInit, OnDestroy {
       )
       .subscribe({
         next: (response) => {
-          this.successMessage =
-            response.message ||
-            'Solicitud de verificación procesada. Revisa las instrucciones para obtener tu código.';
+          this.telegramLink = response.telegramLink ?? null;
+          this.successMessage = verificationMessage(response);
         },
         error: (error) => {
           console.error('Error al solicitar verificación:', error);
