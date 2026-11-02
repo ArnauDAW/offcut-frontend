@@ -807,7 +807,12 @@ export class PanelAdmin {
           this.newClientError =
             error.status === 409
               ? 'Ya existe un cliente con este teléfono: búscalo en la lista.'
-              : (error.error?.message ?? 'No se ha podido dar de alta al cliente.');
+              : error.status === 404 || error.status === 405
+                ? 'El servidor no reconoce esta acción: reinicia el backend para cargar la última versión.'
+                : error.status === 0
+                  ? 'No se ha podido conectar con el servidor.'
+                  : (error.error?.message ??
+                    `No se ha podido dar de alta al cliente (error ${error.status}).`);
         },
       });
   }
