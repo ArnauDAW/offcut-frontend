@@ -23,6 +23,11 @@
 		@page not path /images/* *.js *.css *.ico *.webp *.jpg *.png *.svg *.woff2 *.txt
 		header @page Cache-Control "no-cache"
 
+		# App instalable: el service worker y su lista de ficheros se comprueban siempre,
+		# así los móviles reciben cada versión nueva.
+		@pwa path /ngsw-worker.js /safety-worker.js /worker-basic.min.js /ngsw.json /manifest.webmanifest
+		header @pwa Cache-Control "no-cache"
+
 		# Rutas de Angular (/panel, /admin...): si no es un fichero, sirve la app
 		try_files {path} /index.html
 		file_server

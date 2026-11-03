@@ -5,6 +5,7 @@
   <title>OFFCUT · Barbería</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Barbería OFFCUT: reserva tu cita online y consulta tus próximas visitas.">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,8 +13,17 @@
   <meta name="theme-color" content="#1e2945">
   <link rel="preload" as="image" type="image/webp" href="/images/offcut-hero-800.webp" media="(max-width: 768px)" fetchpriority="high">
   <link rel="preload" as="image" type="image/webp" href="/images/offcut-hero.webp" media="(min-width: 769px)" fetchpriority="high">
+
+  <!-- App instalable (PWA) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="OFFCUT">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
 </head>
 <body>
   <app-root></app-root>
+  <noscript>Activa JavaScript para usar la web de OFFCUT.</noscript>
 </body>
 </html>

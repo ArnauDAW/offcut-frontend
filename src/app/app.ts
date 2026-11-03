@@ -3,9 +3,10 @@ import { ViewportScroller } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { Header } from './shared/components/header/header';
 import { Footer } from './shared/components/footer/footer';
+import { AppPrompts } from './shared/components/app-prompts/app-prompts';
 
 @Component({
-  imports: [RouterOutlet, Header, Footer],
+  imports: [RouterOutlet, Header, Footer, AppPrompts],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
