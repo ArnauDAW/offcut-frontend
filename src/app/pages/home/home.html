@@ -11,7 +11,7 @@
 
       <h1 class="hero-title">
         <span>Barbería</span>
-        <span class="hero-title-accent">OFFCUT</span>
+        <span class="hero-title-accent">Offcut</span>
       </h1>
 
       <div class="hero-actions">
@@ -156,16 +156,44 @@
           </div>
         }
 
-        <div class="contact-block contact-app">
-          <span class="contact-label">App OFFCUT</span>
-          <p>Reserva desde el móvil en segundos instalando la app de OFFCUT.</p>
-          @if (salon.pwaUrl) {
-            <a class="button button-gold" [href]="salon.pwaUrl" target="_blank" rel="noopener">
-              Descargar la app <span aria-hidden="true">↗</span>
-            </a>
-          } @else {
-            <span class="button button-disabled" aria-disabled="true">Próximamente</span>
-          }
+        <div class="contact-block contact-app" id="app">
+          <span class="contact-label">App Offcut</span>
+          <div class="app-card">
+            <img src="icons/icon-192x192.png" alt="" width="64" height="64" loading="lazy" />
+            <div class="app-card-text">
+              @switch (pwa.mode()) {
+                @case ('installed') {
+                  <p>Ya estás usando la app de Offcut. ¡Gracias por instalarla!</p>
+                }
+                @case ('prompt') {
+                  <p>Reserva y consulta tus citas en dos toques, como una app más del móvil.</p>
+                  <button type="button" class="button button-gold" (click)="pwa.install()">
+                    Instalar la app
+                  </button>
+                }
+                @case ('ios') {
+                  <p>Instálala desde Safari, sin pasar por la App Store:</p>
+                  <ol class="app-steps">
+                    <li>
+                      Pulsa
+                      <svg class="share-icon" viewBox="0 0 24 24" aria-label="Compartir">
+                        <path d="M12 3v12M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+                      </svg>
+                      Compartir.
+                    </li>
+                    <li>Elige «Añadir a pantalla de inicio».</li>
+                  </ol>
+                }
+                @default {
+                  <p>Abre esta web en tu móvil e instálala, sin pasar por ninguna tienda de apps:</p>
+                  <ul class="app-steps">
+                    <li><strong>Android:</strong> menú ⋮ → «Instalar app».</li>
+                    <li><strong>iPhone:</strong> en Safari, Compartir → «Añadir a pantalla de inicio».</li>
+                  </ul>
+                }
+              }
+            </div>
+          </div>
         </div>
       </div>
 

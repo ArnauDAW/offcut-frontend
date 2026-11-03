@@ -384,15 +384,40 @@
     align-items: center;
     gap: 56px;
     padding: calc(var(--header-height) + 24px) 48px 32px 24px;
+    /* «hidden» impediría que la foto se quede fija al desplazar el formulario */
+    overflow: clip;
+  }
+
+  /* Rótulo como en la portada: «Barbería» (caligráfica secundaria, dorada) en la
+     foto y «Offcut» grande debajo. Comparten este tamaño para quedar alineados.
+     La foto y el rótulo se quedan fijos mientras se desplaza un formulario largo. */
+  .login-page,
+  .register-page {
+    --auth-brand-size: clamp(96px, 9vw, 150px);
+    --auth-brand-bottom: 68px;
+    --auth-photo-top: calc(var(--header-height) + 24px);
+    --auth-photo-height: calc(100vh - var(--header-height) - 56px);
   }
 
   .login-page::before,
   .register-page::before {
-    content: '';
+    content: 'Barbería';
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-end;
+    padding: 0 0 calc(var(--auth-brand-bottom) + var(--auth-brand-size) * 0.92)
+      calc(40px + var(--auth-brand-size) * 0.8);
+    color: var(--gold-soft);
+    font-family: var(--font-brand-alt);
+    font-size: calc(var(--auth-brand-size) * 0.38);
+    line-height: 1;
+    text-shadow: 0 2px 18px rgba(20, 14, 8, 0.35);
     grid-column: 1;
     grid-row: 1;
-    align-self: stretch;
-    min-height: calc(100vh - var(--header-height) - 56px);
+    align-self: start;
+    position: sticky;
+    top: var(--auth-photo-top);
+    height: var(--auth-photo-height);
     border-radius: var(--radius-lg);
     background:
       linear-gradient(
@@ -407,16 +432,28 @@
 
   .login-page::after,
   .register-page::after {
-    content: 'Barbería\A OFFCUT';
-    position: absolute;
-    left: 64px;
-    bottom: 72px;
+    content: 'Offcut';
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    justify-self: start;
+    position: sticky;
+    /* Mismo final que la foto, menos el margen y la altura del texto */
+    top: calc(
+      var(--auth-photo-top) + var(--auth-photo-height) - var(--auth-brand-bottom) -
+        var(--auth-brand-size) * 1.12
+    );
+    margin: calc(
+        var(--auth-photo-height) - var(--auth-brand-bottom) - var(--auth-brand-size) * 1.12
+      )
+      0 0 40px;
+    padding-bottom: 0.12em;
     color: var(--paper);
-    font-family: var(--font-display);
-    font-size: clamp(48px, 5vw, 76px);
-    font-weight: 500;
-    line-height: 0.95;
-    letter-spacing: -0.02em;
+    font-family: var(--font-brand);
+    font-size: var(--auth-brand-size);
+    font-weight: 400;
+    line-height: 1;
+    text-shadow: 0 4px 30px rgba(20, 14, 8, 0.35);
     white-space: pre;
     pointer-events: none;
   }

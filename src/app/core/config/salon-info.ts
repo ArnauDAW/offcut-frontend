@@ -31,9 +31,6 @@ export const SALON_INFO = {
     { id: 'facebook', label: 'Facebook', url: null as string | null },
   ],
 
-  // Cuando la PWA esté publicada, poner aquí su URL para activar el botón.
-  pwaUrl: null as string | null,
-
   // La tienda online todavía no está implementada: oculta enlaces y carrito.
   shopEnabled: false,
 

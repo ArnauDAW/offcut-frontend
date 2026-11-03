@@ -10,6 +10,7 @@ import {
 import { DomSanitizer } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { SalonServiceApi } from '../../core/services/salon-service';
+import { PwaInstall } from '../../core/services/pwa-install';
 import { ServiciosSection } from './servicios-section/servicios-section';
 import { RevealDirective } from '../../shared/directives/reveal.directive';
 import {
@@ -58,6 +59,9 @@ export class Home implements OnInit, AfterViewInit {
   // URL construida a partir de la configuración propia, no de datos del usuario.
   showMap = false;
   readonly mapsEmbedUrl = inject(DomSanitizer).bypassSecurityTrustResourceUrl(salonMapsEmbedUrl());
+
+  // App instalable (PWA): botón o instrucciones según el dispositivo
+  readonly pwa = inject(PwaInstall);
 
   @ViewChild('cutsCarousel')
   cutsCarousel!: ElementRef<HTMLDivElement>;

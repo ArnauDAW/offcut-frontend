@@ -1,12 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { filter } from 'rxjs';
-
-/** Evento de Chrome/Edge/Android para mostrar el diálogo de instalación cuando queramos. */
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
+import { PwaInstall } from '../../../core/services/pwa-install';
 
 const DISMISS_KEY = 'offcut_install_dismissed';
 const DISMISS_DAYS = 14;
@@ -14,7 +9,7 @@ const UPDATE_CHECK_MS = 30 * 60 * 1000;
 
 /**
  * Avisos de la app instalable (PWA):
- * - «Instala OFFCUT»: botón en Android/Chrome e instrucciones en iPhone (Safari no
+ * - «Instala la app»: botón en Android/Chrome e instrucciones en iPhone (Safari no
  *   permite instalar desde un botón). No sale si ya está instalada o si se descartó.
  * - «Nueva versión»: tras cada despliegue el service worker descarga la versión
  *   nueva y se ofrece recargar para usarla.
@@ -25,7 +20,7 @@ const UPDATE_CHECK_MS = 30 * 60 * 1000;
   template: `
     @if (updateReady()) {
       <div class="app-toast" role="status">
-        <p><strong>Hay una nueva versión de OFFCUT.</strong></p>
+        <p><strong>Hay una nueva versión de Offcut.</strong></p>
         <div class="toast-actions">
           <button type="button" class="toast-primary" (click)="reload()">Actualizar</button>
         </div>
@@ -34,7 +29,7 @@ const UPDATE_CHECK_MS = 30 * 60 * 1000;
       <div class="app-toast" role="dialog" aria-label="Instalar la app">
         <img src="icons/icon-96x96.png" alt="" width="44" height="44" />
         <div class="toast-text">
-          <p><strong>Instala OFFCUT en tu móvil</strong></p>
+          <p><strong>Instala la app de Offcut</strong></p>
           @if (installMode() === 'ios') {
             <p>
               Pulsa
@@ -162,51 +157,39 @@ const UPDATE_CHECK_MS = 30 * 60 * 1000;
 })
 export class AppPrompts {
   private readonly swUpdate = inject(SwUpdate);
-  private installEvent: BeforeInstallPromptEvent | null = null;
+  private readonly pwa = inject(PwaInstall);
 
   readonly updateReady = signal(false);
-  readonly installMode = signal<'prompt' | 'ios' | null>(null);
+  private readonly dismissed = signal(recentlyDismissed());
+  // En iPhone no hay evento de instalación: las instrucciones salen tras unos segundos.
+  private readonly iosDelayDone = signal(false);
+
+  readonly installMode = computed<'prompt' | 'ios' | null>(() => {
+    if (this.dismissed()) return null;
+    const mode = this.pwa.mode();
+    if (mode === 'prompt') return 'prompt';
+    if (mode === 'ios' && isIosSafari() && this.iosDelayDone()) return 'ios';
+    return null;
+  });
 
   constructor() {
     if (typeof window === 'undefined') return;
 
     this.watchForUpdates();
 
-    if (isStandalone() || recentlyDismissed()) return;
-
-    const onBeforeInstall = (event: Event) => {
-      event.preventDefault();
-      this.installEvent = event as BeforeInstallPromptEvent;
-      this.installMode.set('prompt');
-    };
-    const onInstalled = () => this.installMode.set(null);
-    window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    window.addEventListener('appinstalled', onInstalled);
-
-    // En iPhone/iPad no existe beforeinstallprompt: se explica cómo añadirla desde Safari.
-    const iosTimer = isIosSafari() ? setTimeout(() => this.installMode.set('ios'), 6000) : undefined;
-
-    inject(DestroyRef).onDestroy(() => {
-      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-      window.removeEventListener('appinstalled', onInstalled);
-      clearTimeout(iosTimer);
-    });
+    const iosTimer = setTimeout(() => this.iosDelayDone.set(true), 6000);
+    inject(DestroyRef).onDestroy(() => clearTimeout(iosTimer));
   }
 
-  async install(): Promise<void> {
-    const event = this.installEvent;
-    if (!event) return;
-
-    this.installEvent = null;
-    await event.prompt();
-    const { outcome } = await event.userChoice;
-    if (outcome === 'dismissed') rememberDismissal();
-    this.installMode.set(null);
+  install(): void {
+    void this.pwa.install().then((installed) => {
+      if (!installed) this.dismissInstall();
+    });
   }
 
   dismissInstall(): void {
     rememberDismissal();
-    this.installMode.set(null);
+    this.dismissed.set(true);
   }
 
   reload(): void {
@@ -230,25 +213,17 @@ export class AppPrompts {
     const onVisible = () => document.visibilityState === 'visible' && check();
     document.addEventListener('visibilitychange', onVisible);
 
-    inject(DestroyRef, { optional: true })?.onDestroy(() => {
+    inject(DestroyRef).onDestroy(() => {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisible);
     });
   }
 }
 
-function isStandalone(): boolean {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
-}
-
+/** Las instrucciones son las de Safari (Chrome/Firefox en iOS tienen otro menú). */
 function isIosSafari(): boolean {
   const ua = navigator.userAgent;
-  const ios = /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
-  // Chrome/Firefox en iOS también pueden añadir a inicio, pero las instrucciones son de Safari.
-  return ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+  return /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
 }
 
 function recentlyDismissed(): boolean {
