@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/i18n/i18n';
 import { ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SalonServiceApi } from '../../core/services/salon-service';
@@ -17,7 +18,7 @@ const DEFAULT_PHOTOS: GalleryPhoto[] = [1, 2, 3, 4, 5].map((n) => ({
 
 @Component({
   selector: 'app-galeria',
-  imports: [RouterLink, RevealDirective],
+  imports: [TranslatePipe, RouterLink, RevealDirective],
   templateUrl: './galeria.html',
   styleUrl: './galeria.css',
 })

@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/ro
 import { filter } from 'rxjs';
 import { Auth } from '../../../core/services/auth';
 import { SALON_INFO } from '../../../core/config/salon-info';
+import { I18n, LANGS, TranslatePipe } from '../../../core/i18n/i18n';
 
 type NavItem = 'inicio' | 'galeria' | 'servicios' | 'contacto';
 
@@ -15,7 +16,7 @@ const HOME_SECTIONS: [string, NavItem][] = [
 
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, TranslatePipe],
   templateUrl: './header.html',
   styleUrl: './header.css',
 })
@@ -23,6 +24,8 @@ export class Header {
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
+  protected readonly i18n = inject(I18n);
+  protected readonly langs = LANGS;
 
   isScrolled = false;
   menuOpen = false;

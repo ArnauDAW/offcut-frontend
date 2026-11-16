@@ -2,33 +2,33 @@
   <section class="appointments-header">
     <a routerLink="/" class="back-link">
       <span aria-hidden="true">←</span>
-      Volver al inicio
+      {{ 'Volver al inicio' | t }}
     </a>
 
-    <p class="section-eyebrow">OFFCUT · RESERVAS</p>
-    <h1>Reserva tu cita</h1>
+    <p class="section-eyebrow">{{ 'OFFCUT · RESERVAS' | t }}</p>
+    <h1>{{ 'Reserva tu cita' | t }}</h1>
     <p class="section-description">
-      Elige tu servicio y encuentra el momento perfecto para tu próximo corte.
+      {{ 'Elige tu servicio y encuentra el momento perfecto para tu próximo corte.' | t }}
     </p>
 
-    <div class="booking-progress" aria-label="Progreso de la reserva">
+    <div class="booking-progress" [attr.aria-label]="'Progreso de la reserva' | t">
       <div class="progress-step" [class.active]="bookingStep === 1">
         <span class="step-number">01</span>
-        <span>Servicio</span>
+        <span>{{ 'Servicio' | t }}</span>
       </div>
 
       <span class="progress-line"></span>
 
       <div class="progress-step" [class.active]="bookingStep === 2">
         <span class="step-number">02</span>
-        <span>Fecha y hora</span>
+        <span>{{ 'Fecha y hora' | t }}</span>
       </div>
 
       <span class="progress-line"></span>
 
       <div class="progress-step" [class.active]="bookingStep === 3">
         <span class="step-number">03</span>
-        <span>Confirmación</span>
+        <span>{{ 'Confirmación' | t }}</span>
       </div>
     </div>
   </section>
@@ -37,14 +37,14 @@
     <section class="services-section">
       <div class="services-heading">
         <div>
-          <p class="section-eyebrow">NUESTROS SERVICIOS</p>
-          <h2>¿Qué necesitas hoy?</h2>
+          <p class="section-eyebrow">{{ 'NUESTROS SERVICIOS' | t }}</p>
+          <h2>{{ '¿Qué necesitas hoy?' | t }}</h2>
         </div>
 
         @if (!loading && services.length > 0) {
           <p class="services-count">
             {{ services.length }}
-            {{ services.length === 1 ? 'servicio disponible' : 'servicios disponibles' }}
+            {{ (services.length === 1 ? 'servicio disponible' : 'servicios disponibles') | t }}
           </p>
         }
       </div>
@@ -52,19 +52,19 @@
       @if (loading) {
         <div class="loading-state">
           <span class="loading-spinner" aria-hidden="true"></span>
-          <p>Cargando servicios...</p>
+          <p>{{ 'Cargando servicios...' | t }}</p>
         </div>
       } @else if (errorMessage) {
         <div class="error-state">
-          <p>{{ errorMessage }}</p>
+          <p>{{ errorMessage | t }}</p>
           <button type="button" class="retry-button" (click)="loadServices()">
-            Volver a intentarlo
+            {{ 'Volver a intentarlo' | t }}
           </button>
         </div>
       } @else if (services.length === 0) {
         <div class="empty-state">
-          <h3>Estamos preparando nuestros servicios</h3>
-          <p>En este momento no hay servicios disponibles para reservar.</p>
+          <h3>{{ 'Estamos preparando nuestros servicios' | t }}</h3>
+          <p>{{ 'En este momento no hay servicios disponibles para reservar.' | t }}</p>
         </div>
       } @else {
         <div class="services-grid">
@@ -77,7 +77,7 @@
               (click)="selectService(service.id)"
             >
               <span class="service-card-top">
-                <span class="service-label">SERVICIO OFFCUT</span>
+                <span class="service-label">{{ 'SERVICIO OFFCUT' | t }}</span>
                 <span class="selection-indicator" aria-hidden="true">
                   @if (selectedServiceId === service.id) {
                     <span>✓</span>
@@ -85,10 +85,10 @@
                 </span>
               </span>
 
-              <span class="service-name">{{ service.name }}</span>
+              <span class="service-name">{{ service.name | t }}</span>
 
               <span class="service-description">
-                {{ service.description || 'Un servicio pensado para cuidar tu estilo.' }}
+                {{ (service.description || 'Un servicio pensado para cuidar tu estilo.') | t }}
               </span>
 
               <span class="service-divider"></span>
@@ -103,11 +103,9 @@
               </span>
 
               <span class="service-select-label">
-                {{
-                  selectedServiceId === service.id
+                {{ (selectedServiceId === service.id
                     ? 'SERVICIO SELECCIONADO'
-                    : 'SELECCIONAR SERVICIO'
-                }}
+                    : 'SELECCIONAR SERVICIO') | t }}
               </span>
             </button>
           }
@@ -115,9 +113,9 @@
 
         <section class="beard-section" aria-labelledby="beard-heading">
           <div class="beard-heading">
-            <p class="section-eyebrow">COMPLEMENTA TU SERVICIO</p>
-            <h3 id="beard-heading">¿Quieres arreglarte la barba?</h3>
-            <p>Es opcional. Elige el acabado que prefieras.</p>
+            <p class="section-eyebrow">{{ 'COMPLEMENTA TU SERVICIO' | t }}</p>
+            <h3 id="beard-heading">{{ '¿Quieres arreglarte la barba?' | t }}</h3>
+            <p>{{ 'Es opcional. Elige el acabado que prefieras.' | t }}</p>
           </div>
 
           <div class="beard-options">
@@ -130,11 +128,11 @@
                 (click)="selectBeardSupplement(supplement.value)"
               >
                 <span class="beard-option-top">
-                  <span class="beard-option-name">{{ supplement.name }}</span>
+                  <span class="beard-option-name">{{ supplement.name | t }}</span>
 
                   <span class="beard-option-price">
                     @if (supplement.price === 0) {
-                      Sin coste
+                      {{ 'Sin coste' | t }}
                     } @else {
                       +{{ supplement.price | number: '1.2-2' }} €
                     }
@@ -142,14 +140,14 @@
                 </span>
 
                 <span class="beard-option-description">
-                  {{ supplement.description }}
+                  {{ supplement.description | t }}
                 </span>
 
                 <span class="beard-option-selection">
                   @if (selectedBeardSupplement === supplement.value) {
-                    ✓ SELECCIONADO
+                    {{ '✓ SELECCIONADO' | t }}
                   } @else {
-                    SELECCIONAR
+                    {{ 'SELECCIONAR' | t }}
                   }
                 </span>
               </button>
@@ -158,17 +156,17 @@
 
           <div class="booking-price-summary">
             <div>
-              <span>Servicio principal</span>
+              <span>{{ 'Servicio principal' | t }}</span>
               <strong>{{ getSelectedService()?.price ?? 0 | number: '1.2-2' }} €</strong>
             </div>
 
             <div>
-              <span>Complemento de barba</span>
+              <span>{{ 'Complemento de barba' | t }}</span>
               <strong>+{{ getSelectedBeardSupplement().price | number: '1.2-2' }} €</strong>
             </div>
 
             <div class="booking-price-total">
-              <span>Precio total</span>
+              <span>{{ 'Precio total' | t }}</span>
               <strong>{{ getTotalPrice() | number: '1.2-2' }} €</strong>
             </div>
           </div>
@@ -181,19 +179,19 @@
     <section class="services-section booking-date-section">
       <div class="services-heading">
         <div>
-          <p class="section-eyebrow">ELIGE TU MOMENTO</p>
-          <h2>Fecha y hora</h2>
+          <p class="section-eyebrow">{{ 'ELIGE TU MOMENTO' | t }}</p>
+          <h2>{{ 'Fecha y hora' | t }}</h2>
           <p class="section-description">
-            Servicio seleccionado: <strong>{{ getSelectedServiceName() }}</strong>
+            {{ 'Servicio seleccionado:' | t }} <strong>{{ getSelectedServiceName() | t }}</strong>
           </p>
           <p class="date-step-price">
-            Total: <strong>{{ getTotalPrice() | number: '1.2-2' }} €</strong>
+            {{ 'Total:' | t }} <strong>{{ getTotalPrice() | number: '1.2-2' }} €</strong>
           </p>
         </div>
       </div>
 
       <div class="date-picker-panel">
-        <label for="appointment-date">Selecciona el día</label>
+        <label for="appointment-date">{{ 'Selecciona el día' | t }}</label>
 
         <input
           id="appointment-date"
@@ -205,26 +203,53 @@
         />
 
         <div class="availability-heading">
-          <h3>Horarios disponibles</h3>
-          <p>Selecciona una hora para continuar.</p>
+          <h3>{{ 'Horarios disponibles' | t }}</h3>
+          <p>{{ 'Selecciona una hora para continuar.' | t }}</p>
         </div>
 
         @if (loadingAvailability) {
           <div class="loading-state">
             <span class="loading-spinner" aria-hidden="true"></span>
-            <p>Consultando disponibilidad...</p>
+            <p>{{ 'Consultando disponibilidad...' | t }}</p>
           </div>
         } @else if (availabilityError) {
           <div class="error-state">
-            <p>{{ availabilityError }}</p>
+            <p>{{ availabilityError | t }}</p>
             <button type="button" class="retry-button" (click)="loadAvailability()">
-              Volver a consultar
+              {{ 'Volver a consultar' | t }}
             </button>
+          </div>
+        } @else if (daySchedule?.closed) {
+          <div class="empty-state">
+            <h3>{{ 'Ese día la barbería está cerrada' | t }}</h3>
+            <p>
+              {{ daySchedule?.closedReason ? daySchedule?.closedReason + '. ' : ''
+              }}{{ 'Prueba con otra fecha para encontrar tu cita.' | t }}
+            </p>
           </div>
         } @else if (availableTimes.length === 0) {
           <div class="empty-state">
-            <h3>No hay horarios disponibles</h3>
-            <p>Prueba con otra fecha para encontrar tu cita.</p>
+            <h3>{{ 'No quedan horas libres este día' | t }}</h3>
+            @if (waitlistJoined) {
+              <p>
+                {{ '✓ Estás en la lista de espera. Si alguien cancela, te avisaremos por Telegram para que puedas reservar.' | t }}
+              </p>
+            } @else {
+              <p>
+                {{ 'Apúntate a la lista de espera y te avisaremos por Telegram si se libera una hora, o prueba con otra fecha.' | t }}
+              </p>
+              <button
+                type="button"
+                class="waitlist-button"
+                (click)="joinWaitlist()"
+                [disabled]="joiningWaitlist"
+              >
+                {{ (joiningWaitlist ? 'Apuntando…' : 'Avisarme si se libera una hora') | t }}
+              </button>
+              @if (waitlistError) {
+                <p class="waitlist-error" role="alert">{{ waitlistError | t }}</p>
+              }
+            }
           </div>
         } @else {
           <div class="time-slots">
@@ -248,102 +273,108 @@
   @if (bookingStep === 3) {
     <section class="services-section confirmation-section">
       @if (appointmentCreated; as appointment) {
-        <p class="section-eyebrow">OFFCUT · RESERVAS</p>
-        <h2>¡Tu cita está reservada!</h2>
-        <p class="section-description">Hemos guardado tu reserva correctamente.</p>
+        <p class="section-eyebrow">{{ 'OFFCUT · RESERVAS' | t }}</p>
+        <h2>{{ '¡Tu cita está reservada!' | t }}</h2>
+        <p class="section-description">{{ 'Hemos guardado tu reserva correctamente.' | t }}</p>
 
         <div class="confirmation-card">
           <div class="confirmation-row">
-            <span>Número de reserva</span>
+            <span>{{ 'Número de reserva' | t }}</span>
             <strong>#{{ appointment.id }}</strong>
           </div>
 
           <div class="confirmation-row">
-            <span>Servicio</span>
-            <strong>{{ appointment.serviceName }}</strong>
+            <span>{{ 'Servicio' | t }}</span>
+            <strong>{{ appointment.serviceName | t }}</strong>
           </div>
 
           <div class="confirmation-row">
-            <span>Complemento de barba</span>
-            <strong>{{ appointment.beardSupplementName }}</strong>
+            <span>{{ 'Complemento de barba' | t }}</span>
+            <strong>{{ appointment.beardSupplementName | t }}</strong>
           </div>
 
+          @if (appointment.loyaltyReward) {
+            <div class="confirmation-row loyalty-row">
+              <span>{{ '🎁 Tarjeta de fidelidad' | t }}</span>
+              <strong>{{ '¡Esta cita lleva tu descuento!' | t }}</strong>
+            </div>
+          }
+
           <div class="confirmation-row">
-            <span>Fecha</span>
+            <span>{{ 'Fecha' | t }}</span>
             <strong>{{ appointment.startTime | slice: 0 : 10 }}</strong>
           </div>
 
           <div class="confirmation-row">
-            <span>Hora</span>
+            <span>{{ 'Hora' | t }}</span>
             <strong>{{ appointment.startTime | slice: 11 : 16 }}</strong>
           </div>
 
           <div class="confirmation-row">
-            <span>Estado</span>
+            <span>{{ 'Estado' | t }}</span>
             <strong>{{ appointment.status }}</strong>
           </div>
 
           <div class="confirmation-row confirmation-total">
-            <span>Precio total</span>
+            <span>{{ 'Precio total' | t }}</span>
             <strong>{{ appointment.totalPrice | number: '1.2-2' }} €</strong>
           </div>
 
           <p class="confirmation-note">
-            Guarda el número de reserva para poder consultarla más adelante.
+            {{ 'Guarda el número de reserva para poder consultarla más adelante.' | t }}
           </p>
         </div>
       } @else {
-        <p class="section-eyebrow">RESUMEN DE TU RESERVA</p>
-        <h2>Revisa tu selección</h2>
+        <p class="section-eyebrow">{{ 'RESUMEN DE TU RESERVA' | t }}</p>
+        <h2>{{ 'Revisa tu selección' | t }}</h2>
 
         <div class="confirmation-card">
           <div class="confirmation-row">
-            <span>Servicio</span>
-            <strong>{{ getSelectedServiceName() }}</strong>
+            <span>{{ 'Servicio' | t }}</span>
+            <strong>{{ getSelectedServiceName() | t }}</strong>
           </div>
 
           <div class="confirmation-row">
-            <span>Complemento de barba</span>
-            <strong>{{ getSelectedBeardSupplement().name }}</strong>
+            <span>{{ 'Complemento de barba' | t }}</span>
+            <strong>{{ getSelectedBeardSupplement().name | t }}</strong>
           </div>
 
           <div class="confirmation-row">
-            <span>Precio del servicio</span>
+            <span>{{ 'Precio del servicio' | t }}</span>
             <strong>{{ getSelectedService()?.price ?? 0 | number: '1.2-2' }} €</strong>
           </div>
 
           <div class="confirmation-row">
-            <span>Precio del complemento</span>
+            <span>{{ 'Precio del complemento' | t }}</span>
             <strong>+{{ getSelectedBeardSupplement().price | number: '1.2-2' }} €</strong>
           </div>
 
           <div class="confirmation-row confirmation-total">
-            <span>Precio total estimado</span>
+            <span>{{ 'Precio total estimado' | t }}</span>
             <strong>{{ getTotalPrice() | number: '1.2-2' }} €</strong>
           </div>
 
           <div class="confirmation-row">
-            <span>Fecha</span>
+            <span>{{ 'Fecha' | t }}</span>
             <strong>{{ selectedDate }}</strong>
           </div>
 
           <div class="confirmation-row">
-            <span>Hora</span>
+            <span>{{ 'Hora' | t }}</span>
             <strong>{{ selectedTime }}</strong>
           </div>
 
           <p class="confirmation-note">
-            Comprueba los datos antes de confirmar. La cita solo se guardará cuando pulses
-            «Confirmar reserva».
+            {{ 'Comprueba los datos antes de confirmar. La cita solo se guardará cuando pulses «Confirmar reserva».' | t }}
           </p>
         </div>
 
         @if (bookingError) {
           <div class="error-state" role="alert">
-            <p>{{ bookingError }}</p>
+            <p>{{ bookingError | t }}</p>
             @if (bookingError.includes('horario')) {
               <button type="button" class="retry-button" (click)="goBack()">
-                Elegir otra hora
+                {{ 'Elegir otra hora' | t }}
               </button>
             }
           </div>
@@ -356,12 +387,12 @@
     <div class="booking-bottom-bar">
       <div class="selection-summary">
         <span class="summary-label">
-          {{ bookingStep === 1 ? 'TU ELECCIÓN' : 'FECHA Y HORA' }}
+          {{ (bookingStep === 1 ? 'TU ELECCIÓN' : 'FECHA Y HORA') | t }}
         </span>
 
         <strong>
           @if (bookingStep === 1) {
-            {{ getSelectedServiceName() }}
+            {{ getSelectedServiceName() | t }}
             · {{ getTotalPrice() | number: '1.2-2' }} €
           } @else {
             {{ selectedDate }}{{ selectedTime ? ' · ' + selectedTime : '' }} ·
@@ -372,7 +403,7 @@
 
       <div class="booking-actions">
         @if (bookingStep === 2) {
-          <button type="button" class="back-step-button" (click)="goBack()">Volver</button>
+          <button type="button" class="back-step-button" (click)="goBack()">{{ 'Volver' | t }}</button>
         }
 
         <button
@@ -385,7 +416,7 @@
           "
           (click)="continueBooking()"
         >
-          Continuar
+          {{ 'Continuar' | t }}
           <span aria-hidden="true">→</span>
         </button>
       </div>
@@ -395,7 +426,7 @@
   @if (bookingStep === 3 && !appointmentCreated) {
     <div class="booking-bottom-bar">
       <div class="selection-summary">
-        <span class="summary-label">RESUMEN</span>
+        <span class="summary-label">{{ 'RESUMEN' | t }}</span>
         <strong>{{ getTotalPrice() | number: '1.2-2' }} €</strong>
       </div>
 
@@ -406,7 +437,7 @@
           [disabled]="submittingAppointment"
           (click)="goBack()"
         >
-          Modificar selección
+          {{ 'Modificar selección' | t }}
         </button>
 
         <button
@@ -416,9 +447,9 @@
           (click)="confirmAppointment()"
         >
           @if (submittingAppointment) {
-            Guardando...
+            {{ 'Guardando...' | t }}
           } @else {
-            Confirmar reserva
+            {{ 'Confirmar reserva' | t }}
           }
         </button>
       </div>
@@ -428,12 +459,12 @@
   @if (appointmentCreated) {
     <div class="booking-bottom-bar">
       <div class="selection-summary">
-        <span class="summary-label">RESERVA CONFIRMADA</span>
-        <strong>Reserva #{{ appointmentCreated.id }}</strong>
+        <span class="summary-label">{{ 'RESERVA CONFIRMADA' | t }}</span>
+        <strong>{{ 'Reserva' | t }} #{{ appointmentCreated.id }}</strong>
       </div>
 
       <a routerLink="/" class="continue-button">
-        Volver al inicio
+        {{ 'Volver al inicio' | t }}
         <span aria-hidden="true">→</span>
       </a>
     </div>

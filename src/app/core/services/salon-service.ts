@@ -21,6 +21,111 @@ export interface OccupiedSlot {
   endTime: string;
 }
 
+/** Turno de apertura: inicio y fin en formato HH:mm(:ss). */
+export interface SchedulePeriod {
+  start: string;
+  end: string;
+}
+
+export interface BlockedSlot {
+  id: number;
+  startTime: string;
+  endTime: string;
+  reason: string | null;
+}
+
+export interface DaySchedule {
+  date: string;
+  closed: boolean;
+  /** Cerrado por festivo o vacaciones (no por ser un día que no abre). */
+  holiday?: boolean;
+  closedReason: string | null;
+  slotMinutes: number;
+  periods: SchedulePeriod[];
+  blocked: BlockedSlot[];
+}
+
+/** Horario de un día de la semana (1 = lunes … 7 = domingo); null = ese turno no abre. */
+export interface DayHours {
+  dayOfWeek: number;
+  morningStart: string | null;
+  morningEnd: string | null;
+  afternoonStart: string | null;
+  afternoonEnd: string | null;
+}
+
+export interface ClosedPeriod {
+  id: number;
+  startDate: string;
+  endDate: string;
+  reason: string | null;
+}
+
+export interface AdminSchedule {
+  weeklyHours: DayHours[];
+  closures: ClosedPeriod[];
+  blockedSlots: BlockedSlot[];
+}
+
+export interface WaitlistEntry {
+  id: number;
+  date: string;
+  notified: boolean;
+}
+
+export interface LoyaltyStatus {
+  enabled: boolean;
+  completed: number;
+  every: number;
+  discountPercent: number;
+  /** Cortes que faltan para que la siguiente reserva lleve el premio. */
+  remaining: number;
+  rewardReady: boolean;
+  rewardBooked: boolean;
+}
+
+/**
+ * Horas de inicio libres de un día: cada `slotMinutes` desde el inicio de cada turno,
+ * terminando antes del cierre, sin pasar la hora actual y sin chocar con lo ocupado.
+ */
+export function freeStartTimes(
+  date: string,
+  schedule: DaySchedule | null,
+  durationMinutes: number,
+  occupied: OccupiedSlot[],
+): string[] {
+  if (!schedule || schedule.closed) return [];
+  const toMinutes = (time: string) => {
+    const [h, m] = time.split(':').map(Number);
+    return h * 60 + m;
+  };
+  const now = Date.now();
+  const result: string[] = [];
+
+  for (const period of schedule.periods) {
+    const end = toMinutes(period.end);
+    for (let minutes = toMinutes(period.start); minutes + durationMinutes <= end; minutes += schedule.slotMinutes) {
+      const time = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+      const startDate = new Date(`${date}T${time}:00`);
+      const endDate = new Date(startDate.getTime() + durationMinutes * 60_000);
+      if (startDate.getTime() <= now) continue;
+      const overlaps = occupied.some(
+        (slot) => startDate < new Date(slot.endTime) && endDate > new Date(slot.startTime),
+      );
+      if (!overlaps) result.push(time);
+    }
+  }
+  return result;
+}
+
+/** Fecha AAAA-MM-DD del día 1 de hace `months` meses. */
+function monthsAgoKey(months: number): string {
+  const date = new Date();
+  date.setDate(1);
+  date.setMonth(date.getMonth() - months);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-01`;
+}
+
 export type BeardSupplement = 'NONE' | 'BEARD_TOUCH_UP' | 'SHORT_FULL_BEARD' | 'LONG_FULL_BEARD';
 
 export interface BeardSupplementOption {
@@ -87,6 +192,8 @@ export interface AppointmentResponse {
   createdAt?: string;
   paymentMethod?: PaymentMethod | null;
   paymentRegisteredAt?: string | null;
+  /** Lleva el descuento de la tarjeta de fidelidad (el precio ya va rebajado). */
+  loyaltyReward?: boolean;
 }
 
 export type ExpenseCategory =
@@ -110,6 +217,27 @@ export interface ExpenseRequest {
 export interface Expense extends ExpenseRequest {
   id: number;
   createdAt: string;
+  /** Gasto fijo que lo creó automáticamente (null si se añadió a mano). */
+  recurringExpenseId?: number | null;
+}
+
+/** Gasto fijo mensual: cada mes, el día indicado, se crea el gasto solo. */
+export interface RecurringExpenseRequest {
+  concept: string;
+  category: ExpenseCategory;
+  amount: number;
+  dayOfMonth: number;
+  /** AAAA-MM; si se omite, desde el mes actual. */
+  startMonth: string | null;
+  /** AAAA-MM; opcional. */
+  endMonth: string | null;
+  notes: string | null;
+}
+
+export interface RecurringExpense extends RecurringExpenseRequest {
+  id: number;
+  active: boolean;
+  nextChargeDate: string | null;
 }
 
 export interface GalleryImage {
@@ -145,6 +273,13 @@ export interface AdminClient {
   registrationSource: 'WEB' | 'WHATSAPP' | 'IN_PERSON';
   active: boolean;
   phoneVerified: boolean;
+  /** Bloqueado por el administrador: no puede iniciar sesión ni reservar. */
+  blocked?: boolean;
+  blockedAt?: string | null;
+  /** El administrador fijó el nombre: el cliente ya no puede cambiarlo. */
+  nameLocked?: boolean;
+  /** Citas en las que no se presentó. */
+  noShowCount?: number;
   createdAt: string;
 }
 
@@ -180,6 +315,7 @@ export class SalonServiceApi {
   private readonly activityUrl = `${API_BASE_URL}/api/admin/activity`;
   private readonly adminClientsUrl = `${API_BASE_URL}/api/admin/clients`;
   private readonly expensesUrl = `${API_BASE_URL}/api/admin/expenses`;
+  private readonly recurringExpensesUrl = `${API_BASE_URL}/api/admin/recurring-expenses`;
   private readonly galleryUrl = `${API_BASE_URL}/api/gallery`;
   private readonly adminGalleryUrl = `${API_BASE_URL}/api/admin/gallery`;
 
@@ -215,6 +351,72 @@ export class SalonServiceApi {
 
   // Citas y disponibilidad
 
+  // Horario de la barbería
+
+  /** Turnos de apertura de un día (vacío si cierra) y horas bloqueadas. */
+  getDaySchedule(date: string): Observable<DaySchedule> {
+    return this.http.get<DaySchedule>(`${API_BASE_URL}/api/schedule/day`, {
+      params: new HttpParams().set('date', date),
+    });
+  }
+
+  getWeekSchedule(): Observable<DayHours[]> {
+    return this.http.get<DayHours[]>(`${API_BASE_URL}/api/schedule/week`);
+  }
+
+  getAdminSchedule(): Observable<AdminSchedule> {
+    return this.http.get<AdminSchedule>(`${API_BASE_URL}/api/admin/schedule`);
+  }
+
+  updateWeeklyHours(days: DayHours[]): Observable<DayHours[]> {
+    return this.http.put<DayHours[]>(`${API_BASE_URL}/api/admin/schedule/hours`, days);
+  }
+
+  addClosure(request: { startDate: string; endDate: string | null; reason: string | null }): Observable<ClosedPeriod> {
+    return this.http.post<ClosedPeriod>(`${API_BASE_URL}/api/admin/schedule/closures`, request);
+  }
+
+  deleteClosure(id: number): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/api/admin/schedule/closures/${id}`);
+  }
+
+  addBlockedSlot(request: { startTime: string; endTime: string; reason: string | null }): Observable<BlockedSlot> {
+    return this.http.post<BlockedSlot>(`${API_BASE_URL}/api/admin/schedule/blocked`, request);
+  }
+
+  deleteBlockedSlot(id: number): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/api/admin/schedule/blocked/${id}`);
+  }
+
+  // Lista de espera y fidelidad (cliente)
+
+  joinWaitlist(date: string): Observable<WaitlistEntry> {
+    return this.http.post<WaitlistEntry>(`${API_BASE_URL}/api/waitlist`, { date });
+  }
+
+  getMyWaitlist(): Observable<WaitlistEntry[]> {
+    return this.http.get<WaitlistEntry[]>(`${API_BASE_URL}/api/waitlist/my`);
+  }
+
+  leaveWaitlist(id: number): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/api/waitlist/${id}`);
+  }
+
+  getMyLoyalty(): Observable<LoyaltyStatus> {
+    return this.http.get<LoyaltyStatus>(`${API_BASE_URL}/api/loyalty/me`);
+  }
+
+  /** Cambia la fecha y hora de una cita (el cliente las suyas; el admin, cualquiera). */
+  rescheduleAppointment(id: number, startTime: string): Observable<AppointmentResponse> {
+    return this.http.patch<AppointmentResponse>(`${this.appointmentsUrl}/${id}/reschedule`, {
+      startTime,
+    });
+  }
+
+  reactivateService(id: number): Observable<SalonService> {
+    return this.http.patch<SalonService>(`${this.apiUrl}/${id}/reactivate`, {});
+  }
+
   getAvailability(date: string): Observable<OccupiedSlot[]> {
     const params = new HttpParams().set('date', date);
 
@@ -229,8 +431,13 @@ export class SalonServiceApi {
     return this.http.get<AppointmentResponse[]>(`${this.appointmentsUrl}/my`);
   }
 
-  getAllAppointments(): Observable<AppointmentResponse[]> {
-    return this.http.get<AppointmentResponse[]>(this.appointmentsUrl);
+  /**
+   * Citas para el panel de admin. Por defecto, desde hace 13 meses (lo que usan las
+   * estadísticas anuales) en adelante, para no cargar todo el historial.
+   */
+  getAllAppointments(from: string | null = monthsAgoKey(13)): Observable<AppointmentResponse[]> {
+    const params = from ? new HttpParams().set('from', from) : undefined;
+    return this.http.get<AppointmentResponse[]>(this.appointmentsUrl, { params });
   }
 
   cancelAppointment(id: number): Observable<AppointmentResponse> {
@@ -363,5 +570,44 @@ export class SalonServiceApi {
     return this.http.get<AppointmentResponse[]>(
       `${this.adminClientsUrl}/${id}/upcoming-appointments`,
     );
+  }
+
+  /** Corrige el nombre; el cliente ya no podrá cambiarlo desde su cuenta. */
+  renameAdminClient(id: number, name: string): Observable<AdminClient> {
+    return this.http.patch<AdminClient>(`${this.adminClientsUrl}/${id}/name`, { name });
+  }
+
+  setAdminClientBlocked(id: number, blocked: boolean): Observable<AdminClient> {
+    return this.http.patch<AdminClient>(
+      `${this.adminClientsUrl}/${id}/${blocked ? 'block' : 'unblock'}`,
+      {},
+    );
+  }
+
+  /** Borra los datos personales del cliente y cancela sus citas futuras. */
+  deleteAdminClient(id: number): Observable<{ cancelledAppointments: number }> {
+    return this.http.delete<{ cancelledAppointments: number }>(`${this.adminClientsUrl}/${id}`);
+  }
+
+  // Gastos fijos mensuales
+
+  getRecurringExpenses(): Observable<RecurringExpense[]> {
+    return this.http.get<RecurringExpense[]>(this.recurringExpensesUrl);
+  }
+
+  createRecurringExpense(request: RecurringExpenseRequest): Observable<RecurringExpense> {
+    return this.http.post<RecurringExpense>(this.recurringExpensesUrl, request);
+  }
+
+  updateRecurringExpense(id: number, request: RecurringExpenseRequest): Observable<RecurringExpense> {
+    return this.http.put<RecurringExpense>(`${this.recurringExpensesUrl}/${id}`, request);
+  }
+
+  deactivateRecurringExpense(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.recurringExpensesUrl}/${id}`);
+  }
+
+  reactivateRecurringExpense(id: number): Observable<RecurringExpense> {
+    return this.http.patch<RecurringExpense>(`${this.recurringExpensesUrl}/${id}/reactivate`, {});
   }
 }

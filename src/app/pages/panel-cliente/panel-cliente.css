@@ -544,8 +544,13 @@
   color: var(--muted);
   font-size: 12px;
   line-height: 1.7;
-  text-transform: capitalize;
   overflow-wrap: anywhere;
+}
+
+/* «Miércoles, 25 de noviembre de 2026»: solo la primera letra en mayúscula */
+.summary-full-date::first-letter,
+.appointment-full-date::first-letter {
+  text-transform: uppercase;
 }
 
 .summary-details,
@@ -753,6 +758,7 @@
 }
 
 .btn-cancel,
+.btn-reschedule,
 .btn-rebook {
   padding: 0;
   border: none;
@@ -1581,7 +1587,7 @@
 }
 
 .btn-primary:hover:not(:disabled) {
-  box-shadow: 0 10px 24px rgba(30, 41, 69, 0.22);
+  box-shadow: 0 10px 24px rgba(47, 49, 54, 0.22);
 }
 
 .message {
@@ -1613,4 +1619,101 @@
   border-color: #e3cfb0;
   background: #f3ebe0;
   color: #8a5a2b;
+}
+
+.btn-reschedule {
+  color: var(--ink);
+  border-radius: var(--radius-pill);
+}
+
+.btn-reschedule:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Tarjeta de fidelidad y lista de espera */
+.loyalty-card,
+.waitlist-card {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 6px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.loyalty-card .section-eyebrow,
+.waitlist-card .section-eyebrow {
+  color: var(--gold-soft);
+}
+
+.loyalty-head {
+  display: grid;
+  gap: 4px;
+}
+
+.loyalty-head strong {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.loyalty-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stamp {
+  width: 26px;
+  height: 26px;
+  border: 1.5px dashed rgba(255, 253, 249, 0.4);
+  border-radius: 50%;
+}
+
+.stamp.done {
+  border: 0;
+  background: var(--gold-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f3136' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 60% no-repeat;
+}
+
+.loyalty-card small,
+.waitlist-card p {
+  margin: 0;
+  color: rgba(255, 253, 249, 0.72);
+  font-size: 13px;
+}
+
+.waitlist-card {
+  background: var(--cream-deep);
+  color: var(--ink);
+}
+
+.waitlist-card .section-eyebrow {
+  color: var(--gold-text);
+}
+
+.waitlist-card p {
+  color: var(--ink-soft);
+}
+
+.waitlist-card ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.waitlist-card li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 700;
+}
+
+.waitlist-card li small {
+  color: var(--muted);
+  font-weight: 500;
 }

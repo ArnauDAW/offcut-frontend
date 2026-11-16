@@ -269,7 +269,7 @@
 .login-button:hover:not(:disabled),
 .register-button:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(30, 41, 69, 0.28);
+  box-shadow: 0 12px 28px rgba(47, 49, 54, 0.28);
 }
 
 .login-button:disabled,

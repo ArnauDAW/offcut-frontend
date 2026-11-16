@@ -1,44 +1,42 @@
 <section class="register-page">
   <!-- VOLVER AL INICIO -->
-  <a class="back-home" routerLink="/" aria-label="Volver al inicio" title="Volver al inicio">
+  <a class="back-home" routerLink="/" [attr.aria-label]="'Volver al inicio' | t" [attr.title]="'Volver al inicio' | t">
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M19 12H5"></path>
       <path d="m12 19-7-7 7-7"></path>
     </svg>
-    <span>Volver al inicio</span>
+    <span>{{ 'Volver al inicio' | t }}</span>
   </a>
 
   <div class="register-container">
     <!-- ENCABEZADO -->
     <div class="register-heading">
       <span class="eyebrow">
-        {{ verificationStep ? 'UN ÚLTIMO PASO' : 'ÚNETE A OFFCUT' }}
+        {{ (verificationStep ? 'UN ÚLTIMO PASO' : 'ÚNETE A OFFCUT') | t }}
       </span>
 
       <h1>
-        {{ verificationStep ? 'Activa tu cuenta.' : 'Tu estilo empieza aquí.' }}
+        {{ (verificationStep ? 'Activa tu cuenta.' : 'Tu estilo empieza aquí.') | t }}
       </h1>
 
       <p>
-        {{
-          verificationStep
+        {{ (verificationStep
             ? 'Verifica tu teléfono y crea tu contraseña para terminar el registro.'
-            : 'Crea tu cuenta para gestionar tus próximas visitas y disfrutar de OFFCUT.'
-        }}
+            : 'Crea tu cuenta para gestionar tus próximas visitas y disfrutar de OFFCUT.') | t }}
       </p>
     </div>
 
     <!-- MENSAJE DE ERROR -->
     @if (errorMessage) {
       <p class="register-error" role="alert">
-        {{ errorMessage }}
+        {{ errorMessage | t }}
       </p>
     }
 
     <!-- MENSAJE DE CONFIRMACION -->
     @if (successMessage) {
       <p class="register-success" role="status">
-        {{ successMessage }}
+        {{ successMessage | t }}
       </p>
     }
 
@@ -46,13 +44,13 @@
     @if (!verificationStep) {
       <form class="register-form" #registerForm="ngForm" (ngSubmit)="onRegister()">
         <div class="form-field">
-          <label for="name">Nombre completo</label>
+          <label for="name">{{ 'Nombre completo' | t }}</label>
           <input
             id="name"
             type="text"
             name="name"
             [(ngModel)]="name"
-            placeholder="Tu nombre y apellidos"
+            [placeholder]="'Tu nombre y apellidos' | t"
             autocomplete="name"
             maxlength="100"
             required
@@ -60,7 +58,7 @@
         </div>
 
         <div class="form-field">
-          <label for="phone">Teléfono</label>
+          <label for="phone">{{ 'Teléfono' | t }}</label>
           <input
             #phoneInput
             id="phone"
@@ -71,20 +69,20 @@
             autocomplete="tel-national"
             required
           />
-          <span class="field-hint"> Utilizaremos este número para verificar tu cuenta. </span>
+          <span class="field-hint"> {{ 'Utilizaremos este número para verificar tu cuenta.' | t }} </span>
         </div>
 
         <div class="form-field">
           <label for="email">
-            Correo electrónico
-            <span class="optional-label">Opcional</span>
+            {{ 'Correo electrónico' | t }}
+            <span class="optional-label">{{ 'Opcional' | t }}</span>
           </label>
           <input
             id="email"
             type="email"
             name="email"
             [(ngModel)]="email"
-            placeholder="tu@correo.com"
+            [placeholder]="'tu@correo.com' | t"
             autocomplete="email"
             maxlength="150"
             email
@@ -92,7 +90,7 @@
         </div>
 
         <button class="register-button" type="submit" [disabled]="registerForm.invalid || loading">
-          {{ loading ? 'Creando cuenta...' : 'Crear cuenta' }}
+          {{ (loading ? 'Creando cuenta...' : 'Crear cuenta') | t }}
 
           @if (!loading) {
             <span aria-hidden="true">→</span>
@@ -100,12 +98,12 @@
         </button>
 
         <p class="login-link">
-          ¿Ya tienes una cuenta?
-          <a routerLink="/login">Iniciar sesión</a>
+          {{ '¿Ya tienes una cuenta?' | t }}
+          <a routerLink="/login">{{ 'Iniciar sesión' | t }}</a>
         </p>
         <p class="login-link">
-          ¿Te registramos en la barbería?
-          <a routerLink="/activar-cuenta">Activa tu cuenta</a>
+          {{ '¿Te registramos en la barbería?' | t }}
+          <a routerLink="/activar-cuenta">{{ 'Activa tu cuenta' | t }}</a>
         </p>
       </form>
     }
@@ -114,7 +112,7 @@
     @if (verificationStep) {
       <form class="register-form" #activationForm="ngForm" (ngSubmit)="onActivate()">
         <div class="phone-summary">
-          <span class="summary-label">TELÉFONO REGISTRADO</span>
+          <span class="summary-label">{{ 'TELÉFONO REGISTRADO' | t }}</span>
           <strong>{{ phone }}</strong>
         </div>
 
@@ -123,7 +121,7 @@
         }
 
         <div class="form-field">
-          <label for="code">Código de verificación</label>
+          <label for="code">{{ 'Código de verificación' | t }}</label>
           <input
             id="code"
             type="text"
@@ -136,11 +134,11 @@
             pattern="[0-9]{6}"
             required
           />
-          <span class="field-hint"> Introduce el código de seis cifras que hayas recibido. </span>
+          <span class="field-hint"> {{ 'Introduce el código de seis cifras que hayas recibido.' | t }} </span>
         </div>
 
         <div class="form-field">
-          <label for="password">Crea una contraseña</label>
+          <label for="password">{{ 'Crea una contraseña' | t }}</label>
 
           <div class="password-wrapper">
             <input
@@ -148,7 +146,7 @@
               [type]="showPassword ? 'text' : 'password'"
               name="password"
               [(ngModel)]="password"
-              placeholder="Mínimo 8 caracteres"
+              [placeholder]="'Mínimo 8 caracteres' | t"
               autocomplete="new-password"
               minlength="8"
               maxlength="72"
@@ -156,13 +154,13 @@
             />
 
             <button class="password-toggle" type="button" (click)="showPassword = !showPassword">
-              {{ showPassword ? 'Ocultar' : 'Mostrar' }}
+              {{ (showPassword ? 'Ocultar' : 'Mostrar') | t }}
             </button>
           </div>
         </div>
 
         <div class="form-field">
-          <label for="confirmPassword">Confirma la contraseña</label>
+          <label for="confirmPassword">{{ 'Confirma la contraseña' | t }}</label>
 
           <div class="password-wrapper">
             <input
@@ -170,7 +168,7 @@
               [type]="showConfirmPassword ? 'text' : 'password'"
               name="confirmPassword"
               [(ngModel)]="confirmPassword"
-              placeholder="Repite tu contraseña"
+              [placeholder]="'Repite tu contraseña' | t"
               autocomplete="new-password"
               minlength="8"
               maxlength="72"
@@ -182,7 +180,7 @@
               type="button"
               (click)="showConfirmPassword = !showConfirmPassword"
             >
-              {{ showConfirmPassword ? 'Ocultar' : 'Mostrar' }}
+              {{ (showConfirmPassword ? 'Ocultar' : 'Mostrar') | t }}
             </button>
           </div>
         </div>
@@ -192,7 +190,7 @@
           type="submit"
           [disabled]="activationForm.invalid || loading"
         >
-          {{ loading ? 'Activando cuenta...' : 'Verificar y activar cuenta' }}
+          {{ (loading ? 'Activando cuenta...' : 'Verificar y activar cuenta') | t }}
 
           @if (!loading) {
             <span aria-hidden="true">→</span>
@@ -205,15 +203,15 @@
           [disabled]="sendingCode"
           (click)="requestCode()"
         >
-          {{ sendingCode ? 'Solicitando código...' : 'Solicitar otro código' }}
+          {{ (sendingCode ? 'Solicitando código...' : 'Solicitar otro código') | t }}
         </button>
       </form>
     }
 
     <!-- FIRMA DE MARCA -->
     <div class="register-footer">
-      <span>OFFCUT</span>
-      <p>Tu estilo. Tu momento.</p>
+      <span>{{ 'OFFCUT' | t }}</span>
+      <p>{{ 'Tu estilo. Tu momento.' | t }}</p>
     </div>
   </div>
 </section>

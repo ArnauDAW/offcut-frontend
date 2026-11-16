@@ -3,12 +3,12 @@
 
 /*
  * SISTEMA DE DISEÑO OFFCUT · estilo cozy
- * Colores de marca (#1E2945 azul, #B8B352 dorado, #FFFFFF) sobre neutros cálidos.
+ * Colores de marca (#2f3136 azul, #B8B352 dorado, #FFFFFF) sobre neutros cálidos.
  */
 :root {
   /* Marca */
-  --ink: #1e2945;
-  --ink-soft: #3c4560;
+  --ink: #2f3136;
+  --ink-soft: #4d5057;
   --gold: #b8b352;
   --gold-soft: #d9d593;
   --gold-text: #7c781f; /* dorado legible sobre fondos claros */
@@ -41,8 +41,8 @@
   --radius-lg: 28px;
   --radius-pill: 999px;
 
-  --shadow-soft: 0 10px 30px rgba(30, 41, 69, 0.07);
-  --shadow-lift: 0 18px 45px rgba(30, 41, 69, 0.12);
+  --shadow-soft: 0 10px 30px rgba(47, 49, 54, 0.07);
+  --shadow-lift: 0 18px 45px rgba(47, 49, 54, 0.12);
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -68,7 +68,36 @@ body {
   font-size: 16px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
+  /* Sin zoom por doble toque (los botones responden al momento) */
+  touch-action: manipulation;
+}
+
+/* iPhone hace zoom al escribir en campos con letra menor de 16 px y la página
+   se queda descolocada: en el móvil los campos nunca bajan de 16 px. */
+@media (max-width: 768px) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+}
+
+/* App instalada (PWA): pantalla fija como una app, sin el rebote del final de
+   página ni selección de texto al mantener pulsado en botones y menús. */
+.app-standalone,
+.app-standalone body {
+  overscroll-behavior: none;
+}
+
+.app-standalone button,
+.app-standalone a,
+.app-standalone nav {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 * {
@@ -246,7 +275,7 @@ img {
 }
 
 .button-ink:hover {
-  box-shadow: 0 12px 28px rgba(30, 41, 69, 0.3);
+  box-shadow: 0 12px 28px rgba(47, 49, 54, 0.3);
 }
 
 .button-outline {

@@ -1,7 +1,7 @@
 .footer {
   background:
     radial-gradient(circle at 10% 0%, rgba(184, 179, 82, 0.1), transparent 40%),
-    #151c30;
+    #1f2024;
   color: rgba(255, 253, 249, 0.72);
   font-family: var(--font-body);
 }
@@ -150,7 +150,7 @@
   color: var(--ink);
   font-size: 20px;
   font-weight: 700;
-  box-shadow: 0 10px 26px rgba(30, 41, 69, 0.25);
+  box-shadow: 0 10px 26px rgba(47, 49, 54, 0.25);
   cursor: pointer;
   animation: back-to-top-in 0.4s var(--ease);
   transition:

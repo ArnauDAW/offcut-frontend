@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/i18n/i18n';
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SALON_INFO, salonFullAddress } from '../../core/config/salon-info';
@@ -17,7 +18,7 @@ const TITLES: Record<LegalDocument, [string, string]> = {
  */
 @Component({
   selector: 'app-legal',
-  imports: [RouterLink],
+  imports: [TranslatePipe, RouterLink],
   templateUrl: './legal.html',
   styleUrl: './legal.css',
 })

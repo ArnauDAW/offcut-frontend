@@ -35,12 +35,14 @@ Mide Lighthouse sobre un build de producción: en modo desarrollo la puntuación
 | `core/services` | `auth`, `salon-service` (`SalonServiceApi`), `pwa-install`, interceptor JWT |
 | `core/guards` | `auth`, `admin`, `client-panel` |
 | `core/utils/refresh-view.ts` | Operador para repintar tras una respuesta HTTP |
+| `core/utils/error-reporter.ts` | `ErrorHandler` que, en producción, envía los errores de la web a `/api/client-errors` (máx. 5 por visita) |
+| `core/services/public-hours.ts` | Horario público desde `/api/schedule/week` (portada, contacto y pie); si falla, usa el de `salon-info.ts` |
 | `pages/home` | Portada: hero, servicios, últimos cortes, contacto |
 | `pages/login`, `registro`, `activar-cuenta` | Comparten `auth-shared.css` |
 | `pages/citas` | Reserva de citas |
 | `pages/panel-cliente` | `/panel` |
-| `pages/panel-admin` | `/admin`, con `admin-finanzas`, `admin-galeria` y `admin-shared.css` |
-| `shared/components` | `header`, `footer`, `telegram-code`, `app-prompts` |
+| `pages/panel-admin` | `/admin`, con `admin-finanzas`, `admin-galeria`, `admin-horario` y `admin-shared.css` |
+| `shared/components` | `header`, `footer`, `telegram-code`, `app-prompts` (aviso de instalar y de nueva versión), `install-guide` (ventana con los pasos para instalar en iPhone y Android), `reschedule-dialog` (cambiar la hora de una cita; la usan el panel del cliente y el calendario del admin) |
 
 Solo la portada va en el bundle inicial; el resto de páginas se cargan bajo demanda.
 
@@ -67,18 +69,36 @@ Solo la portada va en el bundle inicial; el resto de páginas se cargan bajo dem
 - Evita `overflow: hidden` en contenedores con hijos `sticky`; usa `overflow: clip`.
 - Las variables `--admin-*` se definen en `:host`, para que también lleguen a los modales.
 
+**Idioma**: `LOCALE_ID` es `es` (`app.config.ts`), así que `DatePipe` y `DecimalPipe` formatean en español («miércoles», «14,50»).
+
+## Traducción al catalán (`core/i18n`)
+
+- La web pública está en castellano y catalán. El selector ES / CA está en la cabecera y en el menú del móvil; la elección se guarda en `localStorage` (`offcut_lang`). Si no hay elección, se usa el idioma del navegador.
+- **El texto en castellano es la clave**: `{{ 'Reserva tu cita' | t }}`, con variables `{{ 'Hola, {name}' | t: { name: userName } }}`, y en el código `i18n.t('...')`. Lo que no esté en `core/i18n/ca.ts` sale en castellano.
+- Al añadir o cambiar un texto público, pon `| t` y su traducción en `ca.ts` con la clave idéntica (también espacios y signos).
+- Fechas: `| ldate` en vez de `| date`, e `i18n.intlLocale()` en vez de `'es-ES'`. En catalán el mes ya lleva «de» (`ldate` lo corrige solo).
+- Los mensajes de error se traducen al pintarlos (`{{ errorMessage | t }}`), así que también los del servidor que estén en `ca.ts`. Los nombres de servicios también pasan por `| t`.
+- `ca.ts` es un trozo aparte (~13 KB) que solo se descarga al elegir catalán.
+- En `ng serve`, `window.__i18nMissing` (consola del navegador) lista los textos mostrados en catalán sin traducción.
+- El panel de administración no se traduce. Los mensajes de Telegram tampoco (salen del backend).
+
+**CI**: `.github/workflows/ci.yml` hace `npm ci` y el build de producción en cada push a `main`.
+
 **Prettier**: `printWidth` 100 y comillas simples.
 
 ## Marca
 
 - Fuentes pedidas por el cliente: **Kunstler Script** para «Offcut» y **Billa Mount** para «Barbería». Las dos requieren licencia comercial o web, y aún no tenemos los archivos.
-- Mientras tanto, `--font-brand` usa *Monsieur La Doulaise* y `--font-brand-alt` usa *Pinyon Script*, de Google Fonts. Solo se aplican al logo del header y a los rótulos «Barbería Offcut» de la portada y de login/registro/activación.
+- Mientras tanto, `--font-brand` usa *Monsieur La Doulaise* y `--font-brand-alt` usa *Pinyon Script*, de Google Fonts. Solo se aplican al logo del header, a «Barbería» en la portada y a los rótulos de login/registro/activación.
+- En el hero de la portada, «Offcut» es el **logo original** de Arturo: `public/images/offcut-logo-hero.png` (blanco sobre transparente). El cartel escala con el ancho y con la altura (`--logo-w`), para que no se corte en móviles en horizontal.
+- Color principal: **gris marengo** (`--ink: #2f3136`), antes azul tinta.
 - Para cambiarlas: añade los `.woff2` en `public/fonts`, su `@font-face`, y ponlas delante en esas dos variables.
 - El rótulo de login/registro son los pseudo-elementos `::before` (foto y «Barbería») y `::after` («Offcut») de `auth-shared.css`, y solo se ve desde 1000 px de ancho.
 - El logo original es `public/images/offcut-logo.png`. Los iconos de `public/icons` y `favicon.ico` se generaron a partir de él.
 
 ## PWA
 
+- Instalada, la app bloquea el zoom (`lockAppZoom` en `PwaInstall`: meta viewport y `gesturestart`) y quita el rebote del scroll (clase `.app-standalone`). En el móvil los campos tienen 16 px o más para que iPhone no haga zoom al escribir.
 - Configuración: `ngsw-config.json` y `public/manifest.webmanifest` (nombre «Offcut»).
 - El service worker solo funciona en producción: `ng serve` en modo desarrollo no lo usa.
 - `/api` nunca se cachea.
@@ -93,10 +113,28 @@ Solo la portada va en el bundle inicial; el resto de páginas se cargan bajo dem
 - `Dockerfile` compila Angular y lo sirve con Caddy.
 - `Caddyfile` gestiona HTTPS, reenvía `/api` a `backend:8080`, hace el fallback de rutas a `index.html` y define la caché (un año para ficheros con hash, `no-cache` para la página y el service worker).
 
+## Panel de admin
+
+- Clientes: editar nombre (lo fija), bloquear o desbloquear, eliminar, filtro de bloqueados y aviso de no presentados. Al tercer no presentado propone bloquear.
+- Calendario: el detalle de la cita es una ventana con completar, no presentado, cambiar hora y cancelar.
+- Finanzas: gastos fijos mensuales; clientes nuevos y recurrentes, porcentaje de no presentados y demanda por día y hora; exportación trimestral para la gestoría (CSV con base imponible e IVA del 21 % y los gastos).
+- Horario: horario semanal, días cerrados y horas bloqueadas. La reserva y el cambio de hora calculan los huecos con `freeStartTimes` (en `salon-service.ts`) a partir de `/api/schedule/day`; ya no hay horas escritas a mano.
+- Servicios: reactivar. «Mi cuenta»: nombre, correo y contraseña del admin.
+
+## Panel del cliente y reservas
+
+- Tarjeta de fidelización (sellos) y lista de espera. Si un día está completo, la reserva ofrece apuntarse a la lista de espera.
+- El descuento de fidelización se muestra en la confirmación de la reserva.
+
+## Sesión
+
+- `Auth.refreshSession()` se llama al arrancar (`app.ts`) y renueva el token de 90 días.
+- El interceptor cierra la sesión ante un 401 de la API, o un 403 de cuenta bloqueada, y lleva al login, que explica el motivo (`sessionEndReason`). El 401 de `/api/auth/login` es «contraseña incorrecta» y no cierra nada.
+
 ## Pendiente
 
+- Que alguien nativo revise las traducciones al catalán de `core/i18n/ca.ts`, sobre todo los textos legales.
 - Datos reales en `salon-info.ts`: dirección, teléfono, redes y titular legal. Hoy se muestran textos de ejemplo («Dirección del salón, Ciudad»).
-- Sección «Mi cuenta» en el panel de admin. Ahora los datos del admin se cambian por SQL en el servidor.
-- Botón «Reactivar» en los servicios desactivados (también necesita un endpoint en el backend).
+- Probar en un móvil real la guía de instalación, el bloqueo de zoom de la PWA y el hero en horizontal.
 - Fuentes reales del cliente cuando haya licencia.
 - Favicon más legible: el logo en cursiva se distingue poco a 16–32 px.

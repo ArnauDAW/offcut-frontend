@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/i18n/i18n';
 import {
   AfterViewInit,
   ChangeDetectorRef,
@@ -17,7 +18,7 @@ import { refreshView } from '../../core/utils/refresh-view';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterLink],
+  imports: [TranslatePipe, FormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrl: '../auth-shared.css',
 })
@@ -36,7 +37,13 @@ export class Login implements AfterViewInit, OnDestroy {
   showPassword = false;
 
   loading = false;
-  errorMessage = '';
+  // Si se llega aquí porque el servidor cerró la sesión, se explica el motivo.
+  errorMessage =
+    this.auth.sessionEndReason() === 'blocked'
+      ? 'Tu cuenta está bloqueada. Si crees que es un error, contacta con la barbería.'
+      : this.auth.sessionEndReason() === 'expired'
+        ? 'Tu sesión ha caducado. Vuelve a iniciar sesión.'
+        : '';
 
   ngAfterViewInit(): void {
     this.phoneWidget = intlTelInput(this.phoneInputElement.nativeElement, {
@@ -104,6 +111,10 @@ export class Login implements AfterViewInit, OnDestroy {
           } else if (error.status === 400) {
             this.errorMessage =
               'El formato del teléfono no es válido. Comprueba el prefijo y el número.';
+          } else if (error.status === 403) {
+            this.errorMessage =
+              error.error?.message ||
+              'Tu cuenta está bloqueada. Si crees que es un error, contacta con la barbería.';
           } else {
             this.errorMessage = 'Ha ocurrido un error al iniciar sesión. Inténtalo de nuevo.';
           }

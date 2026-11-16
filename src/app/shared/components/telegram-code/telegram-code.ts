@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../../core/i18n/i18n';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /**
@@ -7,6 +8,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
  */
 @Component({
   selector: 'app-telegram-code',
+  imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="telegram-card">
@@ -14,22 +16,21 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M21.5 4.5 2.9 11.7c-1 .4-1 1.8.1 2.1l4.6 1.4 1.8 5.6c.3.9 1.4 1.1 2 .4l2.6-2.7 4.6 3.4c.8.6 1.9.1 2.1-.9l3-14.6c.2-1.2-.9-2.2-2.2-1.9Z" />
         </svg>
-        <strong>Recibe tu código por Telegram</strong>
+        <strong>{{ 'Recibe tu código por Telegram' | t }}</strong>
       </div>
 
       <ol>
-        <li>Abre el bot de OFFCUT con el botón de abajo.</li>
-        <li>Pulsa <b>Iniciar</b> y después <b>Compartir mi número</b>.</li>
-        <li>Te llegará el código: vuelve aquí e introdúcelo.</li>
+        <li>{{ 'Abre el bot de OFFCUT con el botón de abajo.' | t }}</li>
+        <li>{{ 'Pulsa' | t }} <b>{{ 'Iniciar' | t }}</b> {{ 'y después' | t }} <b>{{ 'Compartir mi número' | t }}</b>.</li>
+        <li>{{ 'Te llegará el código: vuelve aquí e introdúcelo.' | t }}</li>
       </ol>
 
       <a class="telegram-button" [href]="link()" target="_blank" rel="noopener">
-        Abrir Telegram <span aria-hidden="true">↗</span>
+        {{ 'Abrir Telegram' | t }} <span aria-hidden="true">↗</span>
       </a>
 
       <p class="telegram-note">
-        Usa el mismo número que tienes en Telegram. Desde ese momento también te
-        recordaremos ahí tus citas.
+        {{ 'Usa el mismo número que tienes en Telegram. Desde ese momento también te recordaremos ahí tus citas.' | t }}
       </p>
     </div>
   `,

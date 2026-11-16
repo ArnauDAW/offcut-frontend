@@ -197,6 +197,55 @@
     </article>
   </section>
 
+  <!-- CLIENTES Y DEMANDA -->
+  <section class="two-columns">
+    <article class="card">
+      <span class="eyebrow">CLIENTES</span>
+      <h2>Nuevos y recurrentes</h2>
+      <div class="mini-kpis">
+        <div>
+          <strong>{{ clientMix().newClients }}</strong>
+          <span>Nuevos</span>
+          <small>Primera cita completada en el periodo</small>
+        </div>
+        <div>
+          <strong>{{ clientMix().returning }}</strong>
+          <span>Recurrentes</span>
+          <small>Ya habían venido antes</small>
+        </div>
+        <div [class.kpi-warning]="noShowStats().rate >= 10">
+          <strong>{{ noShowStats().rate | number: '1.0-1' }}%</strong>
+          <span>No presentados</span>
+          <small>{{ noShowStats().noShows }} de {{ noShowStats().total }} citas cerradas</small>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <span class="eyebrow">DEMANDA</span>
+      <h2>Días y horas con más citas</h2>
+      @if (demand().total === 0) {
+        <p class="hint">Sin citas en el periodo.</p>
+      } @else {
+        <ul class="weekday-bars">
+          @for (day of demand().weekdays; track day.name) {
+            <li>
+              <span>{{ day.name }}</span>
+              <span class="weekday-bar"><i [style.width.%]="day.percent"></i></span>
+              <strong>{{ day.count }}</strong>
+            </li>
+          }
+        </ul>
+        <p class="hint">
+          Horas más pedidas:
+          @for (hour of demand().topHours; track hour.label; let last = $last) {
+            <strong>{{ hour.label }}</strong> ({{ hour.count }}){{ last ? '' : ', ' }}
+          }
+        </p>
+      }
+    </article>
+  </section>
+
   <!-- COBROS PENDIENTES DE REGISTRAR -->
   <section class="card">
     <div class="card-heading">
@@ -303,13 +352,146 @@
           <li>
             <span class="row-date">{{ formatDay(expense.expenseDate) }}</span>
             <span class="row-main">
-              <strong>{{ expense.concept }}</strong>
+              <strong>
+                {{ expense.concept }}
+                @if (expense.recurringExpenseId) {
+                  <span class="recurring-tag" title="Creado automáticamente por un gasto fijo">Fijo</span>
+                }
+              </strong>
               <small>{{ categoryLabels[expense.category] }}{{ expense.notes ? ' · ' + expense.notes : '' }}</small>
             </span>
             <strong class="row-amount">{{ formatPrice(expense.amount) }}</strong>
             <span class="row-actions">
               <button type="button" class="link-button" (click)="editExpense(expense)">Editar</button>
               <button type="button" class="link-button danger" (click)="deleteExpense(expense)">Eliminar</button>
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <!-- PARA LA GESTORÍA -->
+  <section class="card">
+    <div class="card-heading">
+      <div>
+        <span class="eyebrow">GESTORÍA</span>
+        <h2>Exportar un trimestre</h2>
+        <p class="hint">
+          Excel con los ingresos del trimestre (base imponible e IVA del {{ vatPercent }}% separados) y los
+          gastos registrados. Los gastos van con el IVA incluido: la gestoría lo desglosa con las facturas.
+        </p>
+      </div>
+    </div>
+    <div class="quarter-export">
+      <label class="field">
+        <span>Trimestre</span>
+        <select [(ngModel)]="exportQuarter">
+          @for (option of quarterOptions; track option.key) {
+            <option [ngValue]="option.key">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <button type="button" class="btn btn-primary" (click)="exportQuarterCsv()" [disabled]="exportingQuarter()">
+        {{ exportingQuarter() ? 'Preparando…' : '⇩ Descargar Excel' }}
+      </button>
+    </div>
+    @if (quarterExportNote()) {
+      <p class="hint">{{ quarterExportNote() }}</p>
+    }
+  </section>
+
+  <!-- GASTOS FIJOS MENSUALES -->
+  <section class="card">
+    <div class="card-heading">
+      <div>
+        <span class="eyebrow">GASTOS FIJOS</span>
+        <h2>{{ editingRecurringId === null ? 'Gastos que se repiten cada mes' : 'Editar gasto fijo' }}</h2>
+        <p class="hint">
+          Alquiler, cuota de autónomo, internet… Cada mes, el día indicado, el gasto se añade solo a
+          la lista de gastos. Si un mes cambia el importe, puedes editar ese gasto suelto.
+        </p>
+      </div>
+    </div>
+
+    <form class="expense-form" (ngSubmit)="saveRecurring()">
+      <label class="field field-wide">
+        <span>Concepto</span>
+        <input name="recConcept" [(ngModel)]="recurringForm.concept" maxlength="120" required placeholder="Ej. Alquiler del local" />
+      </label>
+      <label class="field">
+        <span>Categoría</span>
+        <select name="recCategory" [(ngModel)]="recurringForm.category">
+          @for (option of categoryOptions; track option[0]) {
+            <option [ngValue]="option[0]">{{ option[1] }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>Importe mensual (€)</span>
+        <input name="recAmount" type="number" min="0.01" step="0.01" [(ngModel)]="recurringForm.amount" required />
+      </label>
+      <label class="field">
+        <span>Día de cargo (1–31)</span>
+        <input name="recDay" type="number" min="1" max="31" step="1" [(ngModel)]="recurringForm.dayOfMonth" required />
+      </label>
+      <label class="field">
+        <span>Desde (mes)</span>
+        <input name="recStart" type="month" [(ngModel)]="recurringForm.startMonth" />
+      </label>
+      <label class="field">
+        <span>Hasta (opcional)</span>
+        <input name="recEnd" type="month" [(ngModel)]="recurringForm.endMonth" />
+      </label>
+      <label class="field field-wide">
+        <span>Notas (opcional)</span>
+        <input name="recNotes" [(ngModel)]="recurringForm.notes" maxlength="500" />
+      </label>
+      <div class="form-actions">
+        @if (editingRecurringId !== null) {
+          <button type="button" class="btn btn-secondary" (click)="resetRecurringForm()">Cancelar</button>
+        }
+        <button type="submit" class="btn btn-primary" [disabled]="savingRecurring()">
+          {{ savingRecurring() ? 'Guardando…' : editingRecurringId === null ? 'Añadir gasto fijo' : 'Guardar cambios' }}
+        </button>
+      </div>
+    </form>
+
+    @if (recurringError()) {
+      <div class="notice notice-error" role="alert">{{ recurringError() }}</div>
+    }
+    @if (recurringMessage()) {
+      <div class="notice notice-success" role="status">{{ recurringMessage() }}</div>
+    }
+
+    @if (recurring().length === 0) {
+      <p class="hint">Todavía no hay gastos fijos.</p>
+    } @else {
+      <ul class="row-list">
+        @for (item of recurring(); track item.id) {
+          <li [class.row-inactive]="!item.active">
+            <span class="row-date">Día {{ item.dayOfMonth }}</span>
+            <span class="row-main">
+              <strong>{{ item.concept }}</strong>
+              <small>
+                {{ categoryLabels[item.category] }} ·
+                @if (!item.active) {
+                  Desactivado
+                } @else if (item.nextChargeDate) {
+                  Próximo cargo: {{ formatDay(item.nextChargeDate) }}
+                } @else {
+                  Finalizado
+                }
+              </small>
+            </span>
+            <strong class="row-amount">{{ formatPrice(item.amount) }}/mes</strong>
+            <span class="row-actions">
+              @if (item.active) {
+                <button type="button" class="link-button" (click)="editRecurring(item)">Editar</button>
+                <button type="button" class="link-button danger" (click)="deactivateRecurring(item)">Desactivar</button>
+              } @else {
+                <button type="button" class="link-button" (click)="reactivateRecurring(item)">Reactivar</button>
+              }
             </span>
           </li>
         }

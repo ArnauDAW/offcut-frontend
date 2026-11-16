@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/i18n/i18n';
 import {
   AfterViewInit,
   ChangeDetectorRef,
@@ -22,7 +23,7 @@ import { TelegramCode } from '../../shared/components/telegram-code/telegram-cod
  */
 @Component({
   selector: 'app-activar-cuenta',
-  imports: [FormsModule, RouterLink, TelegramCode],
+  imports: [TranslatePipe, FormsModule, RouterLink, TelegramCode],
   templateUrl: './activar-cuenta.html',
   styleUrl: '../auth-shared.css',
 })

@@ -4,19 +4,27 @@
     <div class="hero-image-overlay"></div>
 
     <div class="hero-content">
-      <span class="hero-status" [class.is-open]="openStatus.open">
+      <span class="hero-status" [class.is-open]="hours.openStatus().open">
         <span class="status-dot" aria-hidden="true"></span>
-        {{ openStatus.label }}
+        {{ hours.openStatus().label }}
       </span>
 
       <h1 class="hero-title">
-        <span>Barbería</span>
-        <span class="hero-title-accent">Offcut</span>
+        <span class="hero-title-kicker">{{ 'Barbería' | t }}</span>
+        <!-- Logo original de la barbería (letra de Arturo) -->
+        <img
+          class="hero-logo"
+          src="/images/offcut-logo-hero.png"
+          [alt]="'Offcut' | t"
+          width="1257"
+          height="663"
+          fetchpriority="high"
+        />
       </h1>
 
       <div class="hero-actions">
         <a routerLink="/citas" class="button button-gold">
-          Reservar cita
+          {{ 'Reservar cita' | t }}
           <span aria-hidden="true">→</span>
         </a>
         <a
@@ -24,7 +32,7 @@
           fragment="servicios"
           class="button button-glass"
           (click)="scrollToSection('servicios', $event)"
-        >Ver servicios</a>
+        >{{ 'Ver servicios' | t }}</a>
       </div>
     </div>
 
@@ -32,7 +40,7 @@
       routerLink="/"
       fragment="ultimos-cortes"
       class="hero-scroll"
-      aria-label="Seguir bajando"
+      [attr.aria-label]="'Seguir bajando' | t"
       (click)="scrollToSection('ultimos-cortes', $event)"
     >
       <span></span>
@@ -45,12 +53,12 @@
   <div class="section-inner">
     <header class="section-header section-header-row" appReveal>
       <div>
-        <span class="kicker">Nuestro trabajo</span>
-        <h2 class="section-title">Últimos cortes</h2>
+        <span class="kicker">{{ 'Nuestro trabajo' | t }}</span>
+        <h2 class="section-title">{{ 'Últimos cortes' | t }}</h2>
       </div>
 
       <a routerLink="/galeria" class="text-link">
-        Ver galería completa
+        {{ 'Ver galería completa' | t }}
         <span aria-hidden="true">↗</span>
       </a>
     </header>
@@ -60,7 +68,7 @@
     <button
       class="carousel-button carousel-button-left"
       type="button"
-      aria-label="Cortes anteriores"
+      [attr.aria-label]="'Cortes anteriores' | t"
       (click)="scrollCarousel('left')"
     >
       ←
@@ -72,14 +80,14 @@
           <div class="cut-image">
             <img
               [src]="cut.image"
-              [alt]="cut.title || 'Corte de pelo OFFCUT ' + cut.number"
+              [alt]="cut.title || ('Corte de pelo OFFCUT {n}' | t: { n: cut.number })"
               loading="lazy"
               decoding="async"
             />
             <span class="cut-number">{{ cut.number }}</span>
           </div>
 
-          <p class="cut-caption">{{ cut.title || 'Corte OFFCUT' }}</p>
+          <p class="cut-caption">{{ (cut.title || 'Corte OFFCUT') | t }}</p>
         </article>
       }
     </div>
@@ -87,7 +95,7 @@
     <button
       class="carousel-button carousel-button-right"
       type="button"
-      aria-label="Siguientes cortes"
+      [attr.aria-label]="'Siguientes cortes' | t"
       (click)="scrollCarousel('right')"
     >
       →
@@ -115,32 +123,32 @@
 <section class="contact" id="contacto" aria-labelledby="contact-title">
   <div class="section-inner">
     <header class="section-header" appReveal>
-      <span class="kicker">Contacto y ubicación</span>
-      <h2 class="section-title" id="contact-title">Ven a vernos</h2>
+      <span class="kicker">{{ 'Contacto y ubicación' | t }}</span>
+      <h2 class="section-title" id="contact-title">{{ 'Ven a vernos' | t }}</h2>
     </header>
 
     <div class="contact-grid">
       <div class="contact-info" appReveal>
         <div class="contact-block">
-          <span class="contact-label">Dirección</span>
+          <span class="contact-label">{{ 'Dirección' | t }}</span>
           <address>
             <strong>{{ salon.name }}</strong>
             {{ address }}
           </address>
           <div class="contact-actions">
             <a class="button button-gold" [href]="mapsUrl" target="_blank" rel="noopener">
-              Abrir en Google Maps <span aria-hidden="true">↗</span>
+              {{ 'Abrir en Google Maps' | t }} <span aria-hidden="true">↗</span>
             </a>
             <a class="button button-outline-light" [href]="directionsUrl" target="_blank" rel="noopener">
-              Cómo llegar
+              {{ 'Cómo llegar' | t }}
             </a>
           </div>
         </div>
 
         <div class="contact-block">
-          <span class="contact-label">Horario</span>
+          <span class="contact-label">{{ 'Horario' | t }}</span>
           <dl class="contact-hours">
-            @for (slot of salon.hours; track slot.days) {
+            @for (slot of hours.rows(); track slot.days) {
               <div>
                 <dt>{{ slot.days }}</dt>
                 <dd>{{ slot.time }}</dd>
@@ -151,45 +159,38 @@
 
         @if (salon.phone) {
           <div class="contact-block">
-            <span class="contact-label">Teléfono</span>
+            <span class="contact-label">{{ 'Teléfono' | t }}</span>
             <a class="contact-phone" [href]="'tel:' + salon.phone">{{ salon.phone }}</a>
           </div>
         }
 
         <div class="contact-block contact-app" id="app">
-          <span class="contact-label">App Offcut</span>
+          <span class="contact-label">{{ 'App Offcut' | t }}</span>
           <div class="app-card">
             <img src="icons/icon-192x192.png" alt="" width="64" height="64" loading="lazy" />
             <div class="app-card-text">
               @switch (pwa.mode()) {
                 @case ('installed') {
-                  <p>Ya estás usando la app de Offcut. ¡Gracias por instalarla!</p>
+                  <p>{{ 'Ya estás usando la app de Offcut. ¡Gracias por instalarla!' | t }}</p>
                 }
                 @case ('prompt') {
-                  <p>Reserva y consulta tus citas en dos toques, como una app más del móvil.</p>
-                  <button type="button" class="button button-gold" (click)="pwa.install()">
-                    Instalar la app
-                  </button>
-                }
-                @case ('ios') {
-                  <p>Instálala desde Safari, sin pasar por la App Store:</p>
-                  <ol class="app-steps">
-                    <li>
-                      Pulsa
-                      <svg class="share-icon" viewBox="0 0 24 24" aria-label="Compartir">
-                        <path d="M12 3v12M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
-                      </svg>
-                      Compartir.
-                    </li>
-                    <li>Elige «Añadir a pantalla de inicio».</li>
-                  </ol>
+                  <p>{{ 'Reserva y consulta tus citas en dos toques, como una app más del móvil.' | t }}</p>
+                  <div class="app-card-actions">
+                    <button type="button" class="button button-gold" (click)="pwa.install()">
+                      {{ 'Instalar la app' | t }}
+                    </button>
+                    <button type="button" class="app-guide-link" (click)="pwa.guideOpen.set(true)">
+                      {{ 'Ver instrucciones' | t }}
+                    </button>
+                  </div>
                 }
                 @default {
-                  <p>Abre esta web en tu móvil e instálala, sin pasar por ninguna tienda de apps:</p>
-                  <ul class="app-steps">
-                    <li><strong>Android:</strong> menú ⋮ → «Instalar app».</li>
-                    <li><strong>iPhone:</strong> en Safari, Compartir → «Añadir a pantalla de inicio».</li>
-                  </ul>
+                  <p>
+                    {{ 'Instálala gratis en tu móvil, sin pasar por la App Store ni Google Play. Tendrás Offcut en tu pantalla de inicio, como cualquier app.' | t }}
+                  </p>
+                  <button type="button" class="button button-gold" (click)="pwa.guideOpen.set(true)">
+                    {{ 'Cómo instalarla en iPhone y Android' | t }}
+                  </button>
                 }
               }
             </div>
@@ -203,7 +204,7 @@
         @if (showMap) {
           <iframe
             [src]="mapsEmbedUrl"
-            title="Ubicación de OFFCUT en Google Maps"
+            [attr.title]="'Ubicación de OFFCUT en Google Maps' | t"
             referrerpolicy="no-referrer-when-downgrade"
             allowfullscreen
           ></iframe>
@@ -211,9 +212,9 @@
           <div class="map-placeholder">
             <span class="map-pin" aria-hidden="true">⌖</span>
             <strong>{{ address }}</strong>
-            <p>Al mostrar el mapa se cargará contenido de Google Maps, que puede usar cookies.</p>
+            <p>{{ 'Al mostrar el mapa se cargará contenido de Google Maps, que puede usar cookies.' | t }}</p>
             <button type="button" class="button button-gold" (click)="showMap = true">
-              Mostrar mapa
+              {{ 'Mostrar mapa' | t }}
             </button>
           </div>
         }

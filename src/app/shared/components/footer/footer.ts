@@ -3,10 +3,12 @@ import { NgTemplateOutlet } from '@angular/common';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { SALON_INFO, salonFullAddress } from '../../../core/config/salon-info';
+import { PublicHours } from '../../../core/services/public-hours';
+import { TranslatePipe } from '../../../core/i18n/i18n';
 
 @Component({
   selector: 'app-footer',
-  imports: [RouterLink, NgTemplateOutlet],
+  imports: [RouterLink, NgTemplateOutlet, TranslatePipe],
   templateUrl: './footer.html',
   styleUrl: './footer.css',
 })
@@ -14,6 +16,7 @@ export class Footer {
   private readonly router = inject(Router);
 
   readonly salon = SALON_INFO;
+  readonly hours = inject(PublicHours);
   readonly address = salonFullAddress();
   readonly year = new Date().getFullYear();
 

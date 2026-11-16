@@ -46,6 +46,8 @@ export interface AuthResponse {
   phone: string;
   email: string | null;
   role: string;
+  /** El administrador ha fijado el nombre: el cliente ya no puede cambiarlo. */
+  nameLocked?: boolean;
 }
 
 export interface AuthUser {
@@ -54,7 +56,11 @@ export interface AuthUser {
   phone: string;
   email: string | null;
   role: string;
+  nameLocked?: boolean;
 }
+
+/** Motivo del último cierre de sesión forzado, para explicarlo en el login. */
+export type SessionEndReason = 'expired' | 'blocked' | null;
 
 @Injectable({
   providedIn: 'root',
@@ -64,9 +70,32 @@ export class Auth {
   private readonly apiUrl = '/api/auth';
 
   readonly isAuthenticated = signal(this.hasStoredSession());
+  readonly sessionEndReason = signal<SessionEndReason>(null);
 
   login(request: LoginRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/login`, request);
+  }
+
+  /**
+   * La sesión dura 90 días y se renueva cada vez que se abre la web o la app, así
+   * que en la práctica solo se cierra si el usuario sale o pasa 90 días sin entrar.
+   * Si el servidor la rechaza (caducada o cuenta bloqueada), el interceptor la cierra.
+   */
+  refreshSession(): void {
+    if (!this.hasStoredSession()) return;
+
+    this.http.post<AuthResponse>(`${this.apiUrl}/refresh`, {}).subscribe({
+      next: (response) => this.saveSession(response),
+      // Sin conexión (o servidor caído) se mantiene la sesión guardada.
+      error: () => undefined,
+    });
+  }
+
+  /** Cierra la sesión porque el servidor la ha rechazado. */
+  endSession(reason: Exclude<SessionEndReason, null>): void {
+    if (!this.hasStoredSession()) return;
+    this.logout();
+    this.sessionEndReason.set(reason);
   }
 
   register(request: RegisterRequest): Observable<VerificationResponse> {
@@ -90,10 +119,12 @@ export class Auth {
       phone: response.phone,
       email: response.email,
       role: response.role,
+      nameLocked: !!response.nameLocked,
     };
 
     localStorage.setItem('offcut_user', JSON.stringify(user));
     this.isAuthenticated.set(true);
+    this.sessionEndReason.set(null);
   }
 
   getUser(): AuthUser | null {

@@ -707,13 +707,20 @@
           </section>
 
           <p class="calendar-footnote">
-            Horario: Lunes a viernes 09:00–14:00 y 16:00–20:00 · Sábados 10:00–14:00. Las citas canceladas se conservan en el historial pero no bloquean la agenda.
+            El horario de apertura, los días cerrados y las horas bloqueadas se cambian en «Horario». Las citas canceladas se conservan en el historial pero no bloquean la agenda.
           </p>
         }
 
         <!-- DETALLE DE LA CITA SELECCIONADA -->
         @if (selectedCalendarAppointment; as appointment) {
-          <section class="calendar-detail panel-card" aria-live="polite">
+          <div class="calendar-detail-backdrop" (click)="closeCalendarAppointment()"></div>
+          <section
+            class="calendar-detail panel-card"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Detalle de la reserva"
+            aria-live="polite"
+          >
             <div class="calendar-detail-heading">
               <div class="detail-title-group">
                 <span class="eyebrow">DETALLE DE LA RESERVA</span>
@@ -772,6 +779,14 @@
                   <strong><a [href]="'tel:' + appointment.clientPhone">{{ appointment.clientPhone }}</a></strong>
                 </div>
               }
+              @if (noShowsFor(appointment.clientId); as noShows) {
+                <div class="detail-item">
+                  <span>No presentados</span>
+                  <strong class="no-show-count" [class.no-show-alert]="noShows >= noShowBlockThreshold">
+                    ⚠ {{ noShows }} {{ noShows === 1 ? 'cita' : 'citas' }}
+                  </strong>
+                </div>
+              }
               @if (appointment.status !== 'CANCELLED') {
                 <label class="detail-item payment-field">
                   <span>Método de cobro</span>
@@ -792,6 +807,21 @@
               <div class="calendar-detail-notes">
                 <strong>Notas de la reserva:</strong> {{ appointment.notes }}
               </div>
+            }
+
+            @if (appointmentActionError) {
+              <div class="notice notice-error calendar-detail-notice" role="alert">{{ appointmentActionError }}</div>
+            }
+            @if (appointmentActionSuccess) {
+              <div class="notice notice-success calendar-detail-notice" role="status">{{ appointmentActionSuccess }}</div>
+            }
+            @if (
+              (appointment.status === 'CONFIRMED' || appointment.status === 'PENDING') &&
+              !canComplete(appointment)
+            ) {
+              <p class="calendar-detail-hint">
+                Podrás marcarla como completada a partir del día de la cita.
+              </p>
             }
 
             <div class="calendar-detail-actions">
@@ -821,6 +851,14 @@
                 ) {
                 <button
                   type="button"
+                  class="secondary-button"
+                  (click)="reschedulingAppointment = appointment"
+                  [disabled]="processingAppointmentId !== null"
+                >
+                  Cambiar hora
+                </button>
+                <button
+                  type="button"
                   class="cancel-button"
                   (click)="cancelAppointment(appointment)"
                   [disabled]="processingAppointmentId !== null"
@@ -830,6 +868,14 @@
               }
             </div>
           </section>
+        }
+
+        @if (reschedulingAppointment; as appointment) {
+          <app-reschedule-dialog
+            [appointment]="appointment"
+            (rescheduled)="onRescheduled($event)"
+            (closed)="reschedulingAppointment = null"
+          />
         }
 
         <!-- LISTA Y FILTROS DE CITAS -->
@@ -1030,6 +1076,23 @@
             </span>
           </div>
 
+          <div class="clients-filter" role="group" aria-label="Filtrar clientes">
+            <button
+              type="button"
+              [class.active]="clientFilter === 'all'"
+              (click)="clientFilter = 'all'"
+            >
+              Todos
+            </button>
+            <button
+              type="button"
+              [class.active]="clientFilter === 'blocked'"
+              (click)="clientFilter = 'blocked'"
+            >
+              Bloqueados ({{ blockedClientsCount }})
+            </button>
+          </div>
+
           <form class="clients-search" (ngSubmit)="loadClients()">
             <input
               type="search"
@@ -1071,6 +1134,11 @@
               <span class="loading-indicator"></span>
               <p>Cargando clientes…</p>
             </div>
+          } @else if (clientFilter === 'blocked' && visibleClients.length === 0) {
+            <div class="empty-section">
+              <h2>No hay clientes bloqueados</h2>
+              <p>Los clientes que bloquees aparecerán aquí para que puedas desbloquearlos.</p>
+            </div>
           } @else if (clients.length === 0) {
             <div class="empty-section">
               <h2>No hay clientes para mostrar</h2>
@@ -1094,8 +1162,8 @@
             </div>
           } @else {
             <div class="clients-grid">
-              @for (client of clients; track client.id) {
-                <article class="client-card">
+              @for (client of visibleClients; track client.id) {
+                <article class="client-card" [class.client-blocked]="client.blocked">
                   <div class="client-header">
                     <div class="client-avatar" aria-hidden="true">
                       {{ client.name.charAt(0).toUpperCase() }}
@@ -1129,6 +1197,24 @@
                     <span class="client-badge" [class.badge-verified]="client.phoneVerified" [class.badge-unverified]="!client.phoneVerified">
                       {{ client.phoneVerified ? '✓ Verificado' : 'Pendiente' }}
                     </span>
+
+                    @if (client.blocked) {
+                      <span class="client-badge badge-blocked">⛔ Bloqueado</span>
+                    }
+                    @if (clientNoShows(client); as noShows) {
+                      <span
+                        class="client-badge badge-noshow"
+                        [class.badge-noshow-alert]="noShows >= noShowBlockThreshold"
+                        title="Citas en las que no se presentó"
+                      >
+                        ⚠ {{ noShows }} {{ noShows === 1 ? 'no presentado' : 'no presentados' }}
+                      </span>
+                    }
+                    @if (client.nameLocked) {
+                      <span class="client-badge badge-locked" title="El cliente no puede cambiar su nombre">
+                        🔒 Nombre fijado
+                      </span>
+                    }
                   </div>
 
                   <div class="client-card-footer">
@@ -1139,6 +1225,32 @@
                     >
                       Ver ficha e historial →
                     </button>
+                    <div class="client-manage-actions">
+                      <button
+                        type="button"
+                        class="client-manage-button"
+                        (click)="renameClient(client)"
+                        [disabled]="processingClientId !== null"
+                      >
+                        Editar nombre
+                      </button>
+                      <button
+                        type="button"
+                        class="client-manage-button"
+                        (click)="toggleClientBlocked(client)"
+                        [disabled]="processingClientId !== null"
+                      >
+                        {{ client.blocked ? 'Desbloquear' : 'Bloquear' }}
+                      </button>
+                      <button
+                        type="button"
+                        class="client-manage-button danger"
+                        (click)="deleteClient(client)"
+                        [disabled]="processingClientId !== null"
+                      >
+                        {{ processingClientId === client.id ? 'Procesando…' : 'Eliminar' }}
+                      </button>
+                    </div>
                   </div>
                 </article>
               }
@@ -1306,6 +1418,14 @@
                       >
                         Desactivar
                       </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="confirm-button btn-small"
+                        (click)="reactivateService(service)"
+                      >
+                        Reactivar
+                      </button>
                     }
                   </div>
                 </div>
@@ -1409,6 +1529,91 @@
           (appointmentUpdated)="onAppointmentUpdated($event)"
         />
       }
+
+      @if (activeSection === 'horario') {
+        <app-admin-horario />
+      }
+
+      <!-- =========================================
+           SECCIÓN: MI CUENTA (ADMINISTRADOR)
+      ========================================= -->
+      @if (activeSection === 'cuenta') {
+        <section class="page-heading">
+          <div>
+            <span class="eyebrow">ADMINISTRACIÓN</span>
+            <h1>Mi cuenta</h1>
+            <p>Tus datos de acceso al panel.</p>
+          </div>
+        </section>
+
+        <section class="panel-card service-form-card">
+          <div class="service-form-header">
+            <span class="eyebrow">DATOS</span>
+            <h2>Nombre y correo</h2>
+          </div>
+          <form class="service-admin-form" (ngSubmit)="saveAccount()">
+            <label class="form-field">
+              <span>Nombre</span>
+              <input name="accountName" [(ngModel)]="accountName" maxlength="100" autocomplete="name" required />
+            </label>
+            <label class="form-field">
+              <span>Correo (opcional)</span>
+              <input name="accountEmail" type="email" [(ngModel)]="accountEmail" maxlength="150" autocomplete="email" />
+            </label>
+            <label class="form-field">
+              <span>Teléfono (para iniciar sesión)</span>
+              <input name="accountPhone" [value]="adminPhone" readonly />
+            </label>
+            <div class="service-form-actions">
+              <button class="primary-button" type="submit" [disabled]="savingAccount">
+                {{ savingAccount ? 'Guardando…' : 'Guardar datos' }}
+              </button>
+            </div>
+          </form>
+          @if (accountError) {
+            <div class="notice notice-error" role="alert">{{ accountError }}</div>
+          }
+          @if (accountMessage) {
+            <div class="notice notice-success" role="status">{{ accountMessage }}</div>
+          }
+        </section>
+
+        <section class="panel-card service-form-card">
+          <div class="service-form-header">
+            <span class="eyebrow">SEGURIDAD</span>
+            <h2>Cambiar contraseña</h2>
+          </div>
+          <form class="service-admin-form" (ngSubmit)="savePassword()">
+            <label class="form-field">
+              <span>Contraseña actual</span>
+              <input name="currentPassword" type="password" [(ngModel)]="passwordForm.current" autocomplete="current-password" required />
+            </label>
+            <label class="form-field">
+              <span>Nueva contraseña</span>
+              <input name="newPassword" type="password" [(ngModel)]="passwordForm.next" minlength="8" maxlength="72" autocomplete="new-password" required />
+            </label>
+            <label class="form-field">
+              <span>Repite la nueva</span>
+              <input name="confirmPassword" type="password" [(ngModel)]="passwordForm.confirm" maxlength="72" autocomplete="new-password" required />
+            </label>
+            <div class="service-form-actions">
+              <button class="primary-button" type="submit" [disabled]="savingPassword">
+                {{ savingPassword ? 'Cambiando…' : 'Cambiar contraseña' }}
+              </button>
+            </div>
+          </form>
+          @if (passwordError) {
+            <div class="notice notice-error" role="alert">{{ passwordError }}</div>
+          }
+          @if (passwordMessage) {
+            <div class="notice notice-success" role="status">{{ passwordMessage }}</div>
+          }
+          <p class="account-hint">
+            Para cambiar el teléfono con el que inicias sesión, hace falta hacerlo en el servidor
+            (ver «Cambiar los datos del administrador» en <code>deploy/DESPLIEGUE.md</code>).
+          </p>
+        </section>
+      }
     </div>
   </main>
 </div>
@@ -1446,7 +1651,7 @@
             aria-label="Seleccionar cliente"
           >
             <option [ngValue]="null" disabled>Elige un cliente…</option>
-            @for (c of clients; track c.id) {
+            @for (c of bookableClients; track c.id) {
               <option [ngValue]="c.id">
                 {{ c.name }} ({{ c.phone }}){{ c.active ? '' : ' · pendiente de activar' }}
               </option>

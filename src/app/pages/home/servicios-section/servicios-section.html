@@ -2,21 +2,21 @@
   <div class="section-inner">
     <header class="section-header section-header-row" appReveal>
       <div>
-        <span class="kicker">Servicios y precios</span>
-        <h2 class="section-title" id="services-title">Lo que hacemos <em>con calma</em></h2>
+        <span class="kicker">{{ 'Servicios y precios' | t }}</span>
+        <h2 class="section-title" id="services-title">{{ 'Lo que hacemos' | t }} <em>{{ 'con calma' | t }}</em></h2>
       </div>
-      <p class="intro">Precios finales con IVA incluido. Pagas en el salón, sin adelantos.</p>
+      <p class="intro">{{ 'Precios finales con IVA incluido. Pagas en el salón, sin adelantos.' | t }}</p>
     </header>
 
     @if (loading) {
-      <div class="state" role="status"><span class="spinner"></span>Cargando servicios…</div>
+      <div class="state" role="status"><span class="spinner"></span>{{ 'Cargando servicios…' | t }}</div>
     } @else if (errorMessage) {
       <div class="state state-error" role="alert">
-        {{ errorMessage }}
-        <button type="button" class="button button-outline" (click)="load()">Reintentar</button>
+        {{ errorMessage | t }}
+        <button type="button" class="button button-outline" (click)="load()">{{ 'Reintentar' | t }}</button>
       </div>
     } @else if (services.length === 0) {
-      <div class="state">Pronto publicaremos nuestros servicios.</div>
+      <div class="state">{{ 'Pronto publicaremos nuestros servicios.' | t }}</div>
     } @else {
       <ol class="service-grid">
         @for (service of services; track service.id; let i = $index) {
@@ -26,9 +26,9 @@
               <span class="service-duration">◷ {{ service.durationMinutes }} min</span>
             </div>
 
-            <h3>{{ service.name }}</h3>
+            <h3>{{ service.name | t }}</h3>
             @if (service.description) {
-              <p>{{ service.description }}</p>
+              <p>{{ service.description | t }}</p>
             }
 
             <div class="service-bottom">
@@ -37,9 +37,9 @@
                 class="button button-ink"
                 routerLink="/citas"
                 [queryParams]="{ servicio: service.id }"
-                [attr.aria-label]="'Reservar ' + service.name"
+                [attr.aria-label]="'Reservar {name}' | t: { name: service.name }"
               >
-                Reservar
+                {{ 'Reservar' | t }}
               </a>
             </div>
           </li>
@@ -49,14 +49,14 @@
 
     <div class="extras">
       <section class="extras-block" appReveal>
-        <span class="label">Complementos de barba</span>
-        <p class="extras-hint">Añade uno a cualquier servicio al reservar.</p>
+        <span class="label">{{ 'Complementos de barba' | t }}</span>
+        <p class="extras-hint">{{ 'Añade uno a cualquier servicio al reservar.' | t }}</p>
         <ul class="supplements">
           @for (supplement of supplements; track supplement.value) {
             <li>
               <span>
-                <strong>{{ supplement.name }}</strong>
-                <small>{{ supplement.description }}</small>
+                <strong>{{ supplement.name | t }}</strong>
+                <small>{{ supplement.description | t }}</small>
               </span>
               <span class="supplement-price">+{{ formatPrice(supplement.price) }}</span>
             </li>
@@ -65,7 +65,7 @@
       </section>
 
       <section class="extras-block extras-hours" appReveal [revealDelay]="120">
-        <span class="label">Horario</span>
+        <span class="label">{{ 'Horario' | t }}</span>
         <dl class="hours">
           @for (slot of hours; track slot.days) {
             <div>
@@ -75,7 +75,7 @@
           }
         </dl>
         <a class="button button-gold" routerLink="/citas">
-          Reservar cita <span aria-hidden="true">→</span>
+          {{ 'Reservar cita' | t }} <span aria-hidden="true">→</span>
         </a>
       </section>
     </div>

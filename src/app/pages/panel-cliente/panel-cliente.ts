@@ -1,13 +1,17 @@
+import { I18n, LocalizedDatePipe, TranslatePipe } from '../../core/i18n/i18n';
 import { ChangeDetectorRef, Component, inject, OnInit, NgZone } from '@angular/core';
-import { DatePipe, DecimalPipe, registerLocaleData } from '@angular/common';
+import { DecimalPipe, registerLocaleData } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import localeEs from '@angular/common/locales/es';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { Auth, verificationMessage } from '../../core/services/auth';
 import { TelegramCode } from '../../shared/components/telegram-code/telegram-code';
+import { RescheduleDialog } from '../../shared/components/reschedule-dialog/reschedule-dialog';
 import {
   AppointmentResponse,
+  LoyaltyStatus,
+  WaitlistEntry,
   ChangePasswordRequest,
   UpdateProfileRequest,
   SalonServiceApi,
@@ -17,12 +21,13 @@ registerLocaleData(localeEs);
 
 @Component({
   selector: 'app-panel-cliente',
-  imports: [DatePipe, DecimalPipe, RouterLink, FormsModule, TelegramCode],
+  imports: [LocalizedDatePipe, TranslatePipe, DecimalPipe, RouterLink, FormsModule, TelegramCode, RescheduleDialog],
   templateUrl: './panel-cliente.html',
   styleUrl: './panel-cliente.css',
 })
 export class PanelCliente implements OnInit {
   private readonly auth = inject(Auth);
+  private readonly i18n = inject(I18n);
   private readonly salonServiceApi = inject(SalonServiceApi);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly zone = inject(NgZone);
@@ -44,6 +49,8 @@ export class PanelCliente implements OnInit {
 
   // PERFIL DEL CLIENTE
   profileName = '';
+  // La barbería ha fijado el nombre: el cliente ya no puede cambiarlo
+  nameLocked = false;
   profileEmail = '';
   savingProfile = false;
   profileErrorMessage = '';
@@ -99,8 +106,10 @@ export class PanelCliente implements OnInit {
 
     this.profileName = user?.name ?? '';
     this.profileEmail = user?.email ?? '';
+    this.nameLocked = !!user?.nameLocked;
 
     this.loadAppointments();
+    this.loadLoyaltyAndWaitlist();
   }
 
   // GUARDAR PERFIL
@@ -178,6 +187,11 @@ export class PanelCliente implements OnInit {
                 : 'Revisa el nombre y el formato del correo.';
           } else if (error.status === 401) {
             this.profileErrorMessage = 'Tu sesión ha caducado. Inicia sesión de nuevo.';
+          } else if (error.status === 403 && String(serverMessage).includes('nombre')) {
+            // La barbería fijó el nombre mientras tanto: se bloquea el campo.
+            this.nameLocked = true;
+            this.profileName = this.auth.getUser()?.name ?? this.profileName;
+            this.profileErrorMessage = serverMessage;
           } else {
             this.profileErrorMessage =
               typeof serverMessage === 'string'
@@ -429,6 +443,57 @@ export class PanelCliente implements OnInit {
     );
   }
 
+  // TARJETA DE FIDELIDAD Y LISTA DE ESPERA
+  loyalty: LoyaltyStatus | null = null;
+  loyaltyStamps: boolean[] = [];
+  waitlist: WaitlistEntry[] = [];
+
+  private loadLoyaltyAndWaitlist(): void {
+    this.salonServiceApi.getMyLoyalty().subscribe({
+      next: (status) => {
+        this.loyalty = status;
+        // Sellos de la tarjeta actual: los cortes hechos desde el último premio
+        const filled = status.rewardReady || status.rewardBooked ? status.every - 1 : status.every - 1 - status.remaining;
+        this.loyaltyStamps = Array.from({ length: Math.max(status.every - 1, 0) }, (_, i) => i < filled);
+        this.cdr.detectChanges();
+      },
+      error: () => undefined,
+    });
+    this.salonServiceApi.getMyWaitlist().subscribe({
+      next: (entries) => {
+        this.waitlist = entries ?? [];
+        this.cdr.detectChanges();
+      },
+      error: () => undefined,
+    });
+  }
+
+  leaveWaitlist(entry: WaitlistEntry): void {
+    this.salonServiceApi.leaveWaitlist(entry.id).subscribe({
+      next: () => {
+        this.waitlist = this.waitlist.filter((item) => item.id !== entry.id);
+        this.cdr.detectChanges();
+      },
+      error: () => undefined,
+    });
+  }
+
+  // CAMBIAR LA HORA DE UNA CITA
+  reschedulingAppointment: AppointmentResponse | null = null;
+
+  onRescheduled(updated: AppointmentResponse): void {
+    this.reschedulingAppointment = null;
+    this.appointments = this.appointments.map((current) =>
+      current.id === updated.id ? { ...current, ...updated } : current,
+    );
+    this.errorMessage = '';
+    this.successMessage = this.i18n.t('Tu cita se ha movido al {date}. Te lo recordaremos igual que antes.', {
+      date: this.formatDate(updated.startTime),
+    });
+    this.cdr.detectChanges();
+    this.loadAppointments(true);
+  }
+
   // CANCELAR CITA
   cancelAppointment(appointment: AppointmentResponse): void {
     if (this.cancellingId !== null || this.refreshing || !this.canCancel(appointment)) {
@@ -436,9 +501,10 @@ export class PanelCliente implements OnInit {
     }
 
     const confirmed = window.confirm(
-      `¿Quieres cancelar la cita de ${appointment.serviceName} del ${this.formatDate(
-        appointment.startTime,
-      )}? Esta acción liberará el horario.`,
+      this.i18n.t('¿Quieres cancelar la cita de {service} del {date}? Esta acción liberará el horario.', {
+        service: this.i18n.t(appointment.serviceName),
+        date: this.formatDate(appointment.startTime),
+      }),
     );
 
     if (!confirmed) {
@@ -568,6 +634,10 @@ export class PanelCliente implements OnInit {
 
   // TRADUCIR ESTADOS
   statusLabel(status: string): string {
+    return this.i18n.t(this.statusText(status));
+  }
+
+  private statusText(status: string): string {
     switch (status) {
       case 'PENDING':
         return 'Pendiente de confirmación';
@@ -585,8 +655,8 @@ export class PanelCliente implements OnInit {
   }
 
   // FORMATO COMPLETO DE FECHA
-  private formatDate(value: string): string {
-    return new Date(value).toLocaleString('es-ES', {
+  protected formatDate(value: string): string {
+    return new Date(value).toLocaleString(this.i18n.intlLocale(), {
       weekday: 'long',
       day: 'numeric',
       month: 'long',

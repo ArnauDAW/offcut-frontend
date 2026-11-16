@@ -283,3 +283,104 @@
     grid-column: span 2;
   }
 }
+
+/* Gastos fijos mensuales */
+.recurring-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--cream-deep);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+.row-list li.row-inactive {
+  opacity: 0.6;
+}
+
+/* Clientes y demanda */
+.mini-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mini-kpis > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--admin-bg);
+}
+
+.mini-kpis strong {
+  color: var(--admin-navy);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.mini-kpis span {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mini-kpis small {
+  color: var(--admin-text-muted);
+  font-size: 11px;
+}
+
+.mini-kpis .kpi-warning strong {
+  color: var(--danger);
+}
+
+.weekday-bars {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.weekday-bars li {
+  display: grid;
+  grid-template-columns: 78px 1fr 28px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.weekday-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--admin-bg);
+}
+
+.weekday-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--admin-navy);
+}
+
+.weekday-bars strong {
+  text-align: right;
+}
+
+.quarter-export {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 640px) {
+  .mini-kpis {
+    grid-template-columns: 1fr;
+  }
+}

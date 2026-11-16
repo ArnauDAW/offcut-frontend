@@ -1,14 +1,14 @@
 <section class="gallery-page">
   <header class="page-header">
-    <span class="kicker">Nuestro trabajo</span>
-    <h1 class="section-title">Galería de <em>cortes</em></h1>
-    <p class="intro">Cortes, degradados y arreglos de barba recientes hechos en el salón.</p>
+    <span class="kicker">{{ 'Nuestro trabajo' | t }}</span>
+    <h1 class="section-title">{{ 'Galería de' | t }} <em>{{ 'cortes' | t }}</em></h1>
+    <p class="intro">{{ 'Cortes, degradados y arreglos de barba recientes hechos en el salón.' | t }}</p>
   </header>
 
   @if (loading) {
     <div class="gallery-state" role="status">
       <span class="gallery-spinner"></span>
-      Cargando fotografías…
+      {{ 'Cargando fotografías…' | t }}
     </div>
   } @else {
     <div class="gallery-grid">
@@ -19,12 +19,12 @@
           appReveal
           [revealDelay]="(i % 4) * 80"
           (click)="open(i)"
-          [attr.aria-label]="'Ampliar foto ' + (i + 1)"
+          [attr.aria-label]="'Ampliar foto {n}' | t: { n: i + 1 }"
         >
           <span class="gallery-photo">
             <img
               [src]="image.src"
-              [alt]="image.title || 'Trabajo de OFFCUT ' + number(i)"
+              [alt]="image.title || ('Trabajo de OFFCUT {n}' | t: { n: number(i) })"
               loading="lazy"
               decoding="async"
             />
@@ -32,7 +32,7 @@
           </span>
           <span class="gallery-caption">
             <span class="gallery-number">{{ number(i) }}</span>
-            <span>{{ image.title || 'Corte OFFCUT' }}</span>
+            <span>{{ (image.title || 'Corte OFFCUT') | t }}</span>
           </span>
         </button>
       }
@@ -40,31 +40,31 @@
 
     <div class="gallery-cta" appReveal>
       <div>
-        <h2>¿Te gusta alguno?</h2>
-        <p>Cuéntanoslo al reservar y lo hacemos a tu medida.</p>
+        <h2>{{ '¿Te gusta alguno?' | t }}</h2>
+        <p>{{ 'Cuéntanoslo al reservar y lo hacemos a tu medida.' | t }}</p>
       </div>
       <a routerLink="/citas" class="button button-gold">
-        Reservar cita <span aria-hidden="true">→</span>
+        {{ 'Reservar cita' | t }} <span aria-hidden="true">→</span>
       </a>
     </div>
   }
 </section>
 
 @if (selectedIndex !== null && images[selectedIndex]; as image) {
-  <div class="lightbox" (click)="close()" role="dialog" aria-modal="true" aria-label="Foto ampliada">
-    <button type="button" class="lightbox-close" (click)="close()" aria-label="Cerrar">×</button>
+  <div class="lightbox" (click)="close()" role="dialog" aria-modal="true" [attr.aria-label]="'Foto ampliada' | t">
+    <button type="button" class="lightbox-close" (click)="close()" [attr.aria-label]="'Cerrar' | t">×</button>
     <button
       type="button"
       class="lightbox-nav lightbox-prev"
       (click)="move(-1, $event)"
-      aria-label="Anterior"
+      [attr.aria-label]="'Anterior' | t"
     >
       ←
     </button>
     <figure (click)="$event.stopPropagation()">
-      <img [src]="image.src" [alt]="image.title || 'Trabajo de OFFCUT'" />
+      <img [src]="image.src" [alt]="(image.title || 'Trabajo de OFFCUT') | t" />
       <figcaption>
-        <span>{{ image.title || 'Corte OFFCUT' }}</span>
+        <span>{{ (image.title || 'Corte OFFCUT') | t }}</span>
         <span>{{ number(selectedIndex) }} / {{ number(images.length - 1) }}</span>
       </figcaption>
     </figure>
@@ -72,7 +72,7 @@
       type="button"
       class="lightbox-nav lightbox-next"
       (click)="move(1, $event)"
-      aria-label="Siguiente"
+      [attr.aria-label]="'Siguiente' | t"
     >
       →
     </button>

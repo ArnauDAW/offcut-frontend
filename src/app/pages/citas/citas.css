@@ -908,11 +908,40 @@
 
 .continue-button:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(30, 41, 69, 0.25);
+  box-shadow: 0 12px 28px rgba(47, 49, 54, 0.25);
 }
 
 @media (max-width: 768px) {
   .appointments-page {
     padding-top: 110px;
   }
+}
+
+/* Lista de espera y fidelidad */
+.waitlist-button {
+  margin-top: 14px;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.waitlist-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.waitlist-error {
+  margin-top: 10px;
+  color: var(--danger);
+}
+
+.loyalty-row strong {
+  color: var(--gold-text);
 }

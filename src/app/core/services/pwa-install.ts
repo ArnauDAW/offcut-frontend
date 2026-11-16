@@ -25,12 +25,24 @@ export class PwaInstall {
   private installEvent: BeforeInstallPromptEvent | null = null;
 
   readonly mode = signal<InstallMode>('manual');
+  /** Ventana con las instrucciones paso a paso (iPhone y Android). */
+  readonly guideOpen = signal(false);
+  /** Sistema del dispositivo, para abrir la guía en la pestaña que toca. */
+  readonly platform: 'ios' | 'android' | 'desktop' =
+    typeof navigator === 'undefined'
+      ? 'desktop'
+      : isIos()
+        ? 'ios'
+        : /Android/i.test(navigator.userAgent)
+          ? 'android'
+          : 'desktop';
 
   constructor() {
     if (typeof window === 'undefined') return;
 
     if (isStandalone()) {
       this.mode.set('installed');
+      lockAppZoom();
       return;
     }
     if (isIos()) {
@@ -61,6 +73,22 @@ export class PwaInstall {
     this.mode.set(outcome === 'accepted' ? 'installed' : 'manual');
     return outcome === 'accepted';
   }
+}
+
+/**
+ * Instalada, la web debe comportarse como una app: sin pellizcar para hacer zoom,
+ * sin zoom con doble toque y sin el «rebote» al llegar al final de la página.
+ * En el navegador normal se mantiene el zoom por accesibilidad.
+ */
+function lockAppZoom(): void {
+  const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  viewport?.setAttribute(
+    'content',
+    'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no',
+  );
+  document.documentElement.classList.add('app-standalone');
+  // Safari ignora user-scalable=no: se bloquea el gesto de pellizcar directamente.
+  document.addEventListener('gesturestart', (event) => event.preventDefault(), { passive: false });
 }
 
 function isStandalone(): boolean {

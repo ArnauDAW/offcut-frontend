@@ -7,6 +7,8 @@ import {
   ExpenseCategory,
   ExpenseRequest,
   PaymentMethod,
+  RecurringExpense,
+  RecurringExpenseRequest,
   SalonServiceApi,
 } from '../../../core/services/salon-service';
 import {
@@ -40,6 +42,35 @@ const PAYMENT_LABELS: Record<PaymentMethod, string> = {
 };
 
 const GOAL_STORAGE_KEY = 'offcut_finance_goals';
+
+/** Los últimos `count` trimestres (el actual primero), para exportar a la gestoría. */
+function lastQuarters(count: number): { key: string; label: string; start: Date; end: Date }[] {
+  const now = new Date();
+  let year = now.getFullYear();
+  let quarter = Math.floor(now.getMonth() / 3);
+  const result = [];
+  for (let i = 0; i < count; i++) {
+    const start = new Date(year, quarter * 3, 1);
+    const end = new Date(year, quarter * 3 + 3, 1);
+    result.push({
+      key: `${year}-T${quarter + 1}`,
+      label: `${quarter + 1}.º trimestre ${year}${i === 0 ? ' (en curso)' : ''}`,
+      start,
+      end,
+    });
+    quarter--;
+    if (quarter < 0) {
+      quarter = 3;
+      year--;
+    }
+  }
+  return result;
+}
+
+/** Activos primero y, dentro de cada grupo, por orden alfabético. */
+function byActiveThenConcept(a: RecurringExpense, b: RecurringExpense): number {
+  return Number(b.active) - Number(a.active) || a.concept.localeCompare(b.concept, 'es');
+}
 
 @Component({
   selector: 'app-admin-finanzas',
@@ -82,6 +113,14 @@ export class AdminFinanzas {
   readonly savingExpense = signal(false);
   editingExpenseId: number | null = null;
   expenseForm = this.emptyExpenseForm();
+
+  // GASTOS FIJOS MENSUALES
+  readonly recurring = signal<RecurringExpense[]>([]);
+  readonly recurringError = signal('');
+  readonly recurringMessage = signal('');
+  readonly savingRecurring = signal(false);
+  editingRecurringId: number | null = null;
+  recurringForm = this.emptyRecurringForm();
 
   // COBROS
   readonly processingPaymentId = signal<number | null>(null);
@@ -188,6 +227,78 @@ export class AdminFinanzas {
       .sort((a, b) => b.amount - a.amount);
   });
 
+  /**
+   * Clientes con alguna cita completada en el periodo: nuevos (su primera cita
+   * completada cae en el periodo) o recurrentes (ya habían venido antes).
+   * Se basa en las citas cargadas en el panel (los últimos 13 meses).
+   */
+  readonly clientMix = computed(() => {
+    const range = this.range();
+    const firstVisit = new Map<number, number>();
+    for (const item of this.appointments()) {
+      if (item.status !== 'COMPLETED') continue;
+      const time = new Date(item.startTime).getTime();
+      const current = firstVisit.get(item.clientId);
+      if (current === undefined || time < current) firstVisit.set(item.clientId, time);
+    }
+
+    const inPeriod = new Set(this.completed().map((item) => item.clientId));
+    let newClients = 0;
+    for (const clientId of inPeriod) {
+      if ((firstVisit.get(clientId) ?? 0) >= range.start.getTime()) newClients++;
+    }
+    return { newClients, returning: inPeriod.size - newClients };
+  });
+
+  /** Porcentaje de citas cerradas (completadas o no presentadas) en las que no vino. */
+  readonly noShowStats = computed(() => {
+    const closed = this.periodAppointments().filter(
+      (item) => item.status === 'COMPLETED' || item.status === 'NO_SHOW',
+    );
+    const noShows = closed.filter((item) => item.status === 'NO_SHOW').length;
+    return {
+      total: closed.length,
+      noShows,
+      rate: closed.length === 0 ? 0 : Math.round((noShows / closed.length) * 1000) / 10,
+    };
+  });
+
+  /** Citas no canceladas por día de la semana y las horas más pedidas. */
+  readonly demand = computed(() => {
+    const names = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+    const byDay = new Array(7).fill(0);
+    const byHour = new Map<string, number>();
+    const items = this.periodAppointments().filter((item) => item.status !== 'CANCELLED');
+
+    for (const item of items) {
+      const start = new Date(item.startTime);
+      byDay[(start.getDay() + 6) % 7]++;
+      const label = item.startTime.substring(11, 16);
+      byHour.set(label, (byHour.get(label) ?? 0) + 1);
+    }
+
+    const max = Math.max(1, ...byDay);
+    return {
+      total: items.length,
+      weekdays: names
+        .map((name, index) => ({ name, count: byDay[index], percent: (byDay[index] / max) * 100 }))
+        .filter((day, index) => day.count > 0 || index < 6),
+      topHours: [...byHour.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([label, count]) => ({ label, count })),
+    };
+  });
+
+  // EXPORTACIÓN TRIMESTRAL PARA LA GESTORÍA
+
+  /** IVA de los servicios de peluquería y barbería en España. */
+  readonly vatPercent = 21;
+  readonly quarterOptions = lastQuarters(6);
+  exportQuarter = this.quarterOptions[0].key;
+  readonly exportingQuarter = signal(false);
+  readonly quarterExportNote = signal('');
+
   readonly topClients = computed(() => {
     const totals = new Map<number, { name: string; amount: number; count: number }>();
 
@@ -243,6 +354,7 @@ export class AdminFinanzas {
 
   constructor() {
     this.loadExpenses();
+    this.loadRecurring();
   }
 
   setPeriod(period: StatisticsPeriod): void {
@@ -366,6 +478,139 @@ export class AdminFinanzas {
     });
   }
 
+  // GASTOS FIJOS MENSUALES
+
+  loadRecurring(): void {
+    this.api.getRecurringExpenses().subscribe({
+      next: (items) => this.recurring.set(items ?? []),
+      error: () => this.recurringError.set('No se han podido cargar los gastos fijos.'),
+    });
+  }
+
+  editRecurring(item: RecurringExpense): void {
+    this.editingRecurringId = item.id;
+    this.recurringForm = {
+      concept: item.concept,
+      category: item.category,
+      amount: Number(item.amount),
+      dayOfMonth: item.dayOfMonth,
+      startMonth: item.startMonth ?? '',
+      endMonth: item.endMonth ?? '',
+      notes: item.notes ?? '',
+    };
+    this.recurringMessage.set('');
+    this.recurringError.set('');
+  }
+
+  resetRecurringForm(): void {
+    this.editingRecurringId = null;
+    this.recurringForm = this.emptyRecurringForm();
+  }
+
+  saveRecurring(): void {
+    if (this.savingRecurring()) return;
+
+    const form = this.recurringForm;
+    const request: RecurringExpenseRequest = {
+      concept: form.concept.trim(),
+      category: form.category,
+      amount: Math.round(Number(form.amount) * 100) / 100,
+      dayOfMonth: Math.trunc(Number(form.dayOfMonth)),
+      startMonth: form.startMonth || null,
+      endMonth: form.endMonth || null,
+      notes: form.notes?.trim() || null,
+    };
+
+    if (!request.concept || !(request.amount > 0)) {
+      this.recurringError.set('Indica el concepto y un importe mayor que 0.');
+      return;
+    }
+    if (!(request.dayOfMonth >= 1 && request.dayOfMonth <= 31)) {
+      this.recurringError.set('El día de cargo tiene que estar entre 1 y 31.');
+      return;
+    }
+
+    this.savingRecurring.set(true);
+    this.recurringError.set('');
+
+    const editingId = this.editingRecurringId;
+    const request$ =
+      editingId === null
+        ? this.api.createRecurringExpense(request)
+        : this.api.updateRecurringExpense(editingId, request);
+
+    request$.subscribe({
+      next: (saved) => {
+        this.recurring.update((items) =>
+          [saved, ...items.filter((item) => item.id !== saved.id)].sort(byActiveThenConcept),
+        );
+        this.recurringMessage.set(
+          editingId === null
+            ? `Gasto fijo añadido. ${saved.nextChargeDate ? 'Próximo cargo: ' + this.formatDay(saved.nextChargeDate) + '.' : ''}`
+            : 'Gasto fijo actualizado. Los cambios se aplican a partir del próximo cargo.',
+        );
+        this.savingRecurring.set(false);
+        this.resetRecurringForm();
+        // Puede haber creado ya los gastos de este mes o de meses anteriores
+        this.loadExpenses();
+      },
+      error: (error) => {
+        this.recurringError.set(error.error?.message ?? 'No se ha podido guardar el gasto fijo.');
+        this.savingRecurring.set(false);
+      },
+    });
+  }
+
+  deactivateRecurring(item: RecurringExpense): void {
+    if (
+      !window.confirm(
+        `¿Dejar de añadir «${item.concept}» cada mes? Los gastos ya creados se conservan.`,
+      )
+    ) {
+      return;
+    }
+
+    this.api.deactivateRecurringExpense(item.id).subscribe({
+      next: () => {
+        this.recurring.update((items) =>
+          items
+            .map((r) => (r.id === item.id ? { ...r, active: false, nextChargeDate: null } : r))
+            .sort(byActiveThenConcept),
+        );
+        this.recurringMessage.set(`«${item.concept}» ya no se añadirá cada mes.`);
+        if (this.editingRecurringId === item.id) this.resetRecurringForm();
+      },
+      error: (error) =>
+        this.recurringError.set(error.error?.message ?? 'No se ha podido desactivar el gasto fijo.'),
+    });
+  }
+
+  reactivateRecurring(item: RecurringExpense): void {
+    this.api.reactivateRecurringExpense(item.id).subscribe({
+      next: (saved) => {
+        this.recurring.update((items) =>
+          items.map((r) => (r.id === saved.id ? saved : r)).sort(byActiveThenConcept),
+        );
+        this.recurringMessage.set(`«${saved.concept}» vuelve a añadirse cada mes.`);
+        this.loadExpenses();
+      },
+      error: (error) =>
+        this.recurringError.set(error.error?.message ?? 'No se ha podido reactivar el gasto fijo.'),
+    });
+  }
+
+  private emptyRecurringForm() {
+    return {
+      concept: '',
+      category: 'RENT' as ExpenseCategory,
+      amount: null as number | null,
+      dayOfMonth: 1 as number | null,
+      startMonth: toDateKey(new Date()).slice(0, 7),
+      endMonth: '',
+      notes: '' as string | null,
+    };
+  }
+
   // COBROS
 
   registerPayment(appointment: AppointmentResponse, value: string): void {
@@ -453,6 +698,108 @@ export class AdminFinanzas {
     link.download = `offcut-finanzas-${toDateKey(this.range().start)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  /**
+   * Excel (CSV con «;») de un trimestre para la gestoría: resumen, ingresos de las
+   * citas completadas con base imponible e IVA, y gastos del trimestre.
+   */
+  exportQuarterCsv(): void {
+    if (this.exportingQuarter()) return;
+    const option = this.quarterOptions.find((q) => q.key === this.exportQuarter) ?? this.quarterOptions[0];
+    const from = toDateKey(option.start);
+    const to = toDateKey(new Date(option.end.getTime() - 1));
+    const oldest = this.appointments().reduce(
+      (min, item) => Math.min(min, new Date(item.startTime).getTime()),
+      Number.POSITIVE_INFINITY,
+    );
+
+    this.exportingQuarter.set(true);
+    this.quarterExportNote.set('');
+
+    this.api.getExpenses(from, to).subscribe({
+      next: (expenses) => {
+        const money = (value: number) => value.toFixed(2).replace('.', ',');
+        const escape = (value: string | number | null | undefined) =>
+          `"${String(value ?? '').replaceAll('"', '""')}"`;
+        const factor = 1 + this.vatPercent / 100;
+
+        const income = this.appointments()
+          .filter((item) => item.status === 'COMPLETED')
+          .filter((item) => {
+            const time = new Date(item.startTime).getTime();
+            return time >= option.start.getTime() && time < option.end.getTime();
+          })
+          .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+        const total = roundMoney(income.reduce((sum, item) => sum + priceOf(item), 0));
+        const base = roundMoney(total / factor);
+        const expensesTotal = roundMoney(expenses.reduce((sum, e) => sum + Number(e.amount), 0));
+
+        const rows: (string | number)[][] = [
+          ['OFFCUT - Datos para la gestoría'],
+          ['Trimestre', option.label],
+          ['Periodo', `${from} a ${to}`],
+          [],
+          ['RESUMEN'],
+          ['Ingresos: base imponible', money(base)],
+          [`Ingresos: IVA repercutido (${this.vatPercent}%)`, money(roundMoney(total - base))],
+          ['Ingresos: total cobrado', money(total)],
+          ['Número de servicios', income.length],
+          ['Gastos registrados (IVA incluido)', money(expensesTotal)],
+          [],
+          ['INGRESOS (citas completadas)'],
+          ['Fecha', 'Cita', 'Servicio', 'Complemento', 'Base imponible', `IVA ${this.vatPercent}%`, 'Total', 'Método de cobro'],
+          ...income.map((item) => {
+            const price = priceOf(item);
+            const itemBase = roundMoney(price / factor);
+            return [
+              item.startTime.substring(0, 10),
+              item.id,
+              item.serviceName,
+              item.beardSupplementName,
+              money(itemBase),
+              money(roundMoney(price - itemBase)),
+              money(price),
+              item.paymentMethod ? PAYMENT_LABELS[item.paymentMethod] : 'Sin registrar',
+            ];
+          }),
+          [],
+          ['GASTOS'],
+          ['Fecha', 'Concepto', 'Categoría', 'Importe (IVA incluido)', 'Notas'],
+          ...expenses
+            .slice()
+            .sort((a, b) => a.expenseDate.localeCompare(b.expenseDate))
+            .map((expense) => [
+              expense.expenseDate,
+              expense.concept,
+              EXPENSE_CATEGORY_LABELS[expense.category],
+              money(Number(expense.amount)),
+              expense.notes ?? '',
+            ]),
+        ];
+
+        // Separador «;» y BOM para que Excel en español lo abra correctamente.
+        const csv = '﻿' + rows.map((row) => row.map(escape).join(';')).join('\r\n');
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `offcut-gestoria-${option.key}.csv`;
+        link.click();
+        URL.revokeObjectURL(url);
+
+        this.exportingQuarter.set(false);
+        this.quarterExportNote.set(
+          option.start.getTime() < oldest
+            ? 'Aviso: el panel solo tiene cargadas las citas de los últimos 13 meses; los ingresos de ese trimestre pueden estar incompletos.'
+            : `Descargado: ${income.length} servicios y ${expenses.length} gastos.`,
+        );
+      },
+      error: () => {
+        this.exportingQuarter.set(false);
+        this.quarterExportNote.set('No se han podido cargar los gastos del trimestre.');
+      },
+    });
   }
 
   exportPdf(): void {

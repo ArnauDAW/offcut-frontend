@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -16,6 +16,7 @@ import {
 import { Auth } from '../../core/services/auth';
 import { DecimalPipe } from '@angular/common';
 import { refreshView } from '../../core/utils/refresh-view';
+import { Observable } from 'rxjs';
 import {
   PERIOD_LABELS,
   StatisticsPeriod,
@@ -27,6 +28,8 @@ import {
 } from './admin-stats';
 import { AdminFinanzas } from './admin-finanzas/admin-finanzas';
 import { AdminGaleria } from './admin-galeria/admin-galeria';
+import { RescheduleDialog } from '../../shared/components/reschedule-dialog/reschedule-dialog';
+import { AdminHorario } from './admin-horario/admin-horario';
 
 // Formateadores creados una sola vez: crear uno nuevo en cada llamada es caro y
 // el panel formatea fechas y precios de cada cita en cada repintado.
@@ -49,7 +52,7 @@ const FMT_DATE = new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: 'long
 const FMT_EUR = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 
 type AdminSection =
-  'resumen' | 'citas' | 'clientes' | 'servicios' | 'actividad' | 'galeria' | 'finanzas';
+  'resumen' | 'citas' | 'clientes' | 'servicios' | 'horario' | 'actividad' | 'galeria' | 'finanzas' | 'cuenta';
 
 interface ChartBucket {
   label: string;
@@ -66,7 +69,7 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 @Component({
   selector: 'app-panel-admin',
   standalone: true,
-  imports: [RouterLink, FormsModule, DecimalPipe, AdminFinanzas, AdminGaleria],
+  imports: [RouterLink, FormsModule, DecimalPipe, AdminFinanzas, AdminGaleria, RescheduleDialog, AdminHorario],
   templateUrl: './panel-admin.html',
   styleUrl: './panel-admin.css',
 })
@@ -305,6 +308,7 @@ export class PanelAdmin {
     this.appointmentActionSuccess = '';
   }
 
+  @HostListener('document:keydown.escape')
   closeCalendarAppointment(): void {
     this.selectedCalendarAppointment = null;
   }
@@ -323,9 +327,11 @@ export class PanelAdmin {
     { id: 'citas', label: 'Citas', icon: '▦', group: 'general' },
     { id: 'clientes', label: 'Clientes', icon: '♙', group: 'general' },
     { id: 'servicios', label: 'Servicios', icon: '✂', group: 'general' },
+    { id: 'horario', label: 'Horario', icon: '◷', group: 'general' },
     { id: 'actividad', label: 'Actividad reciente', icon: '↗', group: 'general' },
     { id: 'galeria', label: 'Galería', icon: '▧', group: 'business' },
     { id: 'finanzas', label: 'Finanzas', icon: '€', group: 'business' },
+    { id: 'cuenta', label: 'Mi cuenta', icon: '⚙', group: 'business' },
   ];
 
   constructor() {
@@ -344,6 +350,7 @@ export class PanelAdmin {
     if (section === 'clientes') this.loadClients();
     if (section === 'servicios') this.loadServices();
     if (section === 'actividad') this.loadActivity();
+    if (section === 'cuenta') this.loadAccount();
   }
 
   // GESTIÓN DE CLIENTES
@@ -432,6 +439,112 @@ export class PanelAdmin {
       next: () => { this.serviceSuccess = `«${service.name}» se ha desactivado.`; this.loadServices(); },
       error: (error) => { this.servicesError = error.error?.message ?? 'No se ha podido desactivar el servicio.'; },
     });
+  }
+
+  reactivateService(service: SalonService): void {
+    if (service.active) return;
+    this.servicesError = '';
+    this.serviceSuccess = '';
+    this.salonService.reactivateService(service.id).pipe(refreshView(this.cdr)).subscribe({
+      next: () => { this.serviceSuccess = `«${service.name}» vuelve a estar disponible para reservar.`; this.loadServices(); },
+      error: (error) => { this.servicesError = error.error?.message ?? 'No se ha podido reactivar el servicio.'; },
+    });
+  }
+
+  // MI CUENTA (ADMINISTRADOR)
+
+  accountName = '';
+  accountEmail = '';
+  savingAccount = false;
+  accountMessage = '';
+  accountError = '';
+  passwordForm = { current: '', next: '', confirm: '' };
+  savingPassword = false;
+  passwordMessage = '';
+  passwordError = '';
+
+  private loadAccount(): void {
+    const user = this.auth.getUser();
+    this.accountName = user?.name ?? '';
+    this.accountEmail = user?.email ?? '';
+    this.accountMessage = '';
+    this.accountError = '';
+    this.passwordMessage = '';
+    this.passwordError = '';
+  }
+
+  get adminPhone(): string {
+    return this.auth.getUser()?.phone ?? '';
+  }
+
+  saveAccount(): void {
+    if (this.savingAccount) return;
+
+    const name = this.accountName.trim();
+    const email = this.accountEmail.trim().toLowerCase() || null;
+    this.accountMessage = '';
+    this.accountError = '';
+
+    if (!name) {
+      this.accountError = 'El nombre no puede estar vacío.';
+      return;
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      this.accountError = 'El correo no tiene un formato válido.';
+      return;
+    }
+
+    this.savingAccount = true;
+    this.salonService.updateProfile({ name, email }).pipe(refreshView(this.cdr)).subscribe({
+      next: (response) => {
+        this.savingAccount = false;
+        this.auth.saveSession(response);
+        this.accountName = response.name;
+        this.accountEmail = response.email ?? '';
+        this.accountMessage = 'Tus datos se han guardado.';
+      },
+      error: (error) => {
+        this.savingAccount = false;
+        this.accountError = error.error?.message ?? 'No se han podido guardar tus datos.';
+      },
+    });
+  }
+
+  savePassword(): void {
+    if (this.savingPassword) return;
+
+    const { current, next, confirm } = this.passwordForm;
+    this.passwordMessage = '';
+    this.passwordError = '';
+
+    if (!current || !next) {
+      this.passwordError = 'Escribe la contraseña actual y la nueva.';
+      return;
+    }
+    if (next.length < 8 || next.length > 72) {
+      this.passwordError = 'La nueva contraseña debe tener entre 8 y 72 caracteres.';
+      return;
+    }
+    if (next !== confirm) {
+      this.passwordError = 'Las contraseñas nuevas no coinciden.';
+      return;
+    }
+
+    this.savingPassword = true;
+    this.salonService
+      .changePassword({ currentPassword: current, newPassword: next })
+      .pipe(refreshView(this.cdr))
+      .subscribe({
+        next: () => {
+          this.savingPassword = false;
+          this.passwordForm = { current: '', next: '', confirm: '' };
+          this.passwordMessage = 'Contraseña cambiada. La próxima vez entra con la nueva.';
+        },
+        error: (error) => {
+          this.savingPassword = false;
+          this.passwordError = error.error?.message ?? 'No se ha podido cambiar la contraseña.';
+        },
+      });
   }
 
   loadActivity(): void {
@@ -643,12 +756,76 @@ export class PanelAdmin {
             ? `La cita #${appointment.id} se ha marcado como completada.`
             : `La cita #${appointment.id} se ha marcado como no presentada.`;
         this.processingAppointmentId = null;
+        if (result === 'NO_SHOW') this.suggestBlockAfterNoShows(updated);
       },
       error: (error) => {
         this.appointmentActionError = error.error?.message ?? 'No se ha podido cerrar la cita.';
         this.processingAppointmentId = null;
       },
     });
+  }
+
+  // CONTROL DE NO PRESENTADOS
+
+  /** A partir de este número de citas sin presentarse se propone bloquear al cliente. */
+  readonly noShowBlockThreshold = 3;
+
+  /** Citas en las que cada cliente no se presentó (según las citas cargadas). */
+  get noShowsByClient(): Map<number, number> {
+    return this.memo('noShowsByClient', [this._appointments], () => {
+      const counts = new Map<number, number>();
+      for (const appointment of this.appointments) {
+        if (appointment.status === 'NO_SHOW') {
+          counts.set(appointment.clientId, (counts.get(appointment.clientId) ?? 0) + 1);
+        }
+      }
+      return counts;
+    });
+  }
+
+  noShowsFor(clientId: number): number {
+    return this.noShowsByClient.get(clientId) ?? 0;
+  }
+
+  /** Para la ficha de cliente: el dato del servidor o, si no, el de las citas cargadas. */
+  clientNoShows(client: AdminClient): number {
+    return Math.max(client.noShowCount ?? 0, this.noShowsFor(client.id));
+  }
+
+  private suggestBlockAfterNoShows(appointment: AppointmentResponse): void {
+    const count = this.noShowsFor(appointment.clientId);
+    const client = this.clients.find((c) => c.id === appointment.clientId);
+    if (count < this.noShowBlockThreshold || client?.blocked) return;
+
+    const block = window.confirm(
+      `${appointment.clientName} ya lleva ${count} citas sin presentarse.\n\n` +
+        '¿Quieres bloquearlo? No podrá reservar por la web hasta que lo desbloquees (desde Clientes).',
+    );
+    if (!block) return;
+
+    this.salonService
+      .setAdminClientBlocked(appointment.clientId, true)
+      .pipe(refreshView(this.cdr))
+      .subscribe({
+        next: (updated) => {
+          this.clients = this.clients.map((c) => (c.id === updated.id ? updated : c));
+          this.appointmentActionSuccess = `${updated.name} está bloqueado por no presentarse a ${count} citas.`;
+        },
+        error: (error) => {
+          this.appointmentActionError = error.error?.message ?? 'No se ha podido bloquear al cliente.';
+        },
+      });
+  }
+
+  // CAMBIAR LA HORA DE UNA CITA
+
+  reschedulingAppointment: AppointmentResponse | null = null;
+
+  onRescheduled(updated: AppointmentResponse): void {
+    this.reschedulingAppointment = null;
+    this.onAppointmentUpdated(updated);
+    this.appointmentActionError = '';
+    this.appointmentActionSuccess = `Cita #${updated.id} movida al ${this.formatDate(updated.startTime)} a las ${this.formatTime(updated.startTime)}. El cliente recibe el aviso por Telegram.`;
   }
 
   // COBROS
@@ -702,6 +879,119 @@ export class PanelAdmin {
     );
   }
 
+  // GESTIÓN DE CLIENTES: NOMBRE, BLOQUEO Y ELIMINACIÓN
+
+  clientFilter: 'all' | 'blocked' = 'all';
+  processingClientId: number | null = null;
+
+  get visibleClients(): AdminClient[] {
+    return this.memo('visibleClients', [this.clients, this.clientFilter], () =>
+      this.clientFilter === 'blocked' ? this.clients.filter((c) => c.blocked) : this.clients,
+    );
+  }
+
+  get blockedClientsCount(): number {
+    return this.memo('blockedClientsCount', [this.clients], () =>
+      this.clients.filter((c) => c.blocked).length,
+    );
+  }
+
+  /** Clientes a los que se puede reservar cita (los bloqueados no). */
+  get bookableClients(): AdminClient[] {
+    return this.memo('bookableClients', [this.clients], () => this.clients.filter((c) => !c.blocked));
+  }
+
+  renameClient(client: AdminClient): void {
+    if (this.processingClientId !== null) return;
+
+    const name = window
+      .prompt(
+        `Nuevo nombre para ${client.name}.\n\nDespués el cliente ya no podrá cambiarlo desde su cuenta.`,
+        client.name,
+      )
+      ?.trim();
+
+    if (!name || name === client.name) return;
+    if (name.length > 100) {
+      this.appointmentActionError = 'El nombre no puede superar los 100 caracteres.';
+      return;
+    }
+
+    this.runClientAction(client, this.salonService.renameAdminClient(client.id, name), (updated) =>
+      `El nombre se ha cambiado a «${updated.name}». El cliente ya no podrá modificarlo.`,
+    );
+  }
+
+  toggleClientBlocked(client: AdminClient): void {
+    if (this.processingClientId !== null) return;
+
+    const block = !client.blocked;
+    const question = block
+      ? `¿Bloquear a ${client.name}?\n\nNo podrá iniciar sesión ni reservar citas hasta que lo desbloquees. Sus citas ya reservadas se mantienen.`
+      : `¿Desbloquear a ${client.name}? Podrá volver a iniciar sesión y reservar.`;
+    if (!window.confirm(question)) return;
+
+    this.runClientAction(client, this.salonService.setAdminClientBlocked(client.id, block), (updated) =>
+      block ? `${updated.name} está bloqueado.` : `${updated.name} se ha desbloqueado.`,
+    );
+  }
+
+  deleteClient(client: AdminClient): void {
+    if (this.processingClientId !== null) return;
+
+    const confirmed = window.confirm(
+      `¿Eliminar a ${client.name} (${client.phone})?\n\n` +
+        'Se borrarán su nombre, teléfono, email y contraseña, y se cancelarán sus citas futuras. ' +
+        'Las citas pasadas se conservan de forma anónima para la contabilidad.\n\nNo se puede deshacer.',
+    );
+    if (!confirmed) return;
+
+    this.processingClientId = client.id;
+    this.appointmentActionError = '';
+    this.appointmentActionSuccess = '';
+
+    this.salonService.deleteAdminClient(client.id).pipe(refreshView(this.cdr)).subscribe({
+      next: ({ cancelledAppointments }) => {
+        this.processingClientId = null;
+        this.clients = this.clients.filter((c) => c.id !== client.id);
+        if (this.selectedClient?.id === client.id) this.closeClientDetails();
+        this.appointmentActionSuccess =
+          `${client.name} se ha eliminado.` +
+          (cancelledAppointments > 0
+            ? ` Se han cancelado ${cancelledAppointments} citas futuras.`
+            : '');
+        if (cancelledAppointments > 0) this.loadAppointments();
+      },
+      error: (error) => {
+        this.processingClientId = null;
+        this.appointmentActionError = error.error?.message ?? 'No se ha podido eliminar el cliente.';
+      },
+    });
+  }
+
+  private runClientAction(
+    client: AdminClient,
+    request: Observable<AdminClient>,
+    successMessage: (updated: AdminClient) => string,
+  ): void {
+    this.processingClientId = client.id;
+    this.appointmentActionError = '';
+    this.appointmentActionSuccess = '';
+
+    request.pipe(refreshView(this.cdr)).subscribe({
+      next: (updated) => {
+        this.processingClientId = null;
+        this.clients = this.clients.map((c) => (c.id === updated.id ? updated : c));
+        if (this.selectedClient?.id === updated.id) this.selectedClient = updated;
+        this.appointmentActionSuccess = successMessage(updated);
+      },
+      error: (error) => {
+        this.processingClientId = null;
+        this.appointmentActionError = error.error?.message ?? 'No se ha podido actualizar el cliente.';
+      },
+    });
+  }
+
   // FICHA DE CLIENTE E HISTORIAL
 
   openClientDetails(client: AdminClient): void {
@@ -736,7 +1026,7 @@ export class PanelAdmin {
     }
     const today = this.getLocalDateKey(new Date());
     this.newAppointmentForm = {
-      clientId: this.clients[0]?.id ?? null,
+      clientId: this.bookableClients[0]?.id ?? null,
       serviceId: this.services[0]?.id ?? null,
       date: today,
       time: '',

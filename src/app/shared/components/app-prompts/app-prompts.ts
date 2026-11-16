@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../../core/i18n/i18n';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { filter } from 'rxjs';
@@ -16,37 +17,40 @@ const UPDATE_CHECK_MS = 30 * 60 * 1000;
  */
 @Component({
   selector: 'app-prompts',
+  imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (updateReady()) {
       <div class="app-toast" role="status">
-        <p><strong>Hay una nueva versión de Offcut.</strong></p>
+        <p><strong>{{ 'Hay una nueva versión de Offcut.' | t }}</strong></p>
         <div class="toast-actions">
-          <button type="button" class="toast-primary" (click)="reload()">Actualizar</button>
+          <button type="button" class="toast-primary" (click)="reload()">{{ 'Actualizar' | t }}</button>
         </div>
       </div>
     } @else if (installMode()) {
-      <div class="app-toast" role="dialog" aria-label="Instalar la app">
+      <div class="app-toast" role="dialog" [attr.aria-label]="'Instalar la app' | t">
         <img src="icons/icon-96x96.png" alt="" width="44" height="44" />
         <div class="toast-text">
-          <p><strong>Instala la app de Offcut</strong></p>
+          <p><strong>{{ 'Instala la app de Offcut' | t }}</strong></p>
           @if (installMode() === 'ios') {
             <p>
-              Pulsa
+              {{ 'Pulsa' | t }}
               <svg class="share-icon" viewBox="0 0 24 24" aria-label="Compartir">
                 <path d="M12 3v12M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
               </svg>
-              y luego «Añadir a pantalla de inicio».
+              {{ 'y luego «Añadir a pantalla de inicio».' | t }}
             </p>
           } @else {
-            <p>Reserva tu cita en dos toques, como una app.</p>
+            <p>{{ 'Reserva tu cita en dos toques, como una app.' | t }}</p>
           }
         </div>
         <div class="toast-actions">
           @if (installMode() === 'prompt') {
-            <button type="button" class="toast-primary" (click)="install()">Instalar</button>
+            <button type="button" class="toast-primary" (click)="install()">{{ 'Instalar' | t }}</button>
+          } @else {
+            <button type="button" class="toast-primary" (click)="openGuide()">{{ 'Ver cómo' | t }}</button>
           }
-          <button type="button" class="toast-close" (click)="dismissInstall()" aria-label="Ahora no">
+          <button type="button" class="toast-close" (click)="dismissInstall()" [attr.aria-label]="'Ahora no' | t">
             ✕
           </button>
         </div>
@@ -67,7 +71,7 @@ const UPDATE_CHECK_MS = 30 * 60 * 1000;
       border-radius: var(--radius);
       background: var(--ink);
       color: var(--paper);
-      box-shadow: 0 18px 45px rgba(20, 26, 44, 0.35);
+      box-shadow: 0 18px 45px rgba(24, 25, 28, 0.35);
       transform: translateX(-50%);
       animation: toast-in 0.45s var(--ease) both;
     }
@@ -185,6 +189,10 @@ export class AppPrompts {
     void this.pwa.install().then((installed) => {
       if (!installed) this.dismissInstall();
     });
+  }
+
+  openGuide(): void {
+    this.pwa.guideOpen.set(true);
   }
 
   dismissInstall(): void {

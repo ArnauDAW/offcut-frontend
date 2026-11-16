@@ -1,32 +1,32 @@
 <main class="client-panel">
   <header class="panel-header">
     <div class="panel-heading">
-      <span class="panel-eyebrow">OFFCUT · ÁREA PERSONAL</span>
-      <h1>Hola, {{ userName }}</h1>
-      <p>Gestiona tus citas y tus datos personales desde un mismo lugar.</p>
+      <span class="panel-eyebrow">{{ 'OFFCUT · ÁREA PERSONAL' | t }}</span>
+      <h1>{{ 'Hola, {name}' | t: { name: userName } }}</h1>
+      <p>{{ 'Gestiona tus citas y tus datos personales desde un mismo lugar.' | t }}</p>
     </div>
 
     <div class="panel-actions">
       <button type="button" class="btn-refresh" (click)="refresh()" [disabled]="refreshing">
-        {{ refreshing ? 'Actualizando...' : '↻ Actualizar' }}
+        {{ (refreshing ? 'Actualizando...' : '↻ Actualizar') | t }}
       </button>
 
-      <a routerLink="/citas" class="btn-primary">+ Reservar cita</a>
+      <a routerLink="/citas" class="btn-primary">{{ '+ Reservar cita' | t }}</a>
     </div>
   </header>
 
   @if (successMessage) {
     <div class="message message-success" role="status">
-      {{ successMessage }}
+      {{ successMessage | t }}
     </div>
   }
 
   @if (errorMessage) {
     <div class="message message-error" role="alert">
-      {{ errorMessage }}
+      {{ errorMessage | t }}
 
       <button type="button" class="btn-retry" (click)="refresh()" [disabled]="refreshing">
-        Reintentar
+        {{ 'Reintentar' | t }}
       </button>
     </div>
   }
@@ -40,13 +40,13 @@
 
         <div class="sidebar-account-info">
           <strong>{{ userName }}</strong>
-          <span>Mi cuenta OFFCUT</span>
+          <span>{{ 'Mi cuenta OFFCUT' | t }}</span>
         </div>
       </div>
 
-      <span class="sidebar-label">MI ESPACIO</span>
+      <span class="sidebar-label">{{ 'MI ESPACIO' | t }}</span>
 
-      <nav class="sidebar-navigation" aria-label="Navegación del panel">
+      <nav class="sidebar-navigation" [attr.aria-label]="'Navegación del panel' | t">
         <button
           type="button"
           class="sidebar-link"
@@ -55,7 +55,7 @@
           (click)="navigateSection('resumen')"
         >
           <span class="sidebar-icon">⌂</span>
-          <span>Resumen</span>
+          <span>{{ 'Resumen' | t }}</span>
         </button>
 
         <button
@@ -66,7 +66,7 @@
           (click)="navigateSection('citas')"
         >
           <span class="sidebar-icon">▦</span>
-          <span>Mis citas</span>
+          <span>{{ 'Mis citas' | t }}</span>
         </button>
 
         <button
@@ -77,13 +77,13 @@
           (click)="navigateSection('historial')"
         >
           <span class="sidebar-icon">◷</span>
-          <span>Historial</span>
+          <span>{{ 'Historial' | t }}</span>
         </button>
       </nav>
 
-      <span class="sidebar-label sidebar-label-profile">MI PERFIL</span>
+      <span class="sidebar-label sidebar-label-profile">{{ 'MI PERFIL' | t }}</span>
 
-      <nav class="sidebar-navigation" aria-label="Opciones de perfil">
+      <nav class="sidebar-navigation" [attr.aria-label]="'Opciones de perfil' | t">
         <button
           type="button"
           class="sidebar-link"
@@ -92,7 +92,7 @@
           (click)="navigateSection('datos')"
         >
           <span class="sidebar-icon">♙</span>
-          <span>Mis datos</span>
+          <span>{{ 'Mis datos' | t }}</span>
         </button>
 
         <button
@@ -103,7 +103,7 @@
           (click)="navigateSection('contrasena')"
         >
           <span class="sidebar-icon">♧</span>
-          <span>Cambiar contraseña</span>
+          <span>{{ 'Cambiar contraseña' | t }}</span>
         </button>
       </nav>
 
@@ -112,7 +112,7 @@
 
         <button type="button" class="sidebar-link sidebar-logout" (click)="logout()">
           <span class="sidebar-icon">↪</span>
-          <span>Cerrar sesión</span>
+          <span>{{ 'Cerrar sesión' | t }}</span>
         </button>
       </div>
     </aside>
@@ -122,33 +122,76 @@
       @if (activeSection === 'resumen') {
         <section class="content-section summary-section">
           <div class="content-title">
-            <span class="section-eyebrow">TU ACTIVIDAD</span>
-            <h2>Resumen</h2>
-            <p>Esto es lo que tienes pendiente en OFFCUT.</p>
+            <span class="section-eyebrow">{{ 'TU ACTIVIDAD' | t }}</span>
+            <h2>{{ 'Resumen' | t }}</h2>
+            <p>{{ 'Esto es lo que tienes pendiente en OFFCUT.' | t }}</p>
           </div>
 
           <div class="summary-stats">
             <article class="summary-stat">
-              <span class="summary-stat-label">Próximas citas</span>
+              <span class="summary-stat-label">{{ 'Próximas citas' | t }}</span>
               <strong>{{ upcomingAppointments.length }}</strong>
-              <span class="summary-stat-caption">Reservas pendientes de disfrutar</span>
+              <span class="summary-stat-caption">{{ 'Reservas pendientes de disfrutar' | t }}</span>
             </article>
 
             <article class="summary-stat">
-              <span class="summary-stat-label">Historial</span>
+              <span class="summary-stat-label">{{ 'Historial' | t }}</span>
               <strong>{{ historyAppointments.length }}</strong>
-              <span class="summary-stat-caption">Citas anteriores o canceladas</span>
+              <span class="summary-stat-caption">{{ 'Citas anteriores o canceladas' | t }}</span>
             </article>
           </div>
 
+          @if (loyalty?.enabled; as _) {
+            <article class="loyalty-card" [attr.aria-label]="'Tarjeta de fidelidad' | t">
+              <div class="loyalty-head">
+                <span class="section-eyebrow">{{ 'TARJETA DE FIDELIDAD' | t }}</span>
+                <strong>
+                  @if (loyalty!.rewardBooked) {
+                    🎁 {{ 'Tu próxima cita ya lleva el {percent}% de descuento' | t: { percent: loyalty!.discountPercent } }}
+                  } @else if (loyalty!.rewardReady) {
+                    🎁 {{ '¡Tu próxima reserva tiene un {percent}% de descuento!' | t: { percent: loyalty!.discountPercent } }}
+                  } @else {
+                    {{ (loyalty!.remaining === 1 ? 'Te falta {n} corte para un {percent}% de descuento' : 'Te faltan {n} cortes para un {percent}% de descuento') | t: { n: loyalty!.remaining, percent: loyalty!.discountPercent } }}
+                  }
+                </strong>
+              </div>
+              <div class="loyalty-stamps" aria-hidden="true">
+                @for (stamp of loyaltyStamps; track $index) {
+                  <span class="stamp" [class.done]="stamp"></span>
+                }
+              </div>
+              <small>{{ 'Cada {every} cortes, el siguiente con descuento. Llevas {completed} en total.' | t: { every: loyalty!.every, completed: loyalty!.completed } }}</small>
+            </article>
+          }
+
+          @if (waitlist.length > 0) {
+            <article class="waitlist-card">
+              <span class="section-eyebrow">{{ 'LISTA DE ESPERA' | t }}</span>
+              <p>{{ 'Te avisaremos por Telegram si se libera una hora en estos días:' | t }}</p>
+              <ul>
+                @for (entry of waitlist; track entry.id) {
+                  <li>
+                    <span>
+                      {{ entry.date + 'T12:00:00' | ldate: "EEEE, d 'de' MMMM" }}
+                      @if (entry.notified) {
+                        <small>{{ '· ya te avisamos de un hueco' | t }}</small>
+                      }
+                    </span>
+                    <button type="button" class="text-link" (click)="leaveWaitlist(entry)">{{ 'Quitar' | t }}</button>
+                  </li>
+                }
+              </ul>
+            </article>
+          }
+
           <div class="summary-section-heading">
             <div>
-              <span class="section-eyebrow">TU PRÓXIMA VISITA</span>
-              <h3>Próxima cita</h3>
+              <span class="section-eyebrow">{{ 'TU PRÓXIMA VISITA' | t }}</span>
+              <h3>{{ 'Próxima cita' | t }}</h3>
             </div>
 
             <button type="button" class="text-link" (click)="navigateSection('citas')">
-              Ver todas
+              {{ 'Ver todas' | t }}
               <span aria-hidden="true">→</span>
             </button>
           </div>
@@ -156,26 +199,26 @@
           @if (loading) {
             <div class="panel-loading">
               <span class="loading-spinner"></span>
-              <p>Cargando tus citas...</p>
+              <p>{{ 'Cargando tus citas...' | t }}</p>
             </div>
           } @else {
             @if (nextAppointment; as appointment) {
               <article class="summary-appointment">
                 <div class="summary-date-block">
                   <span class="summary-date-day">
-                    {{ appointment.startTime | date: 'dd' }}
+                    {{ appointment.startTime | ldate: 'dd' }}
                   </span>
                   <span class="summary-date-month">
-                    {{ appointment.startTime | date: 'MMM' }}
+                    {{ appointment.startTime | ldate: 'MMM' }}
                   </span>
                   <span class="summary-date-year">
-                    {{ appointment.startTime | date: 'yyyy' }}
+                    {{ appointment.startTime | ldate: 'yyyy' }}
                   </span>
                 </div>
 
                 <div class="summary-appointment-info">
                   <div class="summary-appointment-top">
-                    <span class="summary-eyebrow">RESERVA OFFCUT</span>
+                    <span class="summary-eyebrow">{{ 'RESERVA OFFCUT' | t }}</span>
 
                     <span
                       class="appointment-status"
@@ -185,31 +228,31 @@
                       [class.status-noshow]="appointment.status === 'NO_SHOW'"
                       [class.status-completed]="appointment.status === 'COMPLETED'"
                     >
-                      {{ statusLabel(appointment.status) }}
+                      {{ statusLabel(appointment.status) | t }}
                     </span>
                   </div>
 
-                  <h3>{{ appointment.serviceName }}</h3>
+                  <h3>{{ appointment.serviceName | t }}</h3>
 
                   <p class="summary-full-date">
-                    {{ appointment.startTime | date: "EEEE, d 'de' MMMM 'de' y" }}
+                    {{ appointment.startTime | ldate: "EEEE, d 'de' MMMM 'de' y" }}
                   </p>
 
                   <div class="summary-details">
                     <span>
-                      <span class="detail-label">Horario</span>
-                      {{ appointment.startTime | date: 'HH:mm' }} –
-                      {{ appointment.endTime | date: 'HH:mm' }}
+                      <span class="detail-label">{{ 'Horario' | t }}</span>
+                      {{ appointment.startTime | ldate: 'HH:mm' }} –
+                      {{ appointment.endTime | ldate: 'HH:mm' }}
                     </span>
 
                     <span>
-                      <span class="detail-label">Precio</span>
+                      <span class="detail-label">{{ 'Precio' | t }}</span>
                       {{ appointment.totalPrice | number: '1.2-2' }} €
                     </span>
                   </div>
 
                   @if (appointment.notes) {
-                    <p class="summary-notes"><strong>Notas:</strong> {{ appointment.notes }}</p>
+                    <p class="summary-notes"><strong>{{ 'Notas:' | t }}</strong> {{ appointment.notes }}</p>
                   }
 
                   <div class="summary-appointment-actions">
@@ -218,22 +261,21 @@
                       class="secondary-button"
                       (click)="navigateSection('citas')"
                     >
-                      Gestionar cita
+                      {{ 'Gestionar cita' | t }}
                     </button>
 
-                    <a routerLink="/citas" class="text-link">Nueva reserva →</a>
+                    <a routerLink="/citas" class="text-link">{{ 'Nueva reserva →' | t }}</a>
                   </div>
                 </div>
               </article>
             } @else {
               <div class="empty-state summary-empty">
                 <div class="empty-icon">✂</div>
-                <h3>No tienes citas próximas</h3>
+                <h3>{{ 'No tienes citas próximas' | t }}</h3>
                 <p>
-                  Tu próxima visita está a un paso. Elige tu servicio y encuentra el horario que
-                  mejor te venga.
+                  {{ 'Tu próxima visita está a un paso. Elige tu servicio y encuentra el horario que mejor te venga.' | t }}
                 </p>
-                <a routerLink="/citas" class="btn-primary">Reservar una cita</a>
+                <a routerLink="/citas" class="btn-primary">{{ 'Reservar una cita' | t }}</a>
               </div>
             }
           }
@@ -242,8 +284,8 @@
             <button type="button" class="quick-link-card" (click)="navigateSection('datos')">
               <span class="quick-link-icon">♙</span>
               <span class="quick-link-copy">
-                <strong>Mis datos personales</strong>
-                <small>Actualiza tu información de contacto</small>
+                <strong>{{ 'Mis datos personales' | t }}</strong>
+                <small>{{ 'Actualiza tu información de contacto' | t }}</small>
               </span>
               <span class="quick-link-arrow">→</span>
             </button>
@@ -251,8 +293,8 @@
             <button type="button" class="quick-link-card" (click)="navigateSection('contrasena')">
               <span class="quick-link-icon">♧</span>
               <span class="quick-link-copy">
-                <strong>Seguridad de la cuenta</strong>
-                <small>Cambia tu contraseña</small>
+                <strong>{{ 'Seguridad de la cuenta' | t }}</strong>
+                <small>{{ 'Cambia tu contraseña' | t }}</small>
               </span>
               <span class="quick-link-arrow">→</span>
             </button>
@@ -265,21 +307,21 @@
         <section class="content-section appointments-section">
           <div class="content-title content-title-row">
             <div>
-              <span class="section-eyebrow">TUS RESERVAS</span>
-              <h2>Mis citas</h2>
-              <p>Consulta tus próximas visitas y gestiona tus reservas.</p>
+              <span class="section-eyebrow">{{ 'TUS RESERVAS' | t }}</span>
+              <h2>{{ 'Mis citas' | t }}</h2>
+              <p>{{ 'Consulta tus próximas visitas y gestiona tus reservas.' | t }}</p>
             </div>
 
             <span class="appointments-count">
               {{ upcomingAppointments.length }}
-              {{ upcomingAppointments.length === 1 ? 'cita' : 'citas' }}
+              {{ (upcomingAppointments.length === 1 ? 'cita' : 'citas') | t }}
             </span>
           </div>
 
           @if (loading) {
             <div class="panel-loading">
               <span class="loading-spinner"></span>
-              <p>Cargando tus citas...</p>
+              <p>{{ 'Cargando tus citas...' | t }}</p>
             </div>
           } @else {
             @if (upcomingAppointments.length > 0) {
@@ -288,19 +330,19 @@
                   <article class="appointment-card">
                     <div class="appointment-date">
                       <span class="date-day">
-                        {{ appointment.startTime | date: 'dd' }}
+                        {{ appointment.startTime | ldate: 'dd' }}
                       </span>
                       <span class="date-month">
-                        {{ appointment.startTime | date: 'MMM' }}
+                        {{ appointment.startTime | ldate: 'MMM' }}
                       </span>
                       <span class="date-year">
-                        {{ appointment.startTime | date: 'yyyy' }}
+                        {{ appointment.startTime | ldate: 'yyyy' }}
                       </span>
                     </div>
 
                     <div class="appointment-info">
                       <div class="appointment-title-row">
-                        <h3>{{ appointment.serviceName }}</h3>
+                        <h3>{{ appointment.serviceName | t }}</h3>
 
                         <span
                           class="appointment-status"
@@ -310,30 +352,30 @@
                       [class.status-noshow]="appointment.status === 'NO_SHOW'"
                           [class.status-completed]="appointment.status === 'COMPLETED'"
                         >
-                          {{ statusLabel(appointment.status) }}
+                          {{ statusLabel(appointment.status) | t }}
                         </span>
                       </div>
 
                       <p class="appointment-full-date">
-                        {{ appointment.startTime | date: "EEEE, d 'de' MMMM 'de' y" }}
+                        {{ appointment.startTime | ldate: "EEEE, d 'de' MMMM 'de' y" }}
                       </p>
 
                       <div class="appointment-details">
                         <span>
-                          <span class="detail-label">Horario</span>
-                          {{ appointment.startTime | date: 'HH:mm' }} –
-                          {{ appointment.endTime | date: 'HH:mm' }}
+                          <span class="detail-label">{{ 'Horario' | t }}</span>
+                          {{ appointment.startTime | ldate: 'HH:mm' }} –
+                          {{ appointment.endTime | ldate: 'HH:mm' }}
                         </span>
 
                         <span>
-                          <span class="detail-label">Precio</span>
+                          <span class="detail-label">{{ 'Precio' | t }}</span>
                           {{ appointment.totalPrice | number: '1.2-2' }} €
                         </span>
                       </div>
 
                       @if (appointment.notes) {
                         <div class="appointment-notes">
-                          <span class="detail-label">Notas de la reserva</span>
+                          <span class="detail-label">{{ 'Notas de la reserva' | t }}</span>
                           <span>{{ appointment.notes }}</span>
                         </div>
                       }
@@ -342,13 +384,19 @@
                         @if (canCancel(appointment)) {
                           <button
                             type="button"
+                            class="btn-reschedule"
+                            (click)="reschedulingAppointment = appointment"
+                            [disabled]="cancellingId !== null"
+                          >
+                            {{ 'Cambiar hora' | t }}
+                          </button>
+                          <button
+                            type="button"
                             class="btn-cancel"
                             (click)="cancelAppointment(appointment)"
                             [disabled]="cancellingId === appointment.id"
                           >
-                            {{
-                              cancellingId === appointment.id ? 'Cancelando...' : 'Cancelar cita'
-                            }}
+                            {{ (cancellingId === appointment.id ? 'Cancelando...' : 'Cancelar cita') | t }}
                           </button>
                         }
 
@@ -357,7 +405,7 @@
                           [queryParams]="{ serviceId: appointment.serviceId }"
                           class="btn-rebook"
                         >
-                          Volver a reservar este servicio
+                          {{ 'Volver a reservar este servicio' | t }}
                         </a>
                       </div>
                     </div>
@@ -367,11 +415,11 @@
             } @else {
               <div class="empty-state">
                 <div class="empty-icon">✂</div>
-                <h3>No tienes citas próximas</h3>
+                <h3>{{ 'No tienes citas próximas' | t }}</h3>
                 <p>
-                  Cuando reserves una cita, aparecerá aquí con su fecha, horario, servicio y estado.
+                  {{ 'Cuando reserves una cita, aparecerá aquí con su fecha, horario, servicio y estado.' | t }}
                 </p>
-                <a routerLink="/citas" class="btn-primary">Reservar una cita</a>
+                <a routerLink="/citas" class="btn-primary">{{ 'Reservar una cita' | t }}</a>
               </div>
             }
           }
@@ -383,21 +431,21 @@
         <section class="content-section appointments-section history-section">
           <div class="content-title content-title-row">
             <div>
-              <span class="section-eyebrow">TUS VISITAS ANTERIORES</span>
-              <h2>Historial de citas</h2>
-              <p>Aquí se conservan las citas pasadas, completadas y canceladas.</p>
+              <span class="section-eyebrow">{{ 'TUS VISITAS ANTERIORES' | t }}</span>
+              <h2>{{ 'Historial de citas' | t }}</h2>
+              <p>{{ 'Aquí se conservan las citas pasadas, completadas y canceladas.' | t }}</p>
             </div>
 
             <span class="appointments-count">
               {{ historyAppointments.length }}
-              {{ historyAppointments.length === 1 ? 'registro' : 'registros' }}
+              {{ (historyAppointments.length === 1 ? 'registro' : 'registros') | t }}
             </span>
           </div>
 
           @if (loading) {
             <div class="panel-loading">
               <span class="loading-spinner"></span>
-              <p>Cargando tu historial...</p>
+              <p>{{ 'Cargando tu historial...' | t }}</p>
             </div>
           } @else {
             @if (historyAppointments.length > 0) {
@@ -406,19 +454,19 @@
                   <article class="appointment-card history-card">
                     <div class="appointment-date">
                       <span class="date-day">
-                        {{ appointment.startTime | date: 'dd' }}
+                        {{ appointment.startTime | ldate: 'dd' }}
                       </span>
                       <span class="date-month">
-                        {{ appointment.startTime | date: 'MMM' }}
+                        {{ appointment.startTime | ldate: 'MMM' }}
                       </span>
                       <span class="date-year">
-                        {{ appointment.startTime | date: 'yyyy' }}
+                        {{ appointment.startTime | ldate: 'yyyy' }}
                       </span>
                     </div>
 
                     <div class="appointment-info">
                       <div class="appointment-title-row">
-                        <h3>{{ appointment.serviceName }}</h3>
+                        <h3>{{ appointment.serviceName | t }}</h3>
 
                         <span
                           class="appointment-status"
@@ -428,30 +476,30 @@
                       [class.status-noshow]="appointment.status === 'NO_SHOW'"
                           [class.status-completed]="appointment.status === 'COMPLETED'"
                         >
-                          {{ statusLabel(appointment.status) }}
+                          {{ statusLabel(appointment.status) | t }}
                         </span>
                       </div>
 
                       <p class="appointment-full-date">
-                        {{ appointment.startTime | date: "EEEE, d 'de' MMMM 'de' y" }}
+                        {{ appointment.startTime | ldate: "EEEE, d 'de' MMMM 'de' y" }}
                       </p>
 
                       <div class="appointment-details">
                         <span>
-                          <span class="detail-label">Horario</span>
-                          {{ appointment.startTime | date: 'HH:mm' }} –
-                          {{ appointment.endTime | date: 'HH:mm' }}
+                          <span class="detail-label">{{ 'Horario' | t }}</span>
+                          {{ appointment.startTime | ldate: 'HH:mm' }} –
+                          {{ appointment.endTime | ldate: 'HH:mm' }}
                         </span>
 
                         <span>
-                          <span class="detail-label">Precio</span>
+                          <span class="detail-label">{{ 'Precio' | t }}</span>
                           {{ appointment.totalPrice | number: '1.2-2' }} €
                         </span>
                       </div>
 
                       @if (appointment.notes) {
                         <div class="appointment-notes">
-                          <span class="detail-label">Notas de la reserva</span>
+                          <span class="detail-label">{{ 'Notas de la reserva' | t }}</span>
                           <span>{{ appointment.notes }}</span>
                         </div>
                       }
@@ -462,7 +510,7 @@
                           [queryParams]="{ serviceId: appointment.serviceId }"
                           class="btn-rebook"
                         >
-                          Reservar este servicio de nuevo →
+                          {{ 'Reservar este servicio de nuevo →' | t }}
                         </a>
                       </div>
                     </div>
@@ -473,24 +521,22 @@
               @if (hasMoreHistory || historyVisibleCount > historyPageSize) {
                 <div class="history-pagination">
                   <span>
-                    Mostrando {{ visibleHistoryAppointments.length }} de
-                    {{ historyAppointments.length }} registros
+                    {{ 'Mostrando {shown} de {total} registros' | t: { shown: visibleHistoryAppointments.length, total: historyAppointments.length } }}
                   </span>
 
                   <button type="button" class="secondary-button" (click)="toggleHistory()">
-                    {{ hasMoreHistory ? 'Ver más citas' : 'Ver menos' }}
+                    {{ (hasMoreHistory ? 'Ver más citas' : 'Ver menos') | t }}
                   </button>
                 </div>
               }
             } @else {
               <div class="empty-state">
                 <div class="empty-icon">◷</div>
-                <h3>Tu historial está vacío</h3>
+                <h3>{{ 'Tu historial está vacío' | t }}</h3>
                 <p>
-                  Cuando tengas citas anteriores o canceladas, las encontrarás aquí para poder
-                  consultarlas.
+                  {{ 'Cuando tengas citas anteriores o canceladas, las encontrarás aquí para poder consultarlas.' | t }}
                 </p>
-                <a routerLink="/citas" class="btn-primary">Reservar una cita</a>
+                <a routerLink="/citas" class="btn-primary">{{ 'Reservar una cita' | t }}</a>
               </div>
             }
           }
@@ -501,32 +547,32 @@
       @if (activeSection === 'datos') {
         <section class="content-section account-section">
           <div class="content-title">
-            <span class="section-eyebrow">INFORMACIÓN PERSONAL</span>
-            <h2>Mis datos</h2>
-            <p>Mantén actualizados los datos de tu cuenta.</p>
+            <span class="section-eyebrow">{{ 'INFORMACIÓN PERSONAL' | t }}</span>
+            <h2>{{ 'Mis datos' | t }}</h2>
+            <p>{{ 'Mantén actualizados los datos de tu cuenta.' | t }}</p>
           </div>
 
           @if (profileSuccessMessage) {
             <div class="message message-success" role="status">
-              {{ profileSuccessMessage }}
+              {{ profileSuccessMessage | t }}
             </div>
           }
 
           @if (profileErrorMessage) {
             <div class="message message-error" role="alert">
-              {{ profileErrorMessage }}
+              {{ profileErrorMessage | t }}
             </div>
           }
 
           <!-- FORMULARIO DE DATOS PERSONALES -->
           <form class="account-form" (ngSubmit)="saveProfile()">
             <div class="form-intro">
-              <h3>Datos personales</h3>
-              <p>Los cambios se guardarán en tu cuenta OFFCUT.</p>
+              <h3>{{ 'Datos personales' | t }}</h3>
+              <p>{{ 'Los cambios se guardarán en tu cuenta OFFCUT.' | t }}</p>
             </div>
 
             <div class="form-field">
-              <label for="profileName">Nombre completo</label>
+              <label for="profileName">{{ 'Nombre completo' | t }}</label>
               <input
                 id="profileName"
                 name="profileName"
@@ -534,12 +580,19 @@
                 [(ngModel)]="profileName"
                 autocomplete="name"
                 maxlength="100"
+                [readonly]="nameLocked"
+                [attr.aria-describedby]="nameLocked ? 'nameLockedHint' : null"
                 required
               />
+              @if (nameLocked) {
+                <small id="nameLockedHint">
+                  {{ '🔒 La barbería ha fijado tu nombre. Si hay algún error, díselo en tu próxima visita.' | t }}
+                </small>
+              }
             </div>
 
             <div class="form-field">
-              <label for="profileEmail">Correo electrónico</label>
+              <label for="profileEmail">{{ 'Correo electrónico' | t }}</label>
               <input
                 id="profileEmail"
                 name="profileEmail"
@@ -548,11 +601,11 @@
                 autocomplete="email"
                 maxlength="150"
               />
-              <small>El correo electrónico es opcional.</small>
+              <small>{{ 'El correo electrónico es opcional.' | t }}</small>
             </div>
 
             <div class="form-field">
-              <label for="profilePhone">Teléfono actual</label>
+              <label for="profilePhone">{{ 'Teléfono actual' | t }}</label>
               <input
                 id="profilePhone"
                 name="profilePhone"
@@ -562,13 +615,13 @@
                 readonly
               />
               <small>
-                Para cambiarlo, utiliza el formulario de verificación que aparece debajo.
+                {{ 'Para cambiarlo, utiliza el formulario de verificación que aparece debajo.' | t }}
               </small>
             </div>
 
             <div class="form-actions">
               <button type="submit" class="btn-primary" [disabled]="savingProfile">
-                {{ savingProfile ? 'Guardando...' : 'Guardar cambios' }}
+                {{ (savingProfile ? 'Guardando...' : 'Guardar cambios') | t }}
               </button>
             </div>
           </form>
@@ -576,29 +629,28 @@
           <!-- CAMBIO DE TELÉFONO -->
           <div class="phone-change-section">
             <div class="form-intro">
-              <h3>Cambiar teléfono</h3>
+              <h3>{{ 'Cambiar teléfono' | t }}</h3>
               <p>
-                Introduce tu nuevo número y verifícalo antes de actualizar tu cuenta. No necesitas
-                recibir un código en tu número antiguo.
+                {{ 'Introduce tu nuevo número y verifícalo antes de actualizar tu cuenta. No necesitas recibir un código en tu número antiguo.' | t }}
               </p>
             </div>
 
             @if (phoneChangeSuccessMessage) {
               <div class="message message-success" role="status">
-                {{ phoneChangeSuccessMessage }}
+                {{ phoneChangeSuccessMessage | t }}
               </div>
             }
 
             @if (phoneChangeErrorMessage) {
               <div class="message message-error" role="alert">
-                {{ phoneChangeErrorMessage }}
+                {{ phoneChangeErrorMessage | t }}
               </div>
             }
 
             <!-- SOLICITAR CÓDIGO -->
             <form class="account-form" (ngSubmit)="requestPhoneChange()">
               <div class="form-field">
-                <label for="newPhone">Nuevo teléfono</label>
+                <label for="newPhone">{{ 'Nuevo teléfono' | t }}</label>
                 <input
                   id="newPhone"
                   name="newPhone"
@@ -612,7 +664,7 @@
                   "
                   required
                 />
-                <small> Incluye el prefijo internacional, por ejemplo +34 para España. </small>
+                <small> {{ 'Incluye el prefijo internacional, por ejemplo +34 para España.' | t }} </small>
               </div>
 
               @if (!phoneChangeRequested) {
@@ -622,11 +674,9 @@
                     class="btn-primary"
                     [disabled]="requestingPhoneChange || confirmingPhoneChange"
                   >
-                    {{
-                      requestingPhoneChange
+                    {{ (requestingPhoneChange
                         ? 'Solicitando código...'
-                        : 'Enviar código de verificación'
-                    }}
+                        : 'Enviar código de verificación') | t }}
                   </button>
                 </div>
               }
@@ -639,7 +689,7 @@
               }
               <form class="account-form phone-confirm-form" (ngSubmit)="confirmPhoneChange()">
                 <div class="form-field">
-                  <label for="phoneChangeCode">Código de verificación</label>
+                  <label for="phoneChangeCode">{{ 'Código de verificación' | t }}</label>
                   <input
                     id="phoneChangeCode"
                     name="phoneChangeCode"
@@ -654,8 +704,7 @@
                     required
                   />
                   <small>
-                    El código caduca a los 5 minutos. En modo desarrollo, consulta la consola del
-                    backend para obtenerlo.
+                    {{ 'El código caduca a los 5 minutos. En modo desarrollo, consulta la consola del backend para obtenerlo.' | t }}
                   </small>
                 </div>
 
@@ -665,7 +714,7 @@
                     class="btn-primary"
                     [disabled]="confirmingPhoneChange || requestingPhoneChange"
                   >
-                    {{ confirmingPhoneChange ? 'Verificando...' : 'Confirmar nuevo teléfono' }}
+                    {{ (confirmingPhoneChange ? 'Verificando...' : 'Confirmar nuevo teléfono') | t }}
                   </button>
 
                   <button
@@ -679,7 +728,7 @@
                       phoneChangeSuccessMessage = ''
                     "
                   >
-                    Cancelar
+                    {{ 'Cancelar' | t }}
                   </button>
                 </div>
               </form>
@@ -692,31 +741,31 @@
       @if (activeSection === 'contrasena') {
         <section class="content-section account-section">
           <div class="content-title">
-            <span class="section-eyebrow">SEGURIDAD</span>
-            <h2>Cambiar contraseña</h2>
-            <p>Utiliza una contraseña segura para proteger tu cuenta.</p>
+            <span class="section-eyebrow">{{ 'SEGURIDAD' | t }}</span>
+            <h2>{{ 'Cambiar contraseña' | t }}</h2>
+            <p>{{ 'Utiliza una contraseña segura para proteger tu cuenta.' | t }}</p>
           </div>
 
           @if (passwordSuccessMessage) {
             <div class="message message-success" role="status">
-              {{ passwordSuccessMessage }}
+              {{ passwordSuccessMessage | t }}
             </div>
           }
 
           @if (passwordErrorMessage) {
             <div class="message message-error" role="alert">
-              {{ passwordErrorMessage }}
+              {{ passwordErrorMessage | t }}
             </div>
           }
 
           <form class="account-form" (ngSubmit)="changePassword()">
             <div class="form-intro">
-              <h3>Actualizar contraseña</h3>
-              <p>Introduce tu contraseña actual y elige la nueva.</p>
+              <h3>{{ 'Actualizar contraseña' | t }}</h3>
+              <p>{{ 'Introduce tu contraseña actual y elige la nueva.' | t }}</p>
             </div>
 
             <div class="form-field">
-              <label for="currentPassword">Contraseña actual</label>
+              <label for="currentPassword">{{ 'Contraseña actual' | t }}</label>
 
               <div class="password-input-wrap">
                 <input
@@ -732,17 +781,15 @@
                   type="button"
                   class="password-toggle"
                   (click)="showCurrentPassword = !showCurrentPassword"
-                  [attr.aria-label]="
-                    showCurrentPassword ? 'Ocultar contraseña actual' : 'Mostrar contraseña actual'
-                  "
+                  [attr.aria-label]="(showCurrentPassword ? 'Ocultar contraseña actual' : 'Mostrar contraseña actual') | t"
                 >
-                  {{ showCurrentPassword ? 'Ocultar' : 'Mostrar' }}
+                  {{ (showCurrentPassword ? 'Ocultar' : 'Mostrar') | t }}
                 </button>
               </div>
             </div>
 
             <div class="form-field">
-              <label for="newPassword">Nueva contraseña</label>
+              <label for="newPassword">{{ 'Nueva contraseña' | t }}</label>
 
               <div class="password-input-wrap">
                 <input
@@ -759,19 +806,17 @@
                   type="button"
                   class="password-toggle"
                   (click)="showNewPassword = !showNewPassword"
-                  [attr.aria-label]="
-                    showNewPassword ? 'Ocultar nueva contraseña' : 'Mostrar nueva contraseña'
-                  "
+                  [attr.aria-label]="(showNewPassword ? 'Ocultar nueva contraseña' : 'Mostrar nueva contraseña') | t"
                 >
-                  {{ showNewPassword ? 'Ocultar' : 'Mostrar' }}
+                  {{ (showNewPassword ? 'Ocultar' : 'Mostrar') | t }}
                 </button>
               </div>
 
-              <small>Utiliza al menos 8 caracteres.</small>
+              <small>{{ 'Utiliza al menos 8 caracteres.' | t }}</small>
             </div>
 
             <div class="form-field">
-              <label for="confirmNewPassword">Confirmar nueva contraseña</label>
+              <label for="confirmNewPassword">{{ 'Confirmar nueva contraseña' | t }}</label>
 
               <div class="password-input-wrap">
                 <input
@@ -788,23 +833,29 @@
                   type="button"
                   class="password-toggle"
                   (click)="showConfirmPassword = !showConfirmPassword"
-                  [attr.aria-label]="
-                    showConfirmPassword ? 'Ocultar confirmación' : 'Mostrar confirmación'
-                  "
+                  [attr.aria-label]="(showConfirmPassword ? 'Ocultar confirmación' : 'Mostrar confirmación') | t"
                 >
-                  {{ showConfirmPassword ? 'Ocultar' : 'Mostrar' }}
+                  {{ (showConfirmPassword ? 'Ocultar' : 'Mostrar') | t }}
                 </button>
               </div>
             </div>
 
             <div class="form-actions">
               <button type="submit" class="btn-primary" [disabled]="changingPassword">
-                {{ changingPassword ? 'Actualizando...' : 'Actualizar contraseña' }}
+                {{ (changingPassword ? 'Actualizando...' : 'Actualizar contraseña') | t }}
               </button>
             </div>
           </form>
         </section>
       }
+
+  @if (reschedulingAppointment; as appointment) {
+    <app-reschedule-dialog
+      [appointment]="appointment"
+      (rescheduled)="onRescheduled($event)"
+      (closed)="reschedulingAppointment = null"
+    />
+  }
     </div>
   </div>
 </main>

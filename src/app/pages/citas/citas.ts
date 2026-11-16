@@ -1,7 +1,9 @@
+import { TranslatePipe } from '../../core/i18n/i18n';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { DecimalPipe, SlicePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import {
   SalonService,
   SalonServiceApi,
@@ -10,11 +12,13 @@ import {
   AppointmentResponse,
   BEARD_SUPPLEMENT_OPTIONS,
   BeardSupplementOption,
+  DaySchedule,
+  freeStartTimes,
 } from '../../core/services/salon-service';
 
 @Component({
   selector: 'app-citas',
-  imports: [RouterLink, DecimalPipe, SlicePipe],
+  imports: [TranslatePipe, RouterLink, DecimalPipe, SlicePipe],
   templateUrl: './citas.html',
   styleUrl: './citas.css',
 })
@@ -38,6 +42,11 @@ export class Citas implements OnInit {
   availableTimes: string[] = [];
   loadingAvailability = false;
   availabilityError = '';
+  daySchedule: DaySchedule | null = null;
+
+  joiningWaitlist = false;
+  waitlistJoined = false;
+  waitlistError = '';
 
   loading = true;
   errorMessage = '';
@@ -46,9 +55,6 @@ export class Citas implements OnInit {
   appointmentCreated: AppointmentResponse | null = null;
   bookingError = '';
 
-  readonly openingHour = 9;
-  readonly closingHour = 20;
-  readonly slotIntervalMinutes = 45;
 
   ngOnInit(): void {
     this.loadServices();
@@ -142,12 +148,14 @@ export class Citas implements OnInit {
       this.selectedTime = null;
       this.bookingError = '';
       this.loadAvailability();
+      this.scrollToTop();
       return;
     }
 
     if (this.bookingStep === 2 && this.selectedTime !== null) {
       this.bookingError = '';
       this.bookingStep = 3;
+      this.scrollToTop();
     }
   }
 
@@ -159,7 +167,20 @@ export class Citas implements OnInit {
     if (this.bookingStep > 1) {
       this.bookingStep--;
       this.bookingError = '';
+      this.scrollToTop();
     }
+  }
+
+  /**
+   * Al cambiar de paso, el botón «Continuar» está abajo del todo: sin esto el
+   * cliente se quedaría viendo el final de la página del paso siguiente.
+   */
+  private scrollToTop(): void {
+    // Tras pintar el paso nuevo, para que la altura de la página ya sea la final
+    setTimeout(() => {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    });
   }
 
   onDateChange(date: string): void {
@@ -179,10 +200,17 @@ export class Citas implements OnInit {
     this.availableTimes = [];
     this.occupiedSlots = [];
     this.selectedTime = null;
+    this.waitlistJoined = false;
+    this.waitlistError = '';
 
-    this.salonServiceApi.getAvailability(this.selectedDate).subscribe({
-      next: (slots) => {
+    // Horario del día (turnos, cierres) y horas ocupadas, a la vez
+    forkJoin({
+      slots: this.salonServiceApi.getAvailability(this.selectedDate),
+      schedule: this.salonServiceApi.getDaySchedule(this.selectedDate),
+    }).subscribe({
+      next: ({ slots, schedule }) => {
         this.occupiedSlots = slots ?? [];
+        this.daySchedule = schedule;
         this.generateAvailableTimes();
         this.loadingAvailability = false;
         this.cdr.detectChanges();
@@ -225,6 +253,7 @@ export class Citas implements OnInit {
       .subscribe({
         next: (appointment) => {
           this.appointmentCreated = appointment;
+          this.scrollToTop();
           this.submittingAppointment = false;
           this.cdr.detectChanges();
         },
@@ -250,57 +279,34 @@ export class Citas implements OnInit {
   }
 
   private generateAvailableTimes(): void {
-    this.availableTimes = [];
-
     const service = this.getSelectedService();
+    this.availableTimes =
+      service && this.selectedDate
+        ? freeStartTimes(this.selectedDate, this.daySchedule, service.durationMinutes, this.occupiedSlots)
+        : [];
+  }
 
-    if (!service || !this.selectedDate) {
-      return;
-    }
+  // LISTA DE ESPERA: el día está lleno y el cliente quiere que le avisen
+  joinWaitlist(): void {
+    if (this.joiningWaitlist) return;
+    this.joiningWaitlist = true;
+    this.waitlistError = '';
 
-    const now = new Date();
-    const today = this.getLocalDateString(now);
-    const serviceDuration = service.durationMinutes;
-
-    // Franjas de apertura: mañana y tarde.
-    const openingPeriods = [
-      { start: 9 * 60, end: 14 * 60 },
-      { start: 16 * 60, end: 20 * 60 },
-    ];
-
-    for (const period of openingPeriods) {
-      for (
-        let minutes = period.start;
-        minutes + serviceDuration <= period.end;
-        minutes += this.slotIntervalMinutes
-      ) {
-        const hour = Math.floor(minutes / 60);
-        const minute = minutes % 60;
-
-        const time = `${String(hour).padStart(2, '0')}:` + `${String(minute).padStart(2, '0')}`;
-
-        const start = new Date(`${this.selectedDate}T${time}:00`);
-
-        const end = new Date(start.getTime() + serviceDuration * 60_000);
-
-        // No mostrar horas que ya han pasado hoy.
-        if (this.selectedDate === today && start <= now) {
-          continue;
-        }
-
-        // Excluir horarios que se solapan con citas ocupadas.
-        const overlaps = this.occupiedSlots.some((slot) => {
-          const occupiedStart = new Date(slot.startTime);
-          const occupiedEnd = new Date(slot.endTime);
-
-          return start < occupiedEnd && end > occupiedStart;
-        });
-
-        if (!overlaps) {
-          this.availableTimes.push(time);
-        }
-      }
-    }
+    this.salonServiceApi.joinWaitlist(this.selectedDate).subscribe({
+      next: () => {
+        this.joiningWaitlist = false;
+        this.waitlistJoined = true;
+        this.cdr.detectChanges();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.joiningWaitlist = false;
+        this.waitlistError =
+          error.status === 401
+            ? 'Inicia sesión para apuntarte a la lista de espera.'
+            : (error.error?.message ?? 'No se ha podido apuntarte. Inténtalo de nuevo.');
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   private getLocalDateString(date: Date): string {

@@ -4,37 +4,37 @@
       <div class="footer-columns">
         <!-- DATOS DEL SALÓN -->
         <section class="footer-column">
-          <h2 class="footer-heading">OFFCUT</h2>
+          <h2 class="footer-heading">{{ 'OFFCUT' | t }}</h2>
           <address class="footer-list">
             <span>{{ address }}</span>
             @if (salon.phone) {
-              <a [href]="'tel:' + salon.phone">Tel. {{ salon.phone }}</a>
+              <a [href]="'tel:' + salon.phone">{{ 'Tel.' | t }} {{ salon.phone }}</a>
             }
             @if (salon.email) {
               <a [href]="'mailto:' + salon.email">{{ salon.email }}</a>
             }
-            @for (slot of salon.hours; track slot.days) {
+            @for (slot of hours.rows(); track slot.days) {
               <span class="footer-hours">{{ slot.days }} · {{ slot.time }}</span>
             }
           </address>
         </section>
 
         <!-- ACCESOS RÁPIDOS -->
-        <nav class="footer-column" aria-label="Accesos rápidos">
-          <h2 class="footer-heading">ACCESOS RÁPIDOS</h2>
+        <nav class="footer-column" [attr.aria-label]="'Accesos rápidos' | t">
+          <h2 class="footer-heading">{{ 'ACCESOS RÁPIDOS' | t }}</h2>
           <ul class="footer-list">
-            <li><a routerLink="/">Inicio</a></li>
+            <li><a routerLink="/">{{ 'Inicio' | t }}</a></li>
             <li>
               <a routerLink="/" fragment="servicios" (click)="goToSection('servicios', $event)">
-                Servicios y precios
+                {{ 'Servicios y precios' | t }}
               </a>
             </li>
-            <li><a routerLink="/galeria">Galería</a></li>
-            <li><a routerLink="/citas">Reservar cita</a></li>
-            <li><a routerLink="/panel">Mi cuenta</a></li>
+            <li><a routerLink="/galeria">{{ 'Galería' | t }}</a></li>
+            <li><a routerLink="/citas">{{ 'Reservar cita' | t }}</a></li>
+            <li><a routerLink="/panel">{{ 'Mi cuenta' | t }}</a></li>
             <li>
               <a routerLink="/" fragment="contacto" (click)="goToSection('contacto', $event)">
-                Contacto
+                {{ 'Contacto' | t }}
               </a>
             </li>
           </ul>
@@ -42,7 +42,7 @@
 
         <!-- REDES SOCIALES -->
         <section class="footer-column">
-          <h2 class="footer-heading">REDES SOCIALES</h2>
+          <h2 class="footer-heading">{{ 'REDES SOCIALES' | t }}</h2>
           <ul class="footer-list footer-social">
             @for (network of salon.social; track network.id) {
               <li>
@@ -52,7 +52,7 @@
                     {{ network.label }}
                   </a>
                 } @else {
-                  <span class="social-pending" [attr.title]="network.label + ' (próximamente)'">
+                  <span class="social-pending" [attr.title]="network.label + ' (' + ('próximamente' | t) + ')'">
                     <ng-container *ngTemplateOutlet="icon; context: { $implicit: network.id }" />
                     {{ network.label }}
                   </span>
@@ -63,22 +63,22 @@
         </section>
       </div>
 
-      <nav class="footer-legal" aria-label="Información legal">
-        <a routerLink="/politica-de-cookies">Política de cookies</a>
+      <nav class="footer-legal" [attr.aria-label]="'Información legal' | t">
+        <a routerLink="/politica-de-cookies">{{ 'Política de cookies' | t }}</a>
         <span aria-hidden="true">·</span>
-        <a routerLink="/politica-de-privacidad">Política de privacidad</a>
+        <a routerLink="/politica-de-privacidad">{{ 'Política de privacidad' | t }}</a>
         <span aria-hidden="true">·</span>
-        <a routerLink="/aviso-legal">Aviso legal</a>
+        <a routerLink="/aviso-legal">{{ 'Aviso legal' | t }}</a>
       </nav>
 
       <p class="footer-copyright">
-        © {{ year }} {{ salon.name }} · Todos los derechos reservados
+        © {{ year }} {{ salon.name }} · {{ 'Todos los derechos reservados' | t }}
       </p>
     </div>
   </footer>
 
   @if (showBackToTop) {
-    <button type="button" class="back-to-top" (click)="backToTop()" aria-label="Volver arriba">
+    <button type="button" class="back-to-top" (click)="backToTop()" [attr.aria-label]="'Volver arriba' | t">
       ↑
     </button>
   }

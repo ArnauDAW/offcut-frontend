@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/i18n/i18n';
 import {
   AfterViewInit,
   ChangeDetectorRef,
@@ -10,6 +11,7 @@ import {
 import { DomSanitizer } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { SalonServiceApi } from '../../core/services/salon-service';
+import { PublicHours } from '../../core/services/public-hours';
 import { PwaInstall } from '../../core/services/pwa-install';
 import { ServiciosSection } from './servicios-section/servicios-section';
 import { RevealDirective } from '../../shared/directives/reveal.directive';
@@ -18,7 +20,6 @@ import {
   salonFullAddress,
   salonMapsEmbedUrl,
   salonMapsUrl,
-  salonOpenStatus,
 } from '../../core/config/salon-info';
 
 interface CarouselCut {
@@ -29,7 +30,7 @@ interface CarouselCut {
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, ServiciosSection, RevealDirective],
+  imports: [TranslatePipe, RouterLink, ServiciosSection, RevealDirective],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
@@ -38,7 +39,8 @@ export class Home implements OnInit, AfterViewInit {
   private readonly cdr = inject(ChangeDetectorRef);
 
   // HERO
-  readonly openStatus = salonOpenStatus();
+  // Horario real del servidor (lo edita el admin); hasta que llega, el de salon-info
+  readonly hours = inject(PublicHours);
 
   scrollToSection(id: string, event: Event): void {
     const section = document.getElementById(id);

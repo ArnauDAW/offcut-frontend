@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../../core/i18n/i18n';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -11,7 +12,7 @@ import { RevealDirective } from '../../../shared/directives/reveal.directive';
 
 @Component({
   selector: 'app-servicios-section',
-  imports: [RouterLink, RevealDirective],
+  imports: [TranslatePipe, RouterLink, RevealDirective],
   templateUrl: './servicios-section.html',
   styleUrl: './servicios-section.css',
 })

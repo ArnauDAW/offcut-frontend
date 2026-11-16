@@ -41,11 +41,14 @@ export const SALON_INFO = {
   ],
 };
 
+/** Franjas de apertura por día de la semana (0 = domingo … 6 = sábado). */
+export type OpeningRanges = Record<number, [string, string][]>;
+
 /**
- * Franjas de apertura por día de la semana (0 = domingo … 6 = sábado).
- * Debe coincidir con `hours` y con el horario que valida el backend.
+ * Horario de respaldo mientras llega el real del servidor (que el administrador
+ * cambia en el panel, sección «Horario»): ver PublicHours.
  */
-const OPENING_RANGES: Record<number, [string, string][]> = {
+export const OPENING_RANGES: OpeningRanges = {
   0: [],
   1: [['09:00', '14:00'], ['16:00', '20:00']],
   2: [['09:00', '14:00'], ['16:00', '20:00']],
@@ -62,38 +65,55 @@ export interface OpenStatus {
   label: string;
 }
 
-/** Indica si el salón está abierto ahora y cuándo cierra o vuelve a abrir. */
-export function salonOpenStatus(now = new Date()): OpenStatus {
+export type Translate = (text: string, params?: Record<string, string>) => string;
+
+/** Sustituye `{clave}` sin traducir (el valor por defecto de `salonOpenStatus`). */
+const fillParams: Translate = (text, params = {}) =>
+  text.replace(/\{(\w+)\}/g, (match, key: string) => params[key] ?? match);
+
+/**
+ * Indica si el salón está abierto ahora y cuándo cierra o vuelve a abrir.
+ * `t` traduce los textos (lo pasa `PublicHours` con el idioma elegido).
+ */
+export function salonOpenStatus(
+  now = new Date(),
+  ranges: OpeningRanges = OPENING_RANGES,
+  t: Translate = fillParams,
+): OpenStatus {
   const minutes = (time: string) => {
     const [h, m] = time.split(':').map(Number);
     return h * 60 + m;
   };
   const current = now.getHours() * 60 + now.getMinutes();
-  const today = OPENING_RANGES[now.getDay()];
+  const today = ranges[now.getDay()] ?? [];
 
   const openRange = today.find(([from, to]) => current >= minutes(from) && current < minutes(to));
 
   if (openRange) {
-    return { open: true, label: `Abierto ahora · hasta las ${openRange[1]}` };
+    return { open: true, label: t('Abierto ahora · hasta las {time}', { time: openRange[1] }) };
   }
 
   const laterToday = today.find(([from]) => minutes(from) > current);
 
   if (laterToday) {
-    return { open: false, label: `Cerrado · abrimos hoy a las ${laterToday[0]}` };
+    return { open: false, label: t('Cerrado · abrimos hoy a las {time}', { time: laterToday[0] }) };
   }
 
   for (let offset = 1; offset <= 7; offset++) {
     const day = (now.getDay() + offset) % 7;
-    const first = OPENING_RANGES[day][0];
+    const first = (ranges[day] ?? [])[0];
 
     if (first) {
-      const when = offset === 1 ? 'mañana' : `el ${WEEKDAYS[day]}`;
-      return { open: false, label: `Cerrado · abrimos ${when} a las ${first[0]}` };
+      return offset === 1
+        ? { open: false, label: t('Cerrado · abrimos mañana a las {time}', { time: first[0] }) }
+        : {
+            open: false,
+            label: t('Cerrado · abrimos el {day} a las {time}', { day: t(WEEKDAYS[day]), time: first[0] }),
+          };
     }
   }
 
-  return { open: false, label: 'Cerrado' };
+  return { open: false, label: t('Cerrado') };
 }
 
 export function salonFullAddress(): string {

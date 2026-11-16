@@ -90,36 +90,40 @@
   }
 }
 
-/* Cartel de la marca: «Barbería» (caligráfica secundaria, dorada) sobre «Offcut»
-   (la del logo, a gran tamaño). Las dos se solapan un poco, como un rótulo. */
+/* Cartel de la marca: «Barbería» (caligráfica secundaria, dorada) sobre el logo
+   original «Offcut». Todo se mide respecto al ancho del logo para que el conjunto
+   escale igual en cualquier pantalla. */
 .hero-title {
+  /* Limitado también por la altura: en pantallas bajas (móvil en horizontal)
+     el cartel se reduce para que quepa entero con los botones */
+  --logo-w: clamp(220px, min(40vw, 58svh), 560px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  margin: 0 0 34px;
+  width: var(--logo-w);
+  max-width: 100%;
+  margin: 0 0 30px;
   font-weight: 400;
   line-height: 1;
 }
 
-.hero-title > span:first-child {
+.hero-title-kicker {
   position: relative;
   z-index: 1;
-  /* Sobre «ffcut», fuera del bucle de la «O» */
-  margin-left: 2.1em;
+  /* Sobre «ffcut», a la derecha del bucle de la «O» */
+  margin-left: 34%;
   color: var(--gold-soft);
   font-family: var(--font-brand-alt);
-  font-size: clamp(40px, 6.4vw, 84px);
+  font-size: calc(var(--logo-w) * 0.14);
   text-shadow: 0 2px 18px rgba(20, 14, 8, 0.35);
 }
 
-.hero-title-accent {
-  margin-top: -0.2em;
-  /* El bucle de la «O» sale por la izquierda y los trazos de la «f» bajan mucho */
-  padding: 0 0 0.12em 0.06em;
-  color: var(--paper);
-  font-family: var(--font-brand);
-  font-size: clamp(104px, 17vw, 220px);
-  text-shadow: 0 4px 30px rgba(20, 14, 8, 0.35);
+.hero-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: -4%;
+  filter: drop-shadow(0 4px 22px rgba(20, 14, 8, 0.45));
 }
 
 .hero-actions {
@@ -465,6 +469,11 @@
     padding: 0 20px 72px;
   }
 
+  .hero-title {
+    --logo-w: clamp(200px, min(78vw, 46svh), 360px);
+    margin-bottom: 24px;
+  }
+
   .hero-scroll {
     display: none;
   }
@@ -512,6 +521,36 @@
   .contact-map,
   .contact-map iframe {
     min-height: 320px;
+  }
+}
+
+/* Pantallas bajas (móvil en horizontal, navegadores con barras grandes): el hero
+   ocupa exactamente la pantalla y se compacta para que no se corte nada. */
+@media (max-height: 560px) {
+  .hero-image {
+    min-height: 0;
+  }
+
+  .hero-content {
+    padding-bottom: 28px;
+  }
+
+  .hero-status {
+    margin-bottom: 10px;
+    padding-block: 6px;
+    font-size: 13px;
+  }
+
+  .hero-title {
+    margin-bottom: 14px;
+  }
+
+  .hero-actions .button {
+    flex: 0 1 auto;
+  }
+
+  .hero-scroll {
+    display: none;
   }
 }
 
@@ -615,4 +654,24 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.app-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.app-guide-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold-soft);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
