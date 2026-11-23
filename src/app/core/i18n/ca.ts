@@ -65,6 +65,7 @@ export const CA: Record<string, string> = {
   sábado: 'dissabte',
   domingo: 'diumenge',
   'Lunes a viernes': 'De dilluns a divendres',
+  'Martes a viernes': 'De dimarts a divendres',
   '{from} a {to}': 'De {from} a {to}',
   '{from} y {to}': '{from} i {to}',
   Cerrado: 'Tancat',

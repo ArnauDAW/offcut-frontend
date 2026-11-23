@@ -36,8 +36,9 @@ export const SALON_INFO = {
   shopEnabled: false,
 
   hours: [
-    { days: 'Lunes a viernes', time: '09:00 – 14:00 · 16:00 – 20:00' },
-    { days: 'Sábado', time: '10:00 – 14:00' },
+    { days: 'Lunes', time: 'Cerrado' },
+    { days: 'Martes a viernes', time: '10:00 – 13:45 · 14:45 – 18:30' },
+    { days: 'Sábado', time: '10:00 – 13:45' },
     { days: 'Domingo', time: 'Cerrado' },
   ],
 };
@@ -51,12 +52,12 @@ export type OpeningRanges = Record<number, [string, string][]>;
  */
 export const OPENING_RANGES: OpeningRanges = {
   0: [],
-  1: [['09:00', '14:00'], ['16:00', '20:00']],
-  2: [['09:00', '14:00'], ['16:00', '20:00']],
-  3: [['09:00', '14:00'], ['16:00', '20:00']],
-  4: [['09:00', '14:00'], ['16:00', '20:00']],
-  5: [['09:00', '14:00'], ['16:00', '20:00']],
-  6: [['10:00', '14:00']],
+  1: [],
+  2: [['10:00', '13:45'], ['14:45', '18:30']],
+  3: [['10:00', '13:45'], ['14:45', '18:30']],
+  4: [['10:00', '13:45'], ['14:45', '18:30']],
+  5: [['10:00', '13:45'], ['14:45', '18:30']],
+  6: [['10:00', '13:45']],
 };
 
 const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
