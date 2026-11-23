@@ -134,7 +134,7 @@ Solo la portada va en el bundle inicial; el resto de páginas se cargan bajo dem
 ## Pendiente
 
 - Que alguien nativo revise las traducciones al catalán de `core/i18n/ca.ts`, sobre todo los textos legales.
-- Datos reales en `salon-info.ts`: dirección, teléfono, redes y titular legal. Hoy se muestran textos de ejemplo («Dirección del salón, Ciudad»).
+- TikTok y Facebook no salen en el pie hasta que tengan URL en `salon-info.ts`.
 - Probar en un móvil real la guía de instalación, el bloqueo de zoom de la PWA y el hero en horizontal.
 - Fuentes reales del cliente cuando haya licencia.
 - Favicon más legible: el logo en cursiva se distingue poco a 16–32 px.

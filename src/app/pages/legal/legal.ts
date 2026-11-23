@@ -1,4 +1,4 @@
-import { TranslatePipe } from '../../core/i18n/i18n';
+import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SALON_INFO, salonFullAddress } from '../../core/config/salon-info';
@@ -30,4 +30,11 @@ export class Legal {
   readonly legal = SALON_INFO.legal;
   readonly address = salonFullAddress();
   readonly contactEmail = SALON_INFO.email ?? '[correo electrónico de contacto]';
+
+  private readonly i18n = inject(I18n);
+
+  /** «23 de noviembre de 2026» / «23 de novembre de 2026». */
+  lastUpdated(): string {
+    return this.i18n.date(`${this.legal.lastUpdated}T12:00:00`, "d 'de' MMMM 'de' y");
+  }
 }

@@ -601,6 +601,8 @@ export const CA: Record<string, string> = {
   'Nombre comercial:': 'Nom comercial:',
   'NIF/CIF:': 'NIF/CIF:',
   'Domicilio:': 'Domicili:',
+  'Domicilio fiscal:': 'Domicili fiscal:',
+  'Establecimiento:': 'Establiment:',
   'Correo electrónico:': 'Correu electrònic:',
   'Teléfono:': 'Telèfon:',
   'Contacto:': 'Contacte:',

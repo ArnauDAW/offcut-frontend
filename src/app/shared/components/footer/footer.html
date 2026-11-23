@@ -8,7 +8,7 @@
           <address class="footer-list">
             <span>{{ address }}</span>
             @if (salon.phone) {
-              <a [href]="'tel:' + salon.phone">{{ 'Tel.' | t }} {{ salon.phone }}</a>
+              <a [href]="'tel:' + salon.phone.split(' ').join('')">{{ 'Tel.' | t }} {{ salon.phone }}</a>
             }
             @if (salon.email) {
               <a [href]="'mailto:' + salon.email">{{ salon.email }}</a>
@@ -44,7 +44,7 @@
         <section class="footer-column">
           <h2 class="footer-heading">{{ 'REDES SOCIALES' | t }}</h2>
           <ul class="footer-list footer-social">
-            @for (network of salon.social; track network.id) {
+            @for (network of socialLinks; track network.id) {
               <li>
                 @if (network.url) {
                   <a [href]="network.url" target="_blank" rel="noopener">

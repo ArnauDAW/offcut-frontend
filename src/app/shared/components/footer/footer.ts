@@ -18,6 +18,8 @@ export class Footer {
   readonly salon = SALON_INFO;
   readonly hours = inject(PublicHours);
   readonly address = salonFullAddress();
+  // Solo las redes que ya tienen enlace (Instagram y WhatsApp); las demás se añaden al tener URL
+  readonly socialLinks = SALON_INFO.social.filter((network) => network.url);
   readonly year = new Date().getFullYear();
 
   showBackToTop = false;

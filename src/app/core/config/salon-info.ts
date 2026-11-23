@@ -5,29 +5,30 @@
 export const SALON_INFO = {
   name: 'OFFCUT Barbería',
 
-  // TODO(OFFCUT): sustituir por la dirección real del salón.
+  // Dirección del local (Contacto, mapa y pie de página)
   address: {
-    street: 'Dirección del salón',
-    city: 'Ciudad',
-    postalCode: '',
+    street: 'Avinguda Don Ramon Bataller, 26',
+    city: 'Rotglà i Corberà (València)',
+    postalCode: '46816',
   },
 
-  phone: null as string | null,
-  email: null as string | null,
+  phone: '+34 675 55 51 28' as string | null,
+  email: 'offcutbarberia@gmail.com' as string | null,
 
-  // TODO(OFFCUT): datos del titular para el aviso legal y la política de privacidad.
+  // Datos del titular para el aviso legal y la política de privacidad (autónomo)
   legal: {
-    owner: '[Nombre y apellidos o razón social del titular]',
-    taxId: '[NIF / CIF]',
+    owner: 'Arturo Fayos López',
+    taxId: '20933452W',
+    fiscalAddress: 'Calle Rafael Penalba, 8, 46816 Rotglà i Corberà (València)',
     registry: null as string | null, // Datos registrales, solo si es sociedad.
-    lastUpdated: '30 de octubre de 2026',
+    lastUpdated: '2026-11-23', // AAAA-MM-DD
   },
 
   // Redes sociales: mientras la URL sea null el icono se muestra pero no es enlazable.
   social: [
-    { id: 'instagram', label: 'Instagram', url: null as string | null },
+    { id: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/offcut.st/' as string | null },
     { id: 'tiktok', label: 'TikTok', url: null as string | null },
-    { id: 'whatsapp', label: 'WhatsApp', url: null as string | null },
+    { id: 'whatsapp', label: 'WhatsApp', url: 'https://wa.me/34675555128' as string | null },
     { id: 'facebook', label: 'Facebook', url: null as string | null },
   ],
 
@@ -123,9 +124,8 @@ export function salonFullAddress(): string {
 
 /** Abre Google Maps (la app en el móvil) con la dirección del salón. */
 export function salonMapsUrl(): string {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${SALON_INFO.name}, ${salonFullAddress()}`,
-  )}`;
+  // Solo la dirección: en los datos de la barbería no venía enlace a una ficha de Google Maps
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(salonFullAddress())}`;
 }
 
 /** Mapa incrustable sin clave de API. */

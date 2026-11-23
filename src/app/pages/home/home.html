@@ -160,7 +160,7 @@
         @if (salon.phone) {
           <div class="contact-block">
             <span class="contact-label">{{ 'Teléfono' | t }}</span>
-            <a class="contact-phone" [href]="'tel:' + salon.phone">{{ salon.phone }}</a>
+            <a class="contact-phone" [href]="'tel:' + salon.phone.split(' ').join('')">{{ salon.phone }}</a>
           </div>
         }
 

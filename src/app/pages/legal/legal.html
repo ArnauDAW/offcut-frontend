@@ -2,7 +2,7 @@
   <header class="page-header">
     <span class="kicker">{{ 'Información legal' | t }}</span>
     <h1 class="section-title">{{ title[0] | t }} <em>{{ title[1] | t }}</em></h1>
-    <p class="updated">{{ 'Última actualización: {date}' | t: { date: legal.lastUpdated } }}</p>
+    <p class="updated">{{ 'Última actualización: {date}' | t: { date: lastUpdated() } }}</p>
   </header>
 
   <nav class="legal-tabs" [attr.aria-label]="'Documentos legales' | t">
@@ -28,7 +28,8 @@
             <li><strong>{{ 'Titular:' | t }}</strong> {{ legal.owner }}</li>
             <li><strong>{{ 'NIF/CIF:' | t }}</strong> {{ legal.taxId }}</li>
             <li><strong>{{ 'Nombre comercial:' | t }}</strong> {{ salon.name }}</li>
-            <li><strong>{{ 'Domicilio:' | t }}</strong> {{ address }}</li>
+            <li><strong>{{ 'Domicilio fiscal:' | t }}</strong> {{ legal.fiscalAddress }}</li>
+            <li><strong>{{ 'Establecimiento:' | t }}</strong> {{ address }}</li>
             <li><strong>{{ 'Correo electrónico:' | t }}</strong> {{ contactEmail }}</li>
             @if (salon.phone) {
               <li><strong>{{ 'Teléfono:' | t }}</strong> {{ salon.phone }}</li>
@@ -82,7 +83,7 @@
           <ul>
             <li><strong>{{ 'Responsable:' | t }}</strong> {{ legal.owner }} ({{ salon.name }})</li>
             <li><strong>{{ 'NIF/CIF:' | t }}</strong> {{ legal.taxId }}</li>
-            <li><strong>{{ 'Dirección:' | t }}</strong> {{ address }}</li>
+            <li><strong>{{ 'Dirección:' | t }}</strong> {{ legal.fiscalAddress }}</li>
             <li><strong>{{ 'Contacto:' | t }}</strong> {{ contactEmail }}</li>
           </ul>
         </section>
