@@ -1,26 +1,55 @@
 <section class="page-heading">
   <div>
     <h1>Finanzas</h1>
-    <p>{{ periodLabel() }} · {{ rangeText() }}</p>
+    <p>{{ rangeText() }}</p>
   </div>
 
   <div class="heading-actions">
-    <label class="period-select">
-      <select
-        [ngModel]="period()"
-        (ngModelChange)="setPeriod($event)"
-        aria-label="Periodo de finanzas"
-      >
-        <option value="week">Esta semana</option>
-        <option value="month">Este mes</option>
-        <option value="quarter">Este trimestre</option>
-        <option value="year">Este año</option>
-      </select>
-    </label>
     <button type="button" class="btn" (click)="exportCsv()"><app-icon name="download" />CSV</button>
     <button type="button" class="btn" (click)="exportPdf()"><app-icon name="download" />PDF</button>
   </div>
 </section>
+
+<section class="period-bar" aria-label="Periodo">
+  <select class="period-select" [ngModel]="period()" (ngModelChange)="setPeriod($event)" aria-label="Ver por">
+    <option value="week">Por semana</option>
+    <option value="month">Por mes</option>
+    <option value="quarter">Por trimestre</option>
+    <option value="year">Por año</option>
+    <option value="custom">Elegir fechas</option>
+  </select>
+
+  @if (period() === 'custom') {
+    <div class="period-dates">
+      <label>
+        <span>Desde</span>
+        <input type="date" min="2020-01-01" [value]="customFrom()" (change)="setCustomDate('from', $any($event.target).value); $any($event.target).value = customFrom()" />
+      </label>
+      <label>
+        <span>Hasta</span>
+        <input type="date" min="2020-01-01" [value]="customTo()" (change)="setCustomDate('to', $any($event.target).value); $any($event.target).value = customTo()" />
+      </label>
+    </div>
+  } @else {
+    <div class="period-nav">
+      <button type="button" class="btn btn-icon" (click)="movePeriod(-1)" [attr.aria-label]="'Anterior: ' + periodName()"><app-icon name="left" /></button>
+      <strong aria-live="polite">{{ periodTitle() }}</strong>
+      <button type="button" class="btn btn-icon" (click)="movePeriod(1)" [disabled]="!canGoForward()" [attr.aria-label]="'Siguiente: ' + periodName()"><app-icon name="right" /></button>
+    </div>
+    @if (!isCurrent()) {
+      <button type="button" class="link-button" (click)="goToCurrent()">Volver a hoy</button>
+    }
+  }
+</section>
+
+@if (historyError()) {
+  <div class="notice notice-error" role="alert">
+    No se han podido cargar las citas antiguas: las cifras de este periodo pueden estar incompletas.
+    <button type="button" class="btn" (click)="loadHistoryIfNeeded()">Reintentar</button>
+  </div>
+} @else if (loadingHistory()) {
+  <p class="hint" role="status">Cargando las citas antiguas…</p>
+}
 
 <details class="criteria">
   <summary>Cómo se calcula</summary>
@@ -80,33 +109,11 @@
   @if (tab() === 'resumen') {
   <!-- EVOLUCIÓN -->
   <section class="card">
-    <div class="card-heading">
-      <div>
-        <h2>Ingresos y gastos</h2>
-      </div>
-      <div class="legend">
-        <span><i class="dot dot-revenue"></i>Ingresos</span>
-        <span><i class="dot dot-expense"></i>Gastos</span>
-      </div>
-    </div>
-
     @if (revenue() === 0 && expensesTotal() === 0) {
+      <div class="card-heading"><h2>Ingresos y gastos</h2></div>
       <div class="chart-empty">Sin ingresos ni gastos en este periodo.</div>
     } @else {
-      <div class="chart" [class.chart-dense]="period() === 'month'">
-        @for (item of chart(); track item.label) {
-          <div
-            class="chart-column"
-            [title]="item.label + ' · ingresos ' + formatPrice(item.revenue) + ' · gastos ' + formatPrice(item.expenses)"
-          >
-            <div class="chart-track">
-              <div class="chart-bar bar-revenue" [style.height.%]="item.revenueHeight"></div>
-              <div class="chart-bar bar-expense" [style.height.%]="item.expensesHeight"></div>
-            </div>
-            <span class="chart-label">{{ item.label }}</span>
-          </div>
-        }
-      </div>
+      <app-evolucion-chart [points]="chart()" [unit]="chartUnit()" />
     }
   </section>
 
@@ -115,52 +122,122 @@
     <article class="card">
       <div class="card-heading"><h2>Punto de equilibrio y objetivo</h2></div>
 
-      <div class="breakdown-row">
-        <span>Servicios para cubrir gastos</span>
-        <strong>
-          @if (breakEvenServices() === null) {
-            —
-          } @else {
-            {{ breakEvenServices() }} de {{ completed().length }} realizados
-          }
-        </strong>
-      </div>
-      <p class="hint">
-        Calculado con el ticket medio del periodo ({{ formatPrice(averageTicket()) }}).
-      </p>
-
-      <label class="field goal-field">
-        <span>Objetivo de ingresos ({{ periodLabel().toLowerCase() }})</span>
-        <input
-          type="number"
-          min="0"
-          step="10"
-          [ngModel]="goal() || null"
-          (change)="setGoal($any($event.target).value)"
-          placeholder="Ej. 3000"
-        />
-      </label>
-      @if (goal() > 0) {
+      @if (breakEvenServices(); as needed) {
         <div class="breakdown-row">
-          <span>{{ formatPrice(revenue()) }} de {{ formatPrice(goal()) }}</span>
-          <strong>{{ (revenue() / goal()) * 100 | number: '1.0-0' }} %</strong>
+          <span>Servicios para cubrir gastos</span>
+          <strong>{{ completed().length }} hechos <small>{{ needed }} necesarios</small></strong>
         </div>
-        <div class="progress progress-gold">
-          <div [style.width.%]="(revenue() / goal()) * 100 > 100 ? 100 : (revenue() / goal()) * 100"></div>
+        <div class="meter"><div [style.width.%]="percentOf(completed().length, needed)"></div></div>
+        <p class="hint">
+          {{
+            completed().length >= needed
+              ? 'Gastos cubiertos: cada servicio más es beneficio.'
+              : 'Faltan ' + (needed - completed().length) + ' para cubrir los gastos del periodo.'
+          }}
+          Ticket medio: {{ formatPrice(averageTicket()) }}.
+        </p>
+      } @else {
+        <p class="hint">
+          {{ averageTicket() > 0 ? 'Sin gastos que cubrir en el periodo.' : 'Se calcula cuando haya citas completadas.' }}
+        </p>
+      }
+
+      @if (period() !== 'custom') {
+      <div class="goal">
+        <label class="field">
+          <span>Objetivo de ingresos por {{ periodName() }}</span>
+          <input
+            type="number"
+            min="0"
+            step="10"
+            [ngModel]="goal() || null"
+            (change)="setGoal($any($event.target).value)"
+            placeholder="Ej. 3000"
+          />
+          <small>
+            @if (goal() > 0) {
+              {{ formatPrice(revenue()) }} de {{ formatPrice(goal()) }}.
+            }
+            Se guarda en este navegador.
+          </small>
+        </label>
+        @if (goal() > 0) {
+          <div class="ring" aria-hidden="true">
+            <svg viewBox="0 0 100 100">
+              <circle class="ring-track" cx="50" cy="50" r="43" />
+              <circle class="ring-value" cx="50" cy="50" r="43" pathLength="100" [attr.stroke-dasharray]="percentOf(revenue(), goal()) + ' 100'" />
+            </svg>
+            <strong>{{ (revenue() / goal()) * 100 | number: '1.0-0' }} %</strong>
+          </div>
+        }
+      </div>
+      }
+    </article>
+
+    <!-- CLIENTES NUEVOS, RECURRENTES Y FALTAS -->
+    <article class="card">
+      <div class="card-heading"><h2>Nuevos y recurrentes</h2></div>
+      @if (clientMix().newClients + clientMix().returning > 0) {
+        <div class="split" aria-hidden="true">
+          @if (clientMix().returning) {
+            <i class="c-revenue" [style.flex-grow]="clientMix().returning"></i>
+          }
+          @if (clientMix().newClients) {
+            <i class="c-expense" [style.flex-grow]="clientMix().newClients"></i>
+          }
         </div>
       }
-      <p class="hint">El objetivo se guarda en este navegador.</p>
+      <div class="mini-kpis">
+        <div>
+          <span><i class="dot c-revenue"></i>Recurrentes</span>
+          <strong>{{ clientMix().returning }}</strong>
+          <small>Ya habían venido antes</small>
+        </div>
+        <div>
+          <span><i class="dot c-expense"></i>Nuevos</span>
+          <strong>{{ clientMix().newClients }}</strong>
+          <small>Primera cita completada en el periodo</small>
+        </div>
+        <div [class.kpi-warning]="noShowStats().rate >= 10">
+          <span>No presentados</span>
+          <strong>{{ noShowStats().rate | number: '1.0-1' }} %</strong>
+          <small>{{ noShowStats().noShows }} de {{ noShowStats().total }} citas cerradas</small>
+        </div>
+      </div>
     </article>
+
     <article class="card">
       <div class="card-heading"><h2>Ingresos por servicio</h2></div>
       @if (serviceBreakdown().length === 0) {
         <p class="hint">Sin citas completadas en el periodo.</p>
       } @else {
-        <ul class="breakdown">
+        <ul class="bars">
           @for (entry of serviceBreakdown(); track entry.name) {
-            <li class="breakdown-row">
-              <span>{{ entry.name }} <small>× {{ entry.count }}</small></span>
-              <strong>{{ formatPrice(entry.amount) }}</strong>
+            <li>
+              <div class="breakdown-row">
+                <span>{{ entry.name }} <small>× {{ entry.count }}</small></span>
+                <strong>{{ formatPrice(entry.amount) }} <small>{{ percentOf(entry.amount, revenue()) | number: '1.0-0' }} %</small></strong>
+              </div>
+              <div class="bar-track"><i class="c-revenue" [style.width.%]="percentOf(entry.amount, serviceBreakdown()[0].amount)"></i></div>
+            </li>
+          }
+        </ul>
+      }
+    </article>
+
+    <article class="card">
+      <div class="card-heading"><h2>Gastos por categoría</h2></div>
+      @if (expenseBreakdown().length === 0) {
+        <p class="hint">Sin gastos en el periodo.</p>
+      } @else {
+        <ul class="bars">
+          @for (entry of expenseBreakdown(); track entry.name) {
+            <li>
+              <div class="breakdown-row">
+                <span>{{ entry.name }}</span>
+                <strong>{{ formatPrice(entry.amount) }} <small>{{ percentOf(entry.amount, expensesTotal()) | number: '1.0-0' }} %</small></strong>
+              </div>
+              <div class="bar-track"><i class="c-expense" [style.width.%]="percentOf(entry.amount, expenseBreakdown()[0].amount)"></i></div>
             </li>
           }
         </ul>
@@ -172,76 +249,110 @@
       @if (topClients().length === 0) {
         <p class="hint">Sin citas completadas en el periodo.</p>
       } @else {
-        <ul class="breakdown">
-          @for (entry of topClients(); track entry.name) {
-            <li class="breakdown-row">
-              <span>{{ entry.name }} <small>× {{ entry.count }}</small></span>
-              <strong>{{ formatPrice(entry.amount) }}</strong>
+        <ol class="bars">
+          @for (entry of topClients(); track $index) {
+            <li>
+              <div class="breakdown-row">
+                <span>{{ entry.name }} <small>× {{ entry.count }}</small></span>
+                <strong>{{ formatPrice(entry.amount) }}</strong>
+              </div>
+              <div class="bar-track"><i class="c-revenue" [style.width.%]="percentOf(entry.amount, topClients()[0].amount)"></i></div>
             </li>
           }
-        </ul>
+        </ol>
       }
-    </article>
-    <article class="card">
-      <div class="card-heading"><h2>Nuevos y recurrentes</h2></div>
-      <div class="mini-kpis">
-        <div>
-          <strong>{{ clientMix().newClients }}</strong>
-          <span>Nuevos</span>
-          <small>Primera cita completada en el periodo</small>
-        </div>
-        <div>
-          <strong>{{ clientMix().returning }}</strong>
-          <span>Recurrentes</span>
-          <small>Ya habían venido antes</small>
-        </div>
-        <div [class.kpi-warning]="noShowStats().rate >= 10">
-          <strong>{{ noShowStats().rate | number: '1.0-1' }}%</strong>
-          <span>No presentados</span>
-          <small>{{ noShowStats().noShows }} de {{ noShowStats().total }} citas cerradas</small>
-        </div>
-      </div>
     </article>
 
     <article class="card">
-      <div class="card-heading"><h2>Días y horas con más citas</h2></div>
-      @if (demand().total === 0) {
-        <p class="hint">Sin citas en el periodo.</p>
-      } @else {
-        <ul class="weekday-bars">
-          @for (day of demand().weekdays; track day.name) {
-            <li>
-              <span>{{ day.name }}</span>
-              <span class="weekday-bar"><i [style.width.%]="day.percent"></i></span>
-              <strong>{{ day.count }}</strong>
-            </li>
-          }
-        </ul>
-        <p class="hint">
-          Horas más pedidas:
-          @for (hour of demand().topHours; track hour.label; let last = $last) {
-            <strong>{{ hour.label }}</strong> ({{ hour.count }}){{ last ? '' : ', ' }}
-          }
-        </p>
-      }
+      <div class="card-heading"><h2>Formas de cobro</h2></div>
+      <ng-container [ngTemplateOutlet]="payments" />
     </article>
   </section>
+
+  <!-- DÍAS Y HORAS -->
+  <section class="card heat-card">
+    <div class="card-heading">
+      <div>
+        <h2>Días y horas con más citas</h2>
+        @if (demand().total > 0) {
+          <p>
+            Horas más pedidas:
+            @for (hour of demand().topHours; track hour.label; let last = $last) {
+              <strong>{{ hour.label }}</strong> ({{ hour.count }}){{ last ? '' : ', ' }}
+            }
+          </p>
+        }
+      </div>
+      @if (demand().total > 0) {
+        <div class="heat-scale" aria-hidden="true">
+          Menos
+          @for (level of [0, 1, 2, 3, 4, 5]; track level) {
+            <i [attr.data-level]="level"></i>
+          }
+          Más
+        </div>
+      }
+    </div>
+    @if (demand().total === 0) {
+      <p class="hint">Sin citas en el periodo.</p>
+    } @else {
+      <table class="heat">
+        <thead>
+          <tr>
+            <td></td>
+            @for (time of demand().times; track time) {
+              <th scope="col"><span class="heat-time">{{ time }}</span></th>
+            }
+            <th scope="col">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (day of demand().weekdays; track day.name) {
+            <tr>
+              <th scope="row" [attr.aria-label]="day.name">
+                <span class="day-long">{{ day.name }}</span><span class="day-short">{{ day.name.substring(0, 3) }}</span>
+              </th>
+              @for (cell of day.cells; track $index) {
+                <td [attr.data-level]="cell.level" [title]="cell.title">{{ cell.count || '' }}</td>
+              }
+              <td class="heat-total">{{ day.count }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (demand().grouped) {
+        <p class="hint heat-note">Las citas a otras horas cuentan en la columna más cercana.</p>
+      }
+    }
+  </section>
   }
+
+  <ng-template #payments>
+    @if (revenue() === 0) {
+      <p class="hint">Sin citas completadas en el periodo.</p>
+    } @else {
+      <div class="split" aria-hidden="true">
+        @for (entry of paymentBreakdown(); track entry.label; let i = $index) {
+          @if (entry.amount > 0) {
+            <i [class]="'pay-' + i" [style.flex-grow]="entry.amount" [title]="entry.label + ': ' + formatPrice(entry.amount)"></i>
+          }
+        }
+      </div>
+      <ul class="breakdown">
+        @for (entry of paymentBreakdown(); track entry.label; let i = $index) {
+          <li class="breakdown-row">
+            <span><i [class]="'dot pay-' + i"></i>{{ entry.label }} <small>× {{ entry.count }}</small></span>
+            <strong>{{ formatPrice(entry.amount) }} <small>{{ entry.share | number: '1.0-0' }} %</small></strong>
+          </li>
+        }
+      </ul>
+    }
+  </ng-template>
 
   @if (tab() === 'cobros') {
   <article class="card">
     <div class="card-heading"><h2>Por método de pago</h2></div>
-    <ul class="breakdown">
-      @for (entry of paymentBreakdown(); track entry.label) {
-        <li>
-          <div class="breakdown-row">
-            <span>{{ entry.label }} <small>({{ entry.count }})</small></span>
-            <strong>{{ formatPrice(entry.amount) }}</strong>
-          </div>
-          <div class="progress"><div [style.width.%]="entry.share"></div></div>
-        </li>
-      }
-    </ul>
+    <ng-container [ngTemplateOutlet]="payments" />
   </article>
 
   <!-- COBROS PENDIENTES DE REGISTRAR -->

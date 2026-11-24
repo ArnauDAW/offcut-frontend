@@ -1,8 +1,9 @@
 import { Icon } from '../../../shared/panel/icon';
 import { Dialogs } from '../../../shared/panel/dialogs';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { EvolucionChart, EvolutionPoint } from './evolucion-chart';
 import {
   AppointmentResponse,
   Expense,
@@ -14,12 +15,11 @@ import {
   SalonServiceApi,
 } from '../../../core/services/salon-service';
 import {
-  PERIOD_LABELS,
+  PeriodRange,
   StatisticsPeriod,
   formatPrice,
   isActive,
   isInRange,
-  periodBuckets,
   periodRange,
   priceOf,
   roundMoney,
@@ -42,6 +42,29 @@ const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   CARD: 'Tarjeta',
   BIZUM: 'Bizum',
 };
+
+/** Periodo de Finanzas: uno de los habituales o unas fechas elegidas a mano. */
+type FinancePeriod = StatisticsPeriod | 'custom';
+
+const PERIOD_NAMES: Record<FinancePeriod, string> = {
+  week: 'semana',
+  month: 'mes',
+  quarter: 'trimestre',
+  year: 'año',
+  custom: 'fechas elegidas',
+};
+
+const FMT_DAY = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+const FMT_DAY_MONTH = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' });
+const FMT_FULL_DAY = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+const FMT_WEEKDAY = new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric' });
+const FMT_MONTH = new Intl.DateTimeFormat('es-ES', { month: 'short' });
+const FMT_FULL_MONTH = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' });
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Las citas del panel llegan hasta hace 13 meses; para lo anterior se pide el historial. */
+const HISTORY_MONTHS = 6;
 
 const GOAL_STORAGE_KEY = 'offcut_finance_goals';
 
@@ -76,7 +99,7 @@ function byActiveThenConcept(a: RecurringExpense, b: RecurringExpense): number {
 
 @Component({
   selector: 'app-admin-finanzas',
-  imports: [FormsModule, DecimalPipe, Icon],
+  imports: [FormsModule, DecimalPipe, NgTemplateOutlet, Icon, EvolucionChart],
   templateUrl: './admin-finanzas.html',
   styleUrl: './admin-finanzas.css',
 })
@@ -93,20 +116,67 @@ export class AdminFinanzas {
   readonly categoryOptions = Object.entries(EXPENSE_CATEGORY_LABELS) as [ExpenseCategory, string][];
   readonly categoryLabels = EXPENSE_CATEGORY_LABELS;
 
-  readonly period = signal<StatisticsPeriod>('month');
-  readonly periodLabel = computed(() => PERIOD_LABELS[this.period()]);
-  readonly range = computed(() => periodRange(this.period()));
+  readonly period = signal<FinancePeriod>('month');
+  /** Un día del periodo que se está viendo: con las flechas se mueve atrás o adelante. */
+  private readonly anchor = signal(new Date());
+  readonly customFrom = signal('');
+  readonly customTo = signal('');
+  readonly todayKey = toDateKey(new Date());
+
+  readonly periodName = computed(() => PERIOD_NAMES[this.period()]);
+
+  readonly range = computed<PeriodRange>(() => {
+    const period = this.period();
+    if (period !== 'custom') return periodRange(period, this.anchor());
+    const day = (key: string, extra = 0) => {
+      const [year, month, date] = key.split('-').map(Number);
+      return new Date(year, month - 1, date + extra);
+    };
+    return { start: day(this.customFrom()), end: day(this.customTo(), 1) };
+  });
 
   readonly rangeText = computed(() => {
     const { start, end } = this.range();
-    const last = new Date(end.getTime() - 1);
-    const format = new Intl.DateTimeFormat('es-ES', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
+    return `${FMT_DAY.format(start)} – ${FMT_DAY.format(new Date(end.getTime() - 1))}`;
+  });
 
-    return `${format.format(start)} – ${format.format(last)}`;
+  /** Nombre del periodo que se está viendo: «Octubre de 2026», «3.er trimestre de 2026»… */
+  readonly periodTitle = computed(() => {
+    const { start, end } = this.range();
+    const last = new Date(end.getTime() - 1);
+    switch (this.period()) {
+      case 'month':
+        return capitalize(FMT_FULL_MONTH.format(start));
+      case 'quarter': {
+        const quarter = Math.floor(start.getMonth() / 3) + 1;
+        return `${quarter}.${quarter === 1 || quarter === 3 ? 'er' : 'º'} trimestre de ${start.getFullYear()}`;
+      }
+      case 'year':
+        return String(start.getFullYear());
+      default:
+        return `${FMT_DAY_MONTH.format(start)} – ${FMT_DAY.format(last)}`;
+    }
+  });
+
+  readonly isCurrent = computed(() => {
+    const now = new Date();
+    return now >= this.range().start && now < this.range().end;
+  });
+
+  /** Se puede ir un periodo más allá del actual, para ver lo ya reservado. */
+  readonly canGoForward = computed(() => this.range().start <= new Date());
+
+  // HISTORIAL (citas de hace más de 13 meses; solo se pide si hace falta)
+  private readonly history = signal<AppointmentResponse[] | null>(null);
+  readonly loadingHistory = signal(false);
+  readonly historyError = signal(false);
+
+  /** Las del panel, que son las más recientes, y las antiguas del historial. */
+  private readonly allAppointments = computed(() => {
+    const history = this.history();
+    if (!history) return this.appointments();
+    const current = new Set(this.appointments().map((item) => item.id));
+    return [...history.filter((item) => !current.has(item.id)), ...this.appointments()];
   });
 
   // GASTOS
@@ -132,13 +202,16 @@ export class AdminFinanzas {
 
   // OBJETIVO
   readonly goals = signal<Partial<Record<StatisticsPeriod, number>>>(this.readGoals());
-  readonly goal = computed(() => this.goals()[this.period()] ?? 0);
+  readonly goal = computed(() => {
+    const period = this.period();
+    return period === 'custom' ? 0 : (this.goals()[period] ?? 0);
+  });
 
   // ESTADÍSTICAS
 
   readonly periodAppointments = computed(() => {
     const range = this.range();
-    return this.appointments().filter((appointment) => isInRange(appointment, range));
+    return this.allAppointments().filter((appointment) => isInRange(appointment, range));
   });
 
   readonly completed = computed(() =>
@@ -239,7 +312,7 @@ export class AdminFinanzas {
   readonly clientMix = computed(() => {
     const range = this.range();
     const firstVisit = new Map<number, number>();
-    for (const item of this.appointments()) {
+    for (const item of this.allAppointments()) {
       if (item.status !== 'COMPLETED') continue;
       const time = new Date(item.startTime).getTime();
       const current = firstVisit.get(item.clientId);
@@ -267,32 +340,74 @@ export class AdminFinanzas {
     };
   });
 
-  /** Citas no canceladas por día de la semana y las horas más pedidas. */
+  /**
+   * Citas no canceladas por día de la semana y hora de inicio. Las columnas son las
+   * horas habituales (no horas en punto: en algunas caben dos citas y saldrían el
+   * doble de cargadas); una cita a otra hora cuenta en la columna más cercana.
+   */
   readonly demand = computed(() => {
     const names = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-    const byDay = new Array(7).fill(0);
-    const byHour = new Map<string, number>();
+    const minutesOf = (time: string) => Number(time.substring(0, 2)) * 60 + Number(time.substring(3, 5));
     const items = this.periodAppointments().filter((item) => item.status !== 'CANCELLED');
 
+    const byTime = new Map<string, number>();
     for (const item of items) {
-      const start = new Date(item.startTime);
-      byDay[(start.getDay() + 6) % 7]++;
-      const label = item.startTime.substring(11, 16);
-      byHour.set(label, (byHour.get(label) ?? 0) + 1);
+      const time = item.startTime.substring(11, 16);
+      byTime.set(time, (byTime.get(time) ?? 0) + 1);
     }
 
-    const max = Math.max(1, ...byDay);
+    const ranked = [...byTime.entries()].sort((a, b) => b[1] - a[1]);
+    const usual = ranked.filter(([, count]) => count * 10 >= (ranked[0]?.[1] ?? 0)).slice(0, 14);
+    const times = usual.map(([time]) => time).sort();
+
+    const byCell = new Map<string, number>();
+    for (const item of items) {
+      const minutes = minutesOf(item.startTime.substring(11, 16));
+      const column = times.reduce((best, time) =>
+        Math.abs(minutesOf(time) - minutes) < Math.abs(minutesOf(best) - minutes) ? time : best,
+      );
+      const key = `${(new Date(item.startTime).getDay() + 6) % 7}-${column}`;
+      byCell.set(key, (byCell.get(key) ?? 0) + 1);
+    }
+
+    const max = Math.max(1, ...byCell.values());
     return {
       total: items.length,
+      times,
+      grouped: ranked.length > times.length,
       weekdays: names
-        .map((name, index) => ({ name, count: byDay[index], percent: (byDay[index] / max) * 100 }))
+        .map((name, day) => {
+          const cells = times.map((time) => {
+            const count = byCell.get(`${day}-${time}`) ?? 0;
+            return {
+              count,
+              // Cinco tonos, del más claro al más oscuro; 0 = sin citas
+              level: Math.ceil((count / max) * 5),
+              title: `${name} a las ${time}: ${count} ${count === 1 ? 'cita' : 'citas'}`,
+            };
+          });
+          return { name, cells, count: cells.reduce((sum, cell) => sum + cell.count, 0) };
+        })
         .filter((day, index) => day.count > 0 || index < 6),
-      topHours: [...byHour.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 3)
-        .map(([label, count]) => ({ label, count })),
+      topHours: ranked.slice(0, 3).map(([label, count]) => ({ label, count })),
     };
   });
+
+  readonly expenseBreakdown = computed(() => {
+    const totals = new Map<ExpenseCategory, number>();
+    for (const item of this.expenses()) {
+      totals.set(item.category, (totals.get(item.category) ?? 0) + Number(item.amount || 0));
+    }
+    return [...totals.entries()]
+      .map(([category, amount]) => ({ name: EXPENSE_CATEGORY_LABELS[category], amount: roundMoney(amount) }))
+      .filter((entry) => entry.amount > 0)
+      .sort((a, b) => b.amount - a.amount);
+  });
+
+  /** Porcentaje de `value` sobre `total`, con tope en 100 para dibujar barras. */
+  percentOf(value: number, total: number): number {
+    return total > 0 ? Math.min(100, (value / total) * 100) : 0;
+  }
 
   // EXPORTACIÓN TRIMESTRAL PARA LA GESTORÍA
 
@@ -324,12 +439,49 @@ export class AdminFinanzas {
     this.averageTicket() > 0 ? Math.ceil(this.expensesTotal() / this.averageTicket()) : null,
   );
 
-  readonly chart = computed(() => {
-    const buckets = periodBuckets(this.period(), this.range()).map((bucket) => ({
-      ...bucket,
-      revenue: 0,
-      expenses: 0,
-    }));
+  /** Tramos de la gráfica: días, semanas o meses, según lo largo que sea el periodo. */
+  readonly chartUnit = computed<'día' | 'semana' | 'mes'>(() => {
+    const { start, end } = this.range();
+    const days = Math.round((end.getTime() - start.getTime()) / 86_400_000);
+    return days <= 31 ? 'día' : days <= 125 ? 'semana' : 'mes';
+  });
+
+  readonly chart = computed<EvolutionPoint[]>(() => {
+    const unit = this.chartUnit();
+    const range = this.range();
+    const lastDay = new Date(range.end.getTime() - 1);
+    const sameMonth =
+      range.start.getMonth() === lastDay.getMonth() && range.start.getFullYear() === lastDay.getFullYear();
+    const sameYear = range.start.getFullYear() === lastDay.getFullYear();
+    const weekdays = this.period() === 'week';
+    const buckets: (EvolutionPoint & { end: number })[] = [];
+
+    for (let from = range.start; from < range.end; ) {
+      const [y, m, d] = [from.getFullYear(), from.getMonth(), from.getDate()];
+      const next =
+        unit === 'día'
+          ? new Date(y, m, d + 1)
+          : unit === 'semana'
+            ? new Date(y, m, d + 7 - ((from.getDay() + 6) % 7))
+            : new Date(y, m + 1, 1);
+      const to = next < range.end ? next : range.end;
+
+      let label: string;
+      let title: string;
+      if (unit === 'día') {
+        label = weekdays ? FMT_WEEKDAY.format(from) : sameMonth ? String(d) : FMT_DAY_MONTH.format(from);
+        title = capitalize(FMT_FULL_DAY.format(from));
+      } else if (unit === 'semana') {
+        label = FMT_DAY_MONTH.format(from);
+        title = `${label} – ${FMT_DAY_MONTH.format(new Date(to.getTime() - 1))}`;
+      } else {
+        label = FMT_MONTH.format(from).substring(0, 3) + (sameYear ? '' : ` ${String(y).slice(2)}`);
+        title = capitalize(FMT_FULL_MONTH.format(from));
+      }
+
+      buckets.push({ label, title, start: from.getTime(), end: to.getTime(), revenue: 0, expenses: 0 });
+      from = to;
+    }
 
     const findBucket = (time: number) =>
       buckets.find((bucket) => time >= bucket.start && time < bucket.end);
@@ -345,14 +497,10 @@ export class AdminFinanzas {
       if (bucket) bucket.expenses += Number(expense.amount || 0);
     }
 
-    const max = Math.max(1, ...buckets.map((bucket) => Math.max(bucket.revenue, bucket.expenses)));
-
     return buckets.map((bucket) => ({
-      label: bucket.label,
+      ...bucket,
       revenue: roundMoney(bucket.revenue),
       expenses: roundMoney(bucket.expenses),
-      revenueHeight: (bucket.revenue / max) * 100,
-      expensesHeight: (bucket.expenses / max) * 100,
     }));
   });
 
@@ -361,26 +509,99 @@ export class AdminFinanzas {
     this.loadRecurring();
   }
 
-  setPeriod(period: StatisticsPeriod): void {
+  // PERIODO
+
+  setPeriod(period: FinancePeriod): void {
+    if (period === 'custom') {
+      // Se parte de lo que se estaba viendo
+      const { start, end } = this.range();
+      this.customFrom.set(toDateKey(start));
+      this.customTo.set(toDateKey(new Date(end.getTime() - 1)));
+    } else if (this.period() === 'custom') {
+      this.anchor.set(new Date());
+    } else if (this.isCurrent()) {
+      // Viendo lo actual se sigue en lo actual: del año en curso se pasa a este mes
+      this.anchor.set(new Date());
+    } else {
+      this.anchor.set(this.range().start);
+    }
     this.period.set(period);
+    this.loadPeriod();
+  }
+
+  movePeriod(direction: 1 | -1): void {
+    const { start, end } = this.range();
+    this.anchor.set(direction === 1 ? end : new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1));
+    this.loadPeriod();
+  }
+
+  goToCurrent(): void {
+    this.anchor.set(new Date());
+    this.loadPeriod();
+  }
+
+  setCustomDate(which: 'from' | 'to', value: string): void {
+    // Una fecha a medias o imposible se ignora y se queda la anterior
+    if (!/^20\d\d-\d\d-\d\d$/.test(value)) return;
+    (which === 'from' ? this.customFrom : this.customTo).set(value);
+    // Si se cruzan, la otra fecha se ajusta
+    if (this.customFrom() > this.customTo()) {
+      (which === 'from' ? this.customTo : this.customFrom).set(value);
+    }
+    this.loadPeriod();
+  }
+
+  private loadPeriod(): void {
     this.loadExpenses();
+    this.loadHistoryIfNeeded();
+  }
+
+  /**
+   * Las citas del panel son las de los últimos 13 meses. Para periodos más antiguos, y para
+   * saber si un cliente era nuevo entonces, hace falta todo el historial: se pide una vez.
+   */
+  loadHistoryIfNeeded(): void {
+    const limit = new Date();
+    limit.setMonth(limit.getMonth() - HISTORY_MONTHS);
+    if (this.history() || this.loadingHistory() || this.range().start >= limit) return;
+
+    this.loadingHistory.set(true);
+    this.historyError.set(false);
+    this.api.getAllAppointments(null).subscribe({
+      next: (appointments) => {
+        this.history.set(appointments ?? []);
+        this.loadingHistory.set(false);
+      },
+      error: () => {
+        this.historyError.set(true);
+        this.loadingHistory.set(false);
+      },
+    });
   }
 
   // GASTOS
+
+  /** Al pasar rápido de un periodo a otro solo vale la última respuesta. */
+  private expensesRequest = 0;
 
   loadExpenses(): void {
     const { start, end } = this.range();
     const last = new Date(end.getTime() - 1);
 
+    // Los del periodo anterior no valen para este
+    const request = ++this.expensesRequest;
+    this.expenses.set([]);
     this.loadingExpenses.set(true);
     this.expensesError.set('');
 
     this.api.getExpenses(toDateKey(start), toDateKey(last)).subscribe({
       next: (expenses) => {
+        if (request !== this.expensesRequest) return;
         this.expenses.set(expenses ?? []);
         this.loadingExpenses.set(false);
       },
       error: (error) => {
+        if (request !== this.expensesRequest) return;
         this.expensesError.set(
           error.status === 401 || error.status === 403
             ? 'No tienes permisos para consultar los gastos.'
@@ -634,6 +855,10 @@ export class AdminFinanzas {
     this.api.registerPayment(appointment.id, value as PaymentMethod).subscribe({
       next: (updated) => {
         this.appointmentUpdated.emit(updated);
+        // Las antiguas no están en la lista del panel
+        this.history.update(
+          (items) => items?.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)) ?? null,
+        );
         this.processingPaymentId.set(null);
       },
       error: (error) => {
@@ -646,8 +871,10 @@ export class AdminFinanzas {
   // OBJETIVO
 
   setGoal(value: number | string | null): void {
+    const period = this.period();
+    if (period === 'custom') return;
     const amount = Number(value);
-    const goals = { ...this.goals(), [this.period()]: amount > 0 ? amount : undefined };
+    const goals = { ...this.goals(), [period]: amount > 0 ? amount : undefined };
 
     this.goals.set(goals);
 
@@ -721,7 +948,7 @@ export class AdminFinanzas {
     const option = this.quarterOptions.find((q) => q.key === this.exportQuarter) ?? this.quarterOptions[0];
     const from = toDateKey(option.start);
     const to = toDateKey(new Date(option.end.getTime() - 1));
-    const oldest = this.appointments().reduce(
+    const oldest = this.allAppointments().reduce(
       (min, item) => Math.min(min, new Date(item.startTime).getTime()),
       Number.POSITIVE_INFINITY,
     );
@@ -736,7 +963,7 @@ export class AdminFinanzas {
           `"${String(value ?? '').replaceAll('"', '""')}"`;
         const factor = 1 + this.vatPercent / 100;
 
-        const income = this.appointments()
+        const income = this.allAppointments()
           .filter((item) => item.status === 'COMPLETED')
           .filter((item) => {
             const time = new Date(item.startTime).getTime();

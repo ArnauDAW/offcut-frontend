@@ -428,76 +428,19 @@
 
     <!-- ═════════ CLIENTES ═════════ -->
     @if (activeSection === 'clientes') {
-      <div class="page-heading">
-        <div>
-          <h1>Clientes</h1>
-          <p>{{ clients.length }} {{ clients.length === 1 ? 'cliente' : 'clientes' }}</p>
-        </div>
-        <div class="heading-actions">
-          <button type="button" class="btn btn-refresh" (click)="loadClients()" [disabled]="loadingClients"><app-icon name="refresh" /><span>{{ loadingClients ? 'Actualizando…' : 'Actualizar' }}</span></button>
-          <button type="button" class="btn btn-primary" (click)="openNewClientModal()"><app-icon name="plus" />Nuevo cliente</button>
-        </div>
-      </div>
-
-      <section class="card">
-        <div class="clients-tools">
-          <form class="search" (ngSubmit)="loadClients()">
-            <app-icon name="search" />
-            <input type="search" name="clientSearch" [(ngModel)]="clientSearch" placeholder="Nombre, teléfono o email" aria-label="Buscar clientes" />
-            <button type="submit" class="btn" [disabled]="loadingClients">Buscar</button>
-            @if (clientSearch.trim()) {
-              <button type="button" class="btn btn-ghost" (click)="clientSearch = ''; loadClients()">Limpiar</button>
-            }
-          </form>
-          <div class="segmented" role="group" aria-label="Filtrar clientes">
-            <button type="button" [class.active]="clientFilter === 'all'" (click)="clientFilter = 'all'">Todos</button>
-            <button type="button" [class.active]="clientFilter === 'blocked'" (click)="clientFilter = 'blocked'">Bloqueados ({{ blockedClientsCount }})</button>
-          </div>
-        </div>
-
-        @if (clientsError) {
-          <div class="notice notice-error" role="alert">
-            {{ clientsError }}
-            <button type="button" class="btn btn-sm" (click)="loadClients()" [disabled]="loadingClients">Reintentar</button>
-          </div>
-        } @else if (loadingClients && clients.length === 0) {
-          <div class="empty-state"><span class="spinner"></span><p>Cargando clientes…</p></div>
-        } @else if (visibleClients.length === 0) {
-          <div class="empty-state">
-            <app-icon name="users" />
-            @if (clientFilter === 'blocked') {
-              <h2>No hay clientes bloqueados</h2>
-              <p>Los clientes que bloquees aparecerán aquí para que puedas desbloquearlos.</p>
-            } @else if (clientSearch.trim()) {
-              <h2>Sin resultados</h2>
-              <p>No se han encontrado clientes con ese criterio de búsqueda.</p>
-            } @else {
-              <h2>Todavía no hay clientes</h2>
-              <p>Cuando se registren en la web o los des de alta, aparecerán aquí.</p>
-            }
-          </div>
-        } @else {
-          <ul class="rows clients">
-            @for (client of visibleClients.slice(0, clientsShown); track client.id) {
-              <li [class.blocked]="client.blocked">
-                <span class="avatar" aria-hidden="true">{{ client.name.charAt(0).toUpperCase() }}</span>
-                <span class="row-main">
-                  <strong>{{ client.name }}</strong>
-                  <small class="num">{{ client.phone }}{{ client.email ? ' · ' + client.email : '' }}</small>
-                </span>
-                <span class="chips"><ng-container [ngTemplateOutlet]="clientChips" [ngTemplateOutletContext]="{ $implicit: client, all: false }" /></span>
-                <a class="btn btn-icon btn-ghost" [href]="'tel:' + client.phone" [attr.aria-label]="'Llamar a ' + client.name"><app-icon name="phone" /></a>
-                <button type="button" class="btn btn-sm" (click)="openClientDetails(client)" [attr.aria-label]="'Abrir la ficha de ' + client.name">Ficha</button>
-              </li>
-            }
-          </ul>
-          @if (visibleClients.length > clientsShown) {
-            <div class="more">
-              <button type="button" class="btn" (click)="showMoreClients()">Ver más ({{ visibleClients.length - clientsShown }})</button>
-            </div>
-          }
-        }
-      </section>
+      @defer (on immediate) {
+        <app-admin-clientes
+          [clients]="clients"
+          [appointments]="appointments"
+          [loading]="loadingClients"
+          [error]="clientsError"
+          (refresh)="loadClients()"
+          (create)="openNewClientModal()"
+          (openClient)="openClientDetails($event)"
+        />
+      } @placeholder {
+        <ng-container [ngTemplateOutlet]="moduleLoading" />
+      }
     }
 
     <!-- ═════════ SERVICIOS ═════════ -->
@@ -551,60 +494,15 @@
     }
 
     <!-- ═════════ ACTIVIDAD ═════════ -->
+    <!-- ═════════ MÓDULOS: se descargan al abrirlos ═════════ -->
     @if (activeSection === 'actividad') {
-      <div class="page-heading">
-        <div>
-          <h1>Actividad</h1>
-          <p>Reservas, cambios y cancelaciones, de lo más reciente a lo más antiguo.</p>
-        </div>
-        <button type="button" class="btn btn-refresh" (click)="loadActivity()" [disabled]="loadingActivity"><app-icon name="refresh" /><span>{{ loadingActivity ? 'Actualizando…' : 'Actualizar' }}</span></button>
-      </div>
-
-      @if (activityError) {
-        <div class="notice notice-error" role="alert">{{ activityError }}</div>
+      @defer (on immediate) {
+        <app-admin-actividad [appointments]="appointments" (openAppointment)="selectCalendarAppointment($event)" />
+      } @placeholder {
+        <ng-container [ngTemplateOutlet]="moduleLoading" />
       }
-
-      <section class="card">
-        @if (loadingActivity && activityEvents.length === 0) {
-          <div class="empty-state"><span class="spinner"></span><p>Cargando registro de actividad…</p></div>
-        } @else {
-          <ul class="rows activity">
-            @for (event of activityEvents; track event.id) {
-              <li>
-                <span
-                  class="activity-icon"
-                  [class.red]="event.eventType.includes('CANCELLED') || event.eventType.includes('NO_SHOW')"
-                  [class.green]="event.eventType.includes('CONFIRMED') || event.eventType.includes('COMPLETED')"
-                >
-                  <app-icon
-                    [name]="
-                      event.eventType.includes('CANCELLED') || event.eventType.includes('NO_SHOW')
-                        ? 'close'
-                        : event.eventType.includes('CONFIRMED') || event.eventType.includes('COMPLETED')
-                          ? 'check'
-                          : 'activity'
-                    "
-                  />
-                </span>
-                <span class="row-main">
-                  <strong>{{ formatEventType(event.eventType) }}</strong>
-                  <span>{{ event.description }}</span>
-                  <small>
-                    {{ event.actorName || 'Sistema automático' }}
-                    @if (event.appointmentId) { · Cita #{{ event.appointmentId }} }
-                  </small>
-                </span>
-                <small class="activity-time num">{{ formatDate(event.createdAt) }}<br />{{ formatTime(event.createdAt) }}</small>
-              </li>
-            } @empty {
-              <li class="empty-state"><app-icon name="activity" /><p>Las reservas, confirmaciones y cancelaciones se registrarán aquí automáticamente.</p></li>
-            }
-          </ul>
-        }
-      </section>
     }
 
-    <!-- ═════════ MÓDULOS: se descargan al abrirlos ═════════ -->
     @if (activeSection === 'galeria') {
       @defer (on immediate) {
         <app-admin-galeria />
@@ -800,10 +698,10 @@
   @if (selectedClient; as client) {
     <dialog appModal class="modal sheet" aria-labelledby="client-title" (dismissed)="closeClientDetails()">
       <div class="modal-header">
-        <span class="avatar" aria-hidden="true">{{ client.name.charAt(0).toUpperCase() }}</span>
+        <span class="avatar avatar-lg" aria-hidden="true">{{ initials(client.name) }}</span>
         <div>
           <h2 id="client-title">{{ client.name }}</h2>
-          <p>Cliente #{{ client.id }} · desde {{ formatDate(client.createdAt) }}</p>
+          <p>Desde {{ formatDate(client.createdAt) }} · {{ registrationSourceLabel(client) }}</p>
         </div>
         <ng-container [ngTemplateOutlet]="closeButton" [ngTemplateOutletContext]="{ close: closeClient }" />
       </div>
@@ -815,13 +713,64 @@
         <div class="notice notice-success" role="status">{{ appointmentActionSuccess }}</div>
       }
 
-      <div class="chips"><ng-container [ngTemplateOutlet]="clientChips" [ngTemplateOutletContext]="{ $implicit: client, all: true }" /></div>
+      <div class="chips"><ng-container [ngTemplateOutlet]="clientChips" [ngTemplateOutletContext]="{ $implicit: client }" /></div>
+
+      <div class="client-quick">
+        @if (!client.blocked) {
+          <button type="button" class="btn btn-primary" (click)="openNewAppointmentModal(client.id)"><app-icon name="plus" />Nueva cita</button>
+        }
+        <a class="btn" [href]="'tel:' + client.phone"><app-icon name="phone" />Llamar</a>
+        @if (client.email) {
+          <a class="btn" [href]="'mailto:' + client.email"><app-icon name="mail" />Correo</a>
+        }
+      </div>
 
       <dl class="facts">
-        <div><dt>Teléfono</dt><dd class="num"><a [href]="'tel:' + client.phone">{{ client.phone }}</a></dd></div>
-        <div><dt>Email</dt><dd>{{ client.email || 'Sin correo registrado' }}</dd></div>
+        <div><dt>Teléfono</dt><dd class="num">{{ formatPhone(client.phone) }}</dd></div>
+        <div><dt>Correo</dt><dd>{{ client.email || 'Sin correo' }}</dd></div>
       </dl>
 
+      @if (loadingClientAppointments) {
+        <div class="empty-state"><span class="spinner"></span><p>Cargando sus citas…</p></div>
+      } @else if (clientAppointmentsError) {
+        <div class="notice notice-error" role="alert">
+          No se han podido cargar sus citas.
+          <button type="button" class="btn btn-sm" (click)="openClientDetails(client)">Reintentar</button>
+        </div>
+      } @else {
+        <div class="stats client-stats">
+          <div class="stat"><span>Visitas</span><strong>{{ clientSummary.visits }}</strong></div>
+          <div class="stat"><span>Gastado</span><strong>{{ formatPrice(clientSummary.spent) }}</strong></div>
+          <div class="stat"><span>Viene cada</span><strong>{{ clientSummary.every ? clientSummary.every + ' días' : '—' }}</strong></div>
+          <div class="stat" [class.negative]="clientSummary.noShows >= noShowBlockThreshold"><span>Faltas</span><strong>{{ clientSummary.noShows }}</strong></div>
+        </div>
+        @if (clientSummary.usual) {
+          <p class="hint client-usual">Lo que más pide: <strong>{{ clientSummary.usual }}</strong></p>
+        }
+
+        @if (clientSummary.upcoming.length) {
+          <h3>Próximas citas</h3>
+          <ul class="rows client-history">
+            @for (apt of clientSummary.upcoming; track apt.id) {
+              <li><ng-container [ngTemplateOutlet]="clientAppointment" [ngTemplateOutletContext]="{ $implicit: apt }" /></li>
+            }
+          </ul>
+        }
+
+        <h3>Historial</h3>
+        <ul class="rows client-history">
+          @for (apt of showAllHistory ? clientSummary.past : clientSummary.past.slice(0, 6); track apt.id) {
+            <li><ng-container [ngTemplateOutlet]="clientAppointment" [ngTemplateOutletContext]="{ $implicit: apt }" /></li>
+          } @empty {
+            <li class="empty-state">Todavía no ha tenido ninguna cita.</li>
+          }
+        </ul>
+        @if (!showAllHistory && clientSummary.past.length > 6) {
+          <button type="button" class="link-button" (click)="showAllHistory = true">Ver las {{ clientSummary.past.length }} citas</button>
+        }
+      }
+
+      <h3>Gestionar</h3>
       <div class="client-actions">
         <button type="button" class="btn btn-sm" (click)="renameClient(client)" [disabled]="processingClientId !== null"><app-icon name="edit" />Editar nombre</button>
         <button type="button" class="btn btn-sm" (click)="toggleClientBlocked(client)" [disabled]="processingClientId !== null">
@@ -831,25 +780,6 @@
           <app-icon name="trash" />{{ processingClientId === client.id ? 'Procesando…' : 'Eliminar' }}
         </button>
       </div>
-
-      <h3>Historial de citas</h3>
-      @if (loadingClientAppointments) {
-        <div class="empty-state"><span class="spinner"></span><p>Consultando citas del cliente…</p></div>
-      } @else {
-        <ul class="rows">
-          @for (apt of clientAppointments; track apt.id) {
-            <li>
-              <span class="row-main">
-                <strong>{{ formatDate(apt.startTime) }}, {{ formatTime(apt.startTime) }}</strong>
-                <small>{{ apt.serviceName }}{{ supplementName(apt) ? ' + ' + supplementName(apt) : '' }} · {{ formatPrice(apt.totalPrice) }}</small>
-              </span>
-              <span class="chip" [attr.data-status]="apt.status">{{ getStatusLabel(apt.status) }}</span>
-            </li>
-          } @empty {
-            <li class="empty-state">Este cliente todavía no tiene citas registradas.</li>
-          }
-        </ul>
-      }
     </dialog>
   }
 
@@ -1061,13 +991,21 @@
   </select>
 </ng-template>
 
-<ng-template #clientChips let-client let-all="all">
+<ng-template #clientAppointment let-apt>
+  <button type="button" class="row-main" (click)="selectCalendarAppointment(apt)">
+    <strong>{{ formatDate(apt.startTime) }}, {{ formatTime(apt.startTime) }}</strong>
+    <small>{{ apt.serviceName }}{{ supplementName(apt) ? ' + ' + supplementName(apt) : '' }} · {{ formatPrice(apt.totalPrice) }}</small>
+  </button>
+  <span class="chip" [attr.data-status]="apt.status">{{ getStatusLabel(apt.status) }}</span>
+</ng-template>
+
+<ng-template #clientChips let-client>
   @if (client.blocked) {
     <span class="chip red"><app-icon name="ban" />Bloqueado</span>
   }
   @if (clientNoShows(client); as noShows) {
     <span class="chip" [class.amber]="noShows < noShowBlockThreshold" [class.red]="noShows >= noShowBlockThreshold" title="Citas en las que no se presentó">
-      {{ noShows }} {{ noShows === 1 ? 'no presentado' : 'no presentados' }}
+      {{ noShows }} {{ noShows === 1 ? 'falta' : 'faltas' }}
     </span>
   }
   @if (client.nameLocked) {
@@ -1076,9 +1014,6 @@
   <span class="chip" [class.green]="client.active && client.phoneVerified" [class.amber]="!client.active || !client.phoneVerified">
     {{ client.active ? (client.phoneVerified ? 'Verificado' : 'Sin verificar') : 'Pendiente de activar' }}
   </span>
-  @if (all) {
-    <span class="chip">Alta: {{ registrationSourceLabel(client) }}</span>
-  }
 </ng-template>
 
 <ng-template #row let-appointment let-day="day">

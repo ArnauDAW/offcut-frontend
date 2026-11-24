@@ -1,0 +1,265 @@
+:host {
+  display: block;
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 4px;
+  color: var(--p-muted);
+  font-size: 13px;
+}
+
+.key {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.key-revenue,
+.bar-revenue,
+.marker-revenue {
+  background: var(--c-revenue);
+}
+
+.key-expense,
+.bar-expense,
+.marker-expense {
+  background: var(--c-expense);
+}
+
+.frame {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 260px 24px;
+  column-gap: 10px;
+  padding-top: 8px;
+}
+
+.axis-y {
+  position: relative;
+  min-width: 54px;
+  color: var(--p-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.axis-y span {
+  position: absolute;
+  right: 0;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.plot {
+  position: relative;
+  border-radius: 6px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.plot:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
+.grid-line {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--p-line-soft);
+}
+
+.grid-line.base {
+  background: #cfccc4;
+}
+
+svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+
+.area {
+  fill: var(--c-revenue);
+  opacity: 0.12;
+}
+
+.line {
+  fill: none;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.line-revenue {
+  stroke: var(--c-revenue);
+}
+
+.line-expense {
+  stroke: var(--c-expense);
+}
+
+.marker {
+  position: absolute;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--p-surface);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.crosshair {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #b9b6ae;
+}
+
+.columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.column {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  transition: opacity 0.15s;
+}
+
+.column.dim {
+  opacity: 0.4;
+}
+
+.col-bar {
+  flex: none;
+  width: min(36%, 22px);
+  border-radius: 4px 4px 0 0;
+  transition: height 0.3s ease;
+}
+
+.axis-x {
+  position: relative;
+  grid-column: 2;
+  color: var(--p-muted);
+  font-size: 12px;
+}
+
+.axis-x span {
+  position: absolute;
+  top: 8px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.tip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  padding: 10px 14px;
+  border: 1px solid var(--p-line);
+  border-radius: 10px;
+  background: var(--p-surface);
+  box-shadow: 0 8px 24px rgb(47 49 54 / 14%);
+  color: var(--p-muted);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(14px);
+}
+
+.tip-left {
+  transform: translateX(calc(-100% - 14px));
+}
+
+.tip strong {
+  color: var(--p-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.tip .tip-total {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--p-line-soft);
+}
+
+.table-view {
+  margin-top: 12px;
+  color: var(--p-muted);
+  font-size: 13px;
+}
+
+.table-view summary {
+  width: fit-content;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.table-scroll {
+  overflow: auto;
+  max-height: 260px;
+  margin-top: 8px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--p-line-soft);
+  font-weight: 500;
+  text-align: right;
+}
+
+th:first-child {
+  text-align: left;
+}
+
+td {
+  color: var(--p-text);
+}
+
+@media (max-width: 640px) {
+  .frame {
+    grid-template-rows: 210px 24px;
+    column-gap: 6px;
+  }
+
+  .axis-y {
+    min-width: 46px;
+    font-size: 11px;
+  }
+
+  .axis-x {
+    font-size: 11px;
+  }
+
+  .segmented {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .col-bar,
+  .column {
+    transition: none;
+  }
+}

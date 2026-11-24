@@ -347,8 +347,10 @@ export class SalonServiceApi {
     return this.http.patch<void>(`${this.apiUrl}/${id}/deactivate`, {});
   }
 
-  getAdminActivity(): Observable<ActivityEvent[]> {
-    return this.http.get<ActivityEvent[]>(this.activityUrl);
+  /** De lo más reciente a lo más antiguo, de 100 en 100. */
+  getAdminActivity(page = 0): Observable<ActivityEvent[]> {
+    const params = new HttpParams().set('page', page);
+    return this.http.get<ActivityEvent[]>(this.activityUrl, { params });
   }
 
   // Citas y disponibilidad

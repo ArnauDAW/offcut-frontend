@@ -593,46 +593,10 @@
   text-underline-offset: 3px;
 }
 
-/* CLIENTES, SERVICIOS Y ACTIVIDAD */
-.clients-tools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.search {
-  position: relative;
-  display: flex;
-  flex: 1 1 320px;
-  gap: 8px;
-  max-width: 520px;
-}
-
-.search > app-icon {
-  position: absolute;
-  top: 11px;
-  left: 12px;
-  color: var(--p-muted);
-}
-
-.admin .search input {
-  padding-left: 40px;
-}
-
-.clients .blocked .avatar,
-.clients .blocked .row-main,
+/* SERVICIOS Y FICHA DE CLIENTE */
 .services .inactive .row-main,
 .services .inactive .row-amount {
   opacity: 0.6;
-}
-
-.clients .row-main small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .services .row-amount {
@@ -642,38 +606,6 @@
 
 .admin .services .row-buttons {
   flex: 0 0 196px;
-}
-
-.activity-icon {
-  display: grid;
-  flex: none;
-  align-self: flex-start;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--p-sunken);
-  color: var(--p-muted);
-}
-
-.activity-icon app-icon {
-  width: 17px;
-  height: 17px;
-}
-
-.activity-icon.green {
-  background: var(--p-green-tint);
-  color: var(--p-green);
-}
-
-.activity-icon.red {
-  background: var(--p-red-tint);
-  color: var(--p-red);
-}
-
-.admin .activity-time {
-  align-self: flex-start;
-  text-align: right;
 }
 
 .account {
@@ -712,11 +644,60 @@
   margin-bottom: 6px;
 }
 
-.client-actions {
+.client-actions,
+.client-quick {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 24px;
+}
+
+.client-quick {
+  margin: 16px 0;
+}
+
+.admin .sheet h3 {
+  margin: 24px 0 4px;
+}
+
+.admin .sheet h3 + .client-actions {
+  margin-top: 10px;
+}
+
+.admin .avatar-lg {
+  width: 56px;
+  height: 56px;
+  font-size: 19px;
+}
+
+.admin .client-stats {
+  grid-template-columns: 1fr 1fr;
+}
+
+.admin .client-stats .stat {
+  padding: 12px 16px;
+}
+
+.admin .client-stats .stat strong {
+  font-size: 20px;
+}
+
+.admin .client-usual {
+  margin-top: 12px;
+}
+
+.admin .client-history button.row-main {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin .client-history button.row-main:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .field-heading {

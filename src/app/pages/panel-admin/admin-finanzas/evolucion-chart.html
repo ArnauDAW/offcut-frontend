@@ -1,0 +1,106 @@
+<div class="card-heading">
+  <div>
+    <h2>Ingresos y gastos</h2>
+    <div class="legend">
+      <span><i class="key key-revenue"></i>Ingresos</span>
+      <span><i class="key key-expense"></i>Gastos</span>
+    </div>
+  </div>
+  <div class="segmented" role="group" aria-label="Cómo ver la gráfica">
+    <button type="button" [class.active]="mode() === 'total'" [attr.aria-pressed]="mode() === 'total'" (click)="mode.set('total')">Acumulado</button>
+    <button type="button" [class.active]="mode() === 'each'" [attr.aria-pressed]="mode() === 'each'" (click)="mode.set('each')">Por {{ unit() }}</button>
+  </div>
+</div>
+
+<div class="frame">
+  <div class="axis-y" aria-hidden="true">
+    @for (tick of ticks(); track tick) {
+      <span [style.top.%]="y(tick)">{{ axis(tick) }}</span>
+    }
+  </div>
+
+  <div
+    class="plot"
+    tabindex="0"
+    role="img"
+    [attr.aria-label]="chartLabel()"
+    (pointermove)="onMove($event)"
+    (pointerdown)="onMove($event)"
+    (pointerleave)="active.set(null)"
+    (focus)="onFocus()"
+    (blur)="active.set(null)"
+    (keydown)="onKey($event)"
+  >
+    @for (tick of ticks(); track tick) {
+      <i class="grid-line" [class.base]="tick === 0" [style.top.%]="y(tick)"></i>
+    }
+
+    @if (mode() === 'total') {
+      @if (active() !== null) {
+        <i class="crosshair" [style.left.%]="x(markerIndex())"></i>
+      }
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path class="area" [attr.d]="revenueArea()" />
+        <path class="line line-expense" [attr.d]="expensesLine()" />
+        <path class="line line-revenue" [attr.d]="revenueLine()" />
+      </svg>
+      @if (marker(); as point) {
+        <i class="marker marker-expense" [style.left.%]="x(markerIndex())" [style.top.%]="y(point.expenses)"></i>
+        <i class="marker marker-revenue" [style.left.%]="x(markerIndex())" [style.top.%]="y(point.revenue)"></i>
+      }
+    } @else {
+      <div class="columns">
+        @for (item of series(); track item.start; let i = $index) {
+          <div class="column" [class.dim]="active() !== null && active() !== i">
+            <i class="col-bar bar-revenue" [style.height.%]="100 - y(item.revenue)"></i>
+            <i class="col-bar bar-expense" [style.height.%]="100 - y(item.expenses)"></i>
+          </div>
+        }
+      </div>
+    }
+
+    @if (activePoint(); as point) {
+      <div class="tip" [class.tip-left]="x(markerIndex()) > 50" [style.left.%]="x(markerIndex())">
+        <small>{{ point.title }}</small>
+        <p><i class="key key-revenue"></i><strong>{{ formatPrice(point.revenue) }}</strong> ingresos</p>
+        <p><i class="key key-expense"></i><strong>{{ formatPrice(point.expenses) }}</strong> gastos</p>
+        <p class="tip-total">
+          <strong>{{ formatPrice(point.revenue - point.expenses) }}</strong>
+          {{ mode() === 'total' ? 'beneficio hasta aquí' : 'diferencia' }}
+        </p>
+      </div>
+    }
+  </div>
+
+  <div class="axis-x" aria-hidden="true">
+    @for (point of points(); track point.start; let i = $index) {
+      @if (showLabel(i)) {
+        <span [style.left.%]="x(i)">{{ point.label }}</span>
+      }
+    }
+  </div>
+</div>
+
+<details class="table-view">
+  <summary>Ver en una tabla</summary>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Ingresos y gastos en tabla">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{{ mode() === 'total' ? 'Hasta' : 'Tramo' }}</th>
+          <th scope="col">Ingresos</th>
+          <th scope="col">Gastos</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of drawn(); track item.start) {
+          <tr>
+            <th scope="row">{{ item.title }}</th>
+            <td>{{ formatPrice(item.revenue) }}</td>
+            <td>{{ formatPrice(item.expenses) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</details>

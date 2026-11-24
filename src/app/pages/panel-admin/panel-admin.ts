@@ -6,7 +6,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   AdminClient,
   AdminSchedule,
-  ActivityEvent,
   AppointmentResponse,
   SalonService,
   SalonServiceRequest,
@@ -29,6 +28,9 @@ import {
   priceOf,
   roundMoney,
 } from './admin-stats';
+import { AdminActividad } from './admin-actividad/admin-actividad';
+import { AdminClientes } from './admin-clientes/admin-clientes';
+import { formatPhone, initials } from './client-format';
 import { AdminFinanzas } from './admin-finanzas/admin-finanzas';
 import { AdminGaleria } from './admin-galeria/admin-galeria';
 import { RescheduleDialog } from '../../shared/components/reschedule-dialog/reschedule-dialog';
@@ -97,6 +99,8 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
     FormsModule,
     DecimalPipe,
     NgTemplateOutlet,
+    AdminActividad,
+    AdminClientes,
     AdminFinanzas,
     AdminGaleria,
     AdminHorario,
@@ -182,7 +186,6 @@ export class PanelAdmin {
   clients: AdminClient[] = [];
   loadingClients = false;
   clientsError = '';
-  clientSearch = '';
 
   // CATÁLOGO DE SERVICIOS
   services: SalonService[] = [];
@@ -193,10 +196,6 @@ export class PanelAdmin {
   showServiceForm = false;
   serviceForm: SalonServiceRequest = this.emptyServiceForm();
 
-  // REGISTRO PERSISTENTE DE ACTIVIDAD
-  activityEvents: ActivityEvent[] = [];
-  loadingActivity = false;
-  activityError = '';
 
   appointmentSearch = '';
   appointmentStatusFilter = 'ALL';
@@ -206,6 +205,10 @@ export class PanelAdmin {
   selectedClient: AdminClient | null = null;
   clientAppointments: AppointmentResponse[] = [];
   loadingClientAppointments = false;
+  clientAppointmentsError = false;
+  showAllHistory = false;
+  readonly initials = initials;
+  readonly formatPhone = formatPhone;
 
   // NUEVA CITA PRESENCIAL (ADMIN)
   showNewAppointmentModal = false;
@@ -535,7 +538,6 @@ export class PanelAdmin {
 
     if (section === 'clientes') this.loadClients();
     if (section === 'servicios') this.loadServices();
-    if (section === 'actividad') this.loadActivity();
     if (section === 'cuenta') this.loadAccount();
   }
 
@@ -549,7 +551,7 @@ export class PanelAdmin {
     this.loadingClients = true;
     this.clientsError = '';
 
-    this.salonService.getAdminClients(this.clientSearch).pipe(refreshView(this.cdr)).subscribe({
+    this.salonService.getAdminClients().pipe(refreshView(this.cdr)).subscribe({
       next: (clients) => {
         this.clients = clients ?? [];
         this.loadingClients = false;
@@ -757,38 +759,6 @@ export class PanelAdmin {
       });
   }
 
-  loadActivity(): void {
-    if (this.loadingActivity) return;
-    this.loadingActivity = true;
-    this.activityError = '';
-    this.salonService.getAdminActivity().pipe(refreshView(this.cdr)).subscribe({
-      next: (events) => { this.activityEvents = events ?? []; this.loadingActivity = false; },
-      error: (error) => { this.activityError = error.status === 401 || error.status === 403 ? 'No tienes permisos para consultar la actividad.' : 'No se ha podido cargar el registro de actividad.'; this.loadingActivity = false; },
-    });
-  }
-
-  formatEventType(type: string): string {
-    const labels: Record<string, string> = {
-      APPOINTMENT_CREATED: 'Nueva reserva web',
-      APPOINTMENT_CREATED_IN_PERSON: 'Cita presencial creada',
-      APPOINTMENT_CANCELLED_BY_ADMIN: 'Cita cancelada por administración',
-      APPOINTMENT_CANCELLED_BY_CLIENT: 'Cita cancelada por el cliente',
-      APPOINTMENT_RESCHEDULED_BY_ADMIN: 'Cita cambiada de hora por administración',
-      APPOINTMENT_RESCHEDULED_BY_CLIENT: 'Cita cambiada de hora por el cliente',
-      CLIENT_CREATED_IN_PERSON: 'Cliente dado de alta en la barbería',
-      APPOINTMENT_CONFIRMED: 'Cita confirmada',
-      APPOINTMENT_AUTO_CONFIRMED: 'Cita confirmada automáticamente',
-      APPOINTMENT_AUTO_COMPLETED: 'Cita completada automáticamente',
-      APPOINTMENT_COMPLETED_BY_ADMIN: 'Cita completada',
-      APPOINTMENT_NO_SHOW: 'Cliente no presentado',
-      APPOINTMENT_PAYMENT_REGISTERED: 'Cobro registrado',
-      APPOINTMENT_PAYMENT_REMOVED: 'Cobro eliminado',
-      GALLERY_IMAGE_UPLOADED: 'Imagen añadida a la galería',
-      GALLERY_IMAGE_DELETED: 'Imagen eliminada de la galería',
-    };
-    return labels[type] ?? type.replaceAll('_', ' ').toLocaleLowerCase('es');
-  }
-
   loadAppointments(): void {
     if (this.loadingAppointments) {
       return;
@@ -848,14 +818,9 @@ export class PanelAdmin {
 
   // Los listados largos se pintan por tramos
   appointmentsShown = PAGE_SIZE;
-  clientsShown = PAGE_SIZE;
 
   showMoreAppointments(): void {
     this.appointmentsShown += PAGE_SIZE;
-  }
-
-  showMoreClients(): void {
-    this.clientsShown += PAGE_SIZE;
   }
 
   clearAppointmentFilters(): void {
@@ -1116,20 +1081,7 @@ export class PanelAdmin {
 
   // GESTIÓN DE CLIENTES: NOMBRE, BLOQUEO Y ELIMINACIÓN
 
-  clientFilter: 'all' | 'blocked' = 'all';
   processingClientId: number | null = null;
-
-  get visibleClients(): AdminClient[] {
-    return this.memo('visibleClients', [this.clients, this.clientFilter], () =>
-      this.clientFilter === 'blocked' ? this.clients.filter((c) => c.blocked) : this.clients,
-    );
-  }
-
-  get blockedClientsCount(): number {
-    return this.memo('blockedClientsCount', [this.clients], () =>
-      this.clients.filter((c) => c.blocked).length,
-    );
-  }
 
   /** Clientes a los que se puede reservar cita (los bloqueados no). */
   get bookableClients(): AdminClient[] {
@@ -1244,16 +1196,57 @@ export class PanelAdmin {
   openClientDetails(client: AdminClient): void {
     this.selectedClient = client;
     this.loadingClientAppointments = true;
+    this.clientAppointmentsError = false;
+    this.showAllHistory = false;
     this.clientAppointments = [];
+    this.appointmentActionError = '';
+    this.appointmentActionSuccess = '';
     this.salonService.getAdminClientAppointments(client.id).pipe(refreshView(this.cdr)).subscribe({
       next: (res) => {
+        // Se puede haber abierto otra ficha mientras tanto
+        if (this.selectedClient?.id !== client.id) return;
         this.clientAppointments = res ?? [];
         this.loadingClientAppointments = false;
       },
       error: (err) => {
         console.error('Error al cargar historial del cliente:', err);
+        if (this.selectedClient?.id !== client.id) return;
+        this.clientAppointmentsError = true;
         this.loadingClientAppointments = false;
       },
+    });
+  }
+
+  /** Lo importante de un cliente, a partir de todas sus citas. */
+  get clientSummary() {
+    return this.memo('clientSummary', [this.clientAppointments, this.minute], () => {
+      const now = Date.now();
+      const items = [...this.clientAppointments].sort((a, b) => b.startTime.localeCompare(a.startTime));
+      const upcoming = items
+        .filter((item) => this.isActive(item) && new Date(item.endTime).getTime() > now)
+        .reverse();
+      const done = items.filter((item) => item.status === 'COMPLETED');
+
+      const services = new Map<string, number>();
+      for (const item of done) {
+        const supplement = this.supplementName(item);
+        const name = item.serviceName + (supplement ? ` + ${supplement}` : '');
+        services.set(name, (services.get(name) ?? 0) + 1);
+      }
+
+      const first = done[done.length - 1];
+      const days = first ? (new Date(done[0].startTime).getTime() - new Date(first.startTime).getTime()) / 86_400_000 : 0;
+
+      return {
+        upcoming,
+        past: items.filter((item) => !upcoming.includes(item)),
+        visits: done.length,
+        spent: done.reduce((sum, item) => sum + priceOf(item), 0),
+        noShows: items.filter((item) => item.status === 'NO_SHOW').length,
+        // Con tres visitas ya se ve una costumbre
+        every: done.length >= 3 ? Math.round(days / (done.length - 1)) : 0,
+        usual: done.length >= 3 ? [...services.entries()].sort((a, b) => b[1] - a[1])[0][0] : '',
+      };
     });
   }
 
@@ -1264,7 +1257,8 @@ export class PanelAdmin {
 
   // NUEVA CITA PRESENCIAL (ADMIN)
 
-  openNewAppointmentModal(): void {
+  /** Desde una ficha, con el cliente ya elegido. */
+  openNewAppointmentModal(clientId: number | null = null): void {
     if (this.clients.length === 0) {
       this.loadClients();
     }
@@ -1273,8 +1267,8 @@ export class PanelAdmin {
     }
     const today = this.getLocalDateKey(new Date());
     this.newAppointmentForm = {
-      // Se elige a mano: con un cliente ya puesto es fácil reservar al equivocado
-      clientId: null,
+      // Si no viene de una ficha se elige a mano: con uno ya puesto es fácil equivocarse
+      clientId,
       serviceId: this.services.find((service) => service.active)?.id ?? null,
       date: today,
       time: '',
@@ -1443,6 +1437,9 @@ export class PanelAdmin {
         this.appointments = [...this.appointments, created].sort(
           (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
         );
+        if (this.selectedClient?.id === created.clientId) {
+          this.clientAppointments = [...this.clientAppointments, created];
+        }
         this.appointmentActionSuccess = `Cita #${created.id} creada para ${created.clientName}.`;
         this.closeNewAppointmentModal();
       },

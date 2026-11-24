@@ -1,0 +1,139 @@
+<div class="page-heading">
+  <div>
+    <h1>Actividad</h1>
+    <p>
+      @if (newCount() > 0) {
+        {{ newCount() }} {{ newCount() === 1 ? 'novedad' : 'novedades' }} de tus clientes desde tu última visita.
+      } @else {
+        Lo que ha pasado en la barbería, de lo más reciente a lo más antiguo.
+      }
+    </p>
+  </div>
+  <button type="button" class="btn btn-refresh" (click)="load()" [disabled]="loading()">
+    <app-icon name="refresh" /><span>{{ loading() ? 'Actualizando…' : 'Actualizar' }}</span>
+  </button>
+</div>
+
+@if (error()) {
+  <div class="notice notice-error" role="alert">{{ error() }}</div>
+}
+
+<div class="tools">
+  <div class="find">
+    <app-icon name="search" />
+    <input
+      type="search"
+      placeholder="Cliente, servicio o número de cita"
+      aria-label="Buscar en la actividad"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    />
+  </div>
+  <label class="toggle">
+    <input type="checkbox" [checked]="onlyClients()" (change)="onlyClients.set($any($event.target).checked)" />
+    <span class="track"></span>
+    Solo lo que hacen los clientes
+  </label>
+</div>
+
+<div class="pills" role="group" aria-label="Tipo de movimiento">
+  @for (filter of filters; track filter.id) {
+    <button
+      type="button"
+      [class.active]="category() === filter.id"
+      [attr.aria-pressed]="category() === filter.id"
+      (click)="category.set(filter.id)"
+    >
+      {{ filter.label }} <b>{{ counts()[filter.id] ?? 0 }}</b>
+    </button>
+  }
+</div>
+
+@if (loading() && events().length === 0) {
+  <div class="card empty-state"><span class="spinner"></span><p>Cargando la actividad…</p></div>
+} @else {
+  @for (day of days(); track day.key) {
+    <section class="day">
+      <header>
+        <h2>{{ day.title }}</h2>
+        <small>{{ day.summary }}</small>
+      </header>
+      <ul class="card timeline">
+        @for (row of day.rows; track row.id) {
+          <li [class.new]="row.isNew">
+            <span class="bullet" [attr.data-tone]="row.type.tone"><app-icon [name]="row.type.icon" /></span>
+
+            @if (row.grouped.length) {
+              <button type="button" class="body" [attr.aria-expanded]="expanded().has(row.id)" (click)="toggleGroup(row)">
+                <span class="line"><strong>{{ row.grouped.length }}</strong> {{ row.type.group }}</span>
+                <small>{{ expanded().has(row.id) ? 'Ocultar' : 'Ver cuáles' }}</small>
+              </button>
+            } @else if (row.appointment) {
+              <button type="button" class="body" (click)="openAppointment.emit(row.appointment)">
+                <span class="line">
+                  <strong>{{ row.who }}</strong> {{ row.text }}
+                  @if (row.isNew) {
+                    <span class="chip new-chip">Nuevo</span>
+                  }
+                </span>
+                <small>{{ row.detail }}</small>
+              </button>
+            } @else {
+              <div class="body">
+                <span class="line">
+                  @if (row.who) {
+                    <strong>{{ row.who }}</strong>
+                  }
+                  {{ row.text }}
+                  @if (row.isNew) {
+                    <span class="chip new-chip">Nuevo</span>
+                  }
+                </span>
+                @if (row.detail) {
+                  <small>{{ row.detail }}</small>
+                }
+              </div>
+            }
+
+            <time class="num" [attr.datetime]="row.createdAt">{{ row.time }}</time>
+
+            @if (row.grouped.length && expanded().has(row.id)) {
+              <ul class="group">
+                @for (item of row.grouped; track item.id) {
+                  <li>
+                    @if (item.appointment; as appointment) {
+                      <button type="button" (click)="openAppointment.emit(appointment)">
+                        <span>{{ item.who }}{{ item.type.category === 'payment' ? ' ' + item.text : '' }}</span>
+                        <small>{{ item.detail }}</small>
+                      </button>
+                    } @else {
+                      <span>{{ item.text }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <div class="card empty-state">
+      <app-icon name="activity" />
+      @if (filtering()) {
+        <p>Nada con estos filtros en lo que hay cargado.</p>
+        <button type="button" class="btn" (click)="clearFilters()">Quitar filtros</button>
+      } @else if (!error()) {
+        <p>Las reservas, los cambios y las cancelaciones saldrán aquí.</p>
+      }
+    </div>
+  }
+
+  @if (hasMore()) {
+    <div class="more">
+      <button type="button" class="btn" (click)="loadMore()" [disabled]="loadingMore()">
+        {{ loadingMore() ? 'Cargando…' : 'Ver actividad anterior' }}
+      </button>
+    </div>
+  }
+}

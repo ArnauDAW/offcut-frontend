@@ -1,0 +1,116 @@
+<div class="page-heading">
+  <div>
+    <h1>Clientes</h1>
+    <p>{{ clients().length }} {{ clients().length === 1 ? 'cliente' : 'clientes' }}</p>
+  </div>
+  <div class="heading-actions">
+    <button type="button" class="btn btn-refresh" (click)="refresh.emit()" [disabled]="loading()">
+      <app-icon name="refresh" /><span>{{ loading() ? 'Actualizando…' : 'Actualizar' }}</span>
+    </button>
+    <button type="button" class="btn btn-primary" (click)="create.emit()"><app-icon name="plus" />Nuevo cliente</button>
+  </div>
+</div>
+
+@if (error()) {
+  <div class="notice notice-error" role="alert">
+    {{ error() }}
+    <button type="button" class="btn btn-sm" (click)="refresh.emit()" [disabled]="loading()">Reintentar</button>
+  </div>
+}
+
+<div class="tools">
+  <div class="find">
+    <app-icon name="search" />
+    <input
+      type="search"
+      placeholder="Nombre, teléfono o correo"
+      aria-label="Buscar clientes"
+      [value]="search()"
+      (input)="setSearch($any($event.target).value)"
+    />
+  </div>
+  <label class="sort">
+    <span>Ordenar por</span>
+    <select [value]="sort()" (change)="sort.set($any($event.target).value)">
+      <option value="name">Nombre</option>
+      <option value="last">Última visita</option>
+      <option value="visits">Más visitas</option>
+      <option value="spent">Más gasto</option>
+      <option value="newest">Más recientes</option>
+    </select>
+  </label>
+</div>
+
+<div class="pills" role="group" aria-label="Filtrar clientes">
+  @for (item of filters; track item.id) {
+    <button
+      type="button"
+      [class.active]="filter() === item.id"
+      [attr.aria-pressed]="filter() === item.id"
+      (click)="setFilter(item.id)"
+    >
+      {{ item.label }} <b>{{ counts()[item.id] }}</b>
+    </button>
+  }
+</div>
+
+@if (hints[filter()]; as hint) {
+  <p class="hint filter-hint">{{ hint }}</p>
+}
+
+@if (loading() && clients().length === 0) {
+  <div class="card empty-state"><span class="spinner"></span><p>Cargando clientes…</p></div>
+} @else if (visible().length === 0) {
+  <div class="card empty-state">
+    <app-icon name="users" />
+    @if (clients().length === 0) {
+      <h2>Todavía no hay clientes</h2>
+      <p>Cuando se registren en la web o los des de alta, aparecerán aquí.</p>
+    } @else {
+      <h2>Ningún cliente</h2>
+      <p>{{ search().trim() ? 'No hay nadie con esa búsqueda.' : 'No hay nadie en este grupo.' }}</p>
+      <button type="button" class="btn" (click)="clear()">Ver todos</button>
+    }
+  </div>
+} @else {
+  <section class="card list">
+    <div class="head" aria-hidden="true">
+      <span>Cliente</span><span>Última visita</span><span>Próxima cita</span><span class="right">Visitas</span><span class="right">Gasto</span><span></span>
+    </div>
+    <ul>
+      @for (row of visible().slice(0, shown()); track row.client.id) {
+        <li [class.blocked]="row.client.blocked">
+          <button type="button" class="who" (click)="openClient.emit(row.client)" [attr.aria-label]="'Abrir la ficha de ' + row.client.name">
+            <span class="avatar" aria-hidden="true">{{ row.initials }}</span>
+            <span class="name">
+              <strong>{{ row.client.name }}</strong>
+              <small class="num">{{ row.phone }}</small>
+              <span class="chips">
+                @if (row.client.blocked) {
+                  <span class="chip red"><app-icon name="ban" />Bloqueado</span>
+                }
+                @if (row.noShows > 0) {
+                  <span class="chip" [class.amber]="row.noShows < 3" [class.red]="row.noShows >= 3">{{ row.noShows }} {{ row.noShows === 1 ? 'falta' : 'faltas' }}</span>
+                }
+                @if (!row.client.active) {
+                  <span class="chip">Sin activar</span>
+                }
+              </span>
+            </span>
+          </button>
+          <span class="cell last" data-label="Última visita">{{ row.lastText || 'Aún no ha venido' }}</span>
+          <span class="cell next" data-label="Próxima cita" [class.none]="!row.nextText">{{ row.nextText || '—' }}</span>
+          <span class="cell right num visits">{{ row.visits }}</span>
+          <span class="cell right num spent">{{ formatPrice(row.spent) }}</span>
+          <a class="btn btn-icon btn-ghost call" [href]="'tel:' + row.client.phone" [attr.aria-label]="'Llamar a ' + row.client.name"><app-icon name="phone" /></a>
+        </li>
+      }
+    </ul>
+    @if (visible().length > shown()) {
+      <div class="more">
+        <button type="button" class="btn" (click)="showMore()">Ver más ({{ visible().length - shown() }})</button>
+      </div>
+    }
+  </section>
+  <p class="hint note">Visitas y gasto de los últimos 13 meses. En la ficha está todo el historial.</p>
+}
