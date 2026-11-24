@@ -269,3 +269,16 @@ h3 {
     gap: 10px;
   }
 }
+
+/* Seis indicadores: de seis en seis o de tres en tres, para que no quede un hueco */
+@media (min-width: 861px) {
+  section.stats {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 861px) and (max-width: 1350px) {
+  section.stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

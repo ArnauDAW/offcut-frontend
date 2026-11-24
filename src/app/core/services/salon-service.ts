@@ -171,6 +171,8 @@ export interface CreateAdminAppointmentRequest {
   startTime: string;
   beardSupplement: BeardSupplement;
   notes?: string;
+  /** A cualquier hora: no se miran el horario, los cierres ni los bloqueos. */
+  outsideHours?: boolean;
 }
 
 export type PaymentMethod = 'CASH' | 'CARD' | 'BIZUM';

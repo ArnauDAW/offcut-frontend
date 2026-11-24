@@ -943,12 +943,23 @@
           <input type="date" name="date" [(ngModel)]="newAppointmentForm.date" (ngModelChange)="onNewAppointmentDateChange()" required />
         </label>
 
-        <div class="field" role="group" aria-label="Hora disponible">
-          <span>Hora</span>
-          @if (loadingSlots) {
+        <div class="field" role="group" aria-label="Hora de la cita">
+          <span class="field-heading">
+            Hora
+            <button type="button" class="link-button" (click)="toggleCustomTime()">
+              {{ customTime ? 'Ver horas del horario' : 'Otra hora' }}
+            </button>
+          </span>
+          @if (customTime) {
+            <input type="time" name="time" [(ngModel)]="newAppointmentForm.time" required aria-label="Hora a mano" />
+            <p class="hint">
+              Vale cualquier hora, aunque esté fuera del horario o sea un día cerrado. Solo la ves tú y el cliente de la
+              cita; los demás no pueden reservar a esa hora.
+            </p>
+          } @else if (loadingSlots) {
             <p class="hint">Consultando disponibilidad…</p>
           } @else if (availableSlotsForDate.length === 0) {
-            <p class="hint">Sin horas libres para este día.</p>
+            <p class="hint">Sin horas libres para este día. Con «Otra hora» puedes poner la que quieras.</p>
           } @else {
             <div class="slots">
               @for (slot of availableSlotsForDate; track slot) {
@@ -973,7 +984,7 @@
 
         <div class="modal-actions">
           <button type="button" class="btn" (click)="closeNewAppointmentModal()">Cancelar</button>
-          <button type="submit" class="btn btn-primary" [disabled]="submittingNewAppointment || loadingSlots || availableSlotsForDate.length === 0">
+          <button type="submit" class="btn btn-primary" [disabled]="submittingNewAppointment || (customTime ? !newAppointmentForm.time : loadingSlots || availableSlotsForDate.length === 0)">
             {{ submittingNewAppointment ? 'Creando cita…' : 'Confirmar y reservar' }}
           </button>
         </div>

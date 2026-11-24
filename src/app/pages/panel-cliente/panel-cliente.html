@@ -127,7 +127,7 @@
                   <span [class.done]="stamp"><app-icon [name]="stamp ? 'check' : 'scissors'" /></span>
                 }
               </div>
-              <small>{{ 'Cada {every} cortes, el siguiente con descuento. Llevas {completed} en total.' | t: { every: loyalty!.every, completed: loyalty!.completed } }}</small>
+              <small>{{ 'Cada {prev} cortes, el siguiente con descuento. Llevas {completed} en total.' | t: { prev: loyalty!.every - 1, completed: loyalty!.completed } }}</small>
             </article>
           }
 

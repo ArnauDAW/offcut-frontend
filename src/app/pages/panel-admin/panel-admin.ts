@@ -222,6 +222,8 @@ export class PanelAdmin {
   newAppointmentSuccess = '';
   loadingSlots = false;
   availableSlotsForDate: string[] = [];
+  /** Cita a una hora libre elegida a mano, aunque la barbería esté cerrada. */
+  customTime = false;
   newAppointmentForm = {
     clientId: null as number | null,
     serviceId: null as number | null,
@@ -350,15 +352,17 @@ export class PanelAdmin {
       : this.weekDays;
   }
 
-  /** Días de la semana del calendario. El domingo solo sale si la barbería abre. */
+  /** Días de la semana del calendario. El domingo solo sale si la barbería abre o hay alguna cita. */
   get weekDays(): Date[] {
-    return this.memo('weekDays', [this.calendarDate, this.schedule], () => {
+    return this.memo('weekDays', [this.calendarDate, this.schedule, this._appointments], () => {
       const monday = new Date(this.calendarDate);
       const offset = (monday.getDay() + 6) % 7;
       monday.setDate(monday.getDate() - offset);
       monday.setHours(0, 0, 0, 0);
 
-      const count = this.shiftsFor(7).length > 0 ? 7 : 6;
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      const count = this.shiftsFor(7).length > 0 || this.appointmentsForDay(sunday).length > 0 ? 7 : 6;
       return Array.from({ length: count }, (_, i) => {
         const date = new Date(monday);
         date.setDate(monday.getDate() + i);
@@ -1277,6 +1281,7 @@ export class PanelAdmin {
       beardSupplement: 'NONE',
       notes: '',
     };
+    this.customTime = false;
     this.newAppointmentError = '';
     this.newAppointmentSuccess = '';
     this.showNewAppointmentModal = true;
@@ -1361,6 +1366,21 @@ export class PanelAdmin {
     this.newAppointmentSuccess = '';
   }
 
+  /** Cambia entre los huecos del horario y una hora escrita a mano. */
+  toggleCustomTime(): void {
+    this.customTime = !this.customTime;
+    this.newAppointmentError = '';
+    if (this.customTime) {
+      const now = new Date();
+      this.newAppointmentForm.time =
+        this.newAppointmentForm.date === this.getLocalDateKey(now)
+          ? `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+          : '';
+    } else {
+      this.newAppointmentForm.time = this.availableSlotsForDate[0] ?? '';
+    }
+  }
+
   onNewAppointmentDateChange(): void {
     if (!this.newAppointmentForm.date) {
       this.availableSlotsForDate = [];
@@ -1368,7 +1388,7 @@ export class PanelAdmin {
     }
     const date = this.newAppointmentForm.date;
     this.loadingSlots = true;
-    this.newAppointmentForm.time = '';
+    if (!this.customTime) this.newAppointmentForm.time = '';
     this.availableSlotsForDate = [];
 
     // Mismos huecos que ve el cliente al reservar: horario, cierres, bloqueos y citas
@@ -1387,7 +1407,7 @@ export class PanelAdmin {
             service?.durationMinutes ?? day.slotMinutes,
             occupied ?? [],
           );
-          this.newAppointmentForm.time = this.availableSlotsForDate[0] ?? '';
+          if (!this.customTime) this.newAppointmentForm.time = this.availableSlotsForDate[0] ?? '';
           this.loadingSlots = false;
         },
         error: () => {
@@ -1414,6 +1434,7 @@ export class PanelAdmin {
       startTime: startTimeIso,
       beardSupplement,
       notes: notes.trim() || undefined,
+      outsideHours: this.customTime || undefined,
     };
 
     this.salonService.createAdminAppointment(payload).pipe(refreshView(this.cdr)).subscribe({

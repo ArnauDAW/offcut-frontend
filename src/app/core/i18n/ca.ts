@@ -421,8 +421,8 @@ export const CA: Record<string, string> = {
   '¡Tu próxima reserva tiene un {percent}% de descuento!': 'La teva propera reserva té un {percent}% de descompte!',
   'Te falta {n} corte para un {percent}% de descuento': 'Et falta {n} tall per a un {percent}% de descompte',
   'Te faltan {n} cortes para un {percent}% de descuento': 'Et falten {n} talls per a un {percent}% de descompte',
-  'Cada {every} cortes, el siguiente con descuento. Llevas {completed} en total.':
-    'Cada {every} talls, el següent amb descompte. En portes {completed} en total.',
+  'Cada {prev} cortes, el siguiente con descuento. Llevas {completed} en total.':
+    'Cada {prev} talls, el següent amb descompte. En portes {completed} en total.',
   'LISTA DE ESPERA': "LLISTA D'ESPERA",
   'Te avisaremos por Telegram si se libera una hora en estos días:':
     "T'avisarem per Telegram si s'allibera una hora en aquests dies:",
