@@ -1,13 +1,11 @@
 <section class="page-heading">
   <div>
-    <span class="eyebrow">CONTROL ECONÓMICO</span>
     <h1>Finanzas</h1>
     <p>{{ periodLabel() }} · {{ rangeText() }}</p>
   </div>
 
   <div class="heading-actions">
     <label class="period-select">
-      <span>Periodo</span>
       <select
         [ngModel]="period()"
         (ngModelChange)="setPeriod($event)"
@@ -19,59 +17,71 @@
         <option value="year">Este año</option>
       </select>
     </label>
-    <button type="button" class="btn btn-secondary" (click)="exportCsv()">⇩ CSV</button>
-    <button type="button" class="btn btn-secondary" (click)="exportPdf()">⇩ PDF</button>
+    <button type="button" class="btn" (click)="exportCsv()"><app-icon name="download" />CSV</button>
+    <button type="button" class="btn" (click)="exportPdf()"><app-icon name="download" />PDF</button>
   </div>
 </section>
 
-<p class="criteria">
-  <strong>Cómo se calcula:</strong> los ingresos son el precio final (servicio + complemento) de las
+<details class="criteria">
+  <summary>Cómo se calcula</summary>
+  <p>
+  Los ingresos son el precio final (servicio + complemento) de las
   citas <strong>completadas</strong> cuya fecha cae en el periodo. Una cita pasa a completada
   automáticamente a las 00:00, al terminar el día de la cita, si no se ha cancelado. Las citas pendientes o
-  confirmadas solo cuentan como previsión. Los gastos son los que registras abajo.
-</p>
+  confirmadas solo cuentan como previsión. Los gastos son los que registras en «Gastos».
+  </p>
+</details>
 
 @if (loading() && appointments().length === 0) {
-  <div class="empty-state"><span class="spinner"></span>Cargando citas…</div>
+  <div class="card empty-state"><span class="spinner"></span>Cargando citas…</div>
 } @else {
-  <section class="kpi-grid">
-    <article class="kpi kpi-primary">
+  <section class="stats">
+    <article class="stat">
       <span>Ingresos</span>
       <strong>{{ formatPrice(revenue()) }}</strong>
       <small>{{ completed().length }} citas completadas</small>
     </article>
-    <article class="kpi">
+    <article class="stat">
       <span>Gastos</span>
       <strong>{{ formatPrice(expensesTotal()) }}</strong>
       <small>{{ expenses().length }} gastos registrados</small>
     </article>
-    <article class="kpi" [class.kpi-negative]="netProfit() < 0">
+    <article class="stat" [class.negative]="netProfit() < 0">
       <span>Beneficio neto</span>
       <strong>{{ formatPrice(netProfit()) }}</strong>
       <small>Margen {{ margin() | number: '1.0-1' }} %</small>
     </article>
-    <article class="kpi">
+    <article class="stat">
       <span>Ticket medio</span>
       <strong>{{ formatPrice(averageTicket()) }}</strong>
       <small>Por cita completada</small>
     </article>
-    <article class="kpi">
+    <article class="stat">
       <span>Cobros registrados</span>
       <strong>{{ formatPrice(registeredPayments()) }}</strong>
       <small>{{ unregistered().length }} citas sin método de cobro</small>
     </article>
-    <article class="kpi kpi-muted">
+    <article class="stat">
       <span>Previsión</span>
       <strong>{{ formatPrice(forecast()) }}</strong>
       <small>{{ forecastCount() }} citas aún no completadas · {{ cancelledCount() }} canceladas · {{ noShowCount() }} no presentadas</small>
     </article>
   </section>
 
+  <div class="segmented finance-tabs" role="group" aria-label="Apartados de finanzas">
+    <button type="button" [class.active]="tab() === 'resumen'" (click)="tab.set('resumen')">Resumen</button>
+    <button type="button" [class.active]="tab() === 'cobros'" (click)="tab.set('cobros')">
+      Cobros @if (unregistered().length > 0) { <b>{{ unregistered().length }}</b> }
+    </button>
+    <button type="button" [class.active]="tab() === 'gastos'" (click)="tab.set('gastos')">Gastos</button>
+    <button type="button" [class.active]="tab() === 'gestoria'" (click)="tab.set('gestoria')">Gestoría</button>
+  </div>
+
+  @if (tab() === 'resumen') {
   <!-- EVOLUCIÓN -->
   <section class="card">
     <div class="card-heading">
       <div>
-        <span class="eyebrow">EVOLUCIÓN</span>
         <h2>Ingresos y gastos</h2>
       </div>
       <div class="legend">
@@ -100,28 +110,10 @@
     }
   </section>
 
-  <section class="two-columns">
-    <!-- MÉTODOS DE COBRO -->
-    <article class="card">
-      <span class="eyebrow">COBROS</span>
-      <h2>Por método de pago</h2>
-      <ul class="breakdown">
-        @for (entry of paymentBreakdown(); track entry.label) {
-          <li>
-            <div class="breakdown-row">
-              <span>{{ entry.label }} <small>({{ entry.count }})</small></span>
-              <strong>{{ formatPrice(entry.amount) }}</strong>
-            </div>
-            <div class="progress"><div [style.width.%]="entry.share"></div></div>
-          </li>
-        }
-      </ul>
-    </article>
-
+  <section class="grid-2">
     <!-- BENEFICIO Y OBJETIVO -->
     <article class="card">
-      <span class="eyebrow">MÁRGENES</span>
-      <h2>Punto de equilibrio y objetivo</h2>
+      <div class="card-heading"><h2>Punto de equilibrio y objetivo</h2></div>
 
       <div class="breakdown-row">
         <span>Servicios para cubrir gastos</span>
@@ -159,12 +151,8 @@
       }
       <p class="hint">El objetivo se guarda en este navegador.</p>
     </article>
-  </section>
-
-  <section class="two-columns">
     <article class="card">
-      <span class="eyebrow">SERVICIOS</span>
-      <h2>Ingresos por servicio</h2>
+      <div class="card-heading"><h2>Ingresos por servicio</h2></div>
       @if (serviceBreakdown().length === 0) {
         <p class="hint">Sin citas completadas en el periodo.</p>
       } @else {
@@ -180,8 +168,7 @@
     </article>
 
     <article class="card">
-      <span class="eyebrow">CLIENTES</span>
-      <h2>Clientes con más gasto</h2>
+      <div class="card-heading"><h2>Clientes con más gasto</h2></div>
       @if (topClients().length === 0) {
         <p class="hint">Sin citas completadas en el periodo.</p>
       } @else {
@@ -195,13 +182,8 @@
         </ul>
       }
     </article>
-  </section>
-
-  <!-- CLIENTES Y DEMANDA -->
-  <section class="two-columns">
     <article class="card">
-      <span class="eyebrow">CLIENTES</span>
-      <h2>Nuevos y recurrentes</h2>
+      <div class="card-heading"><h2>Nuevos y recurrentes</h2></div>
       <div class="mini-kpis">
         <div>
           <strong>{{ clientMix().newClients }}</strong>
@@ -222,8 +204,7 @@
     </article>
 
     <article class="card">
-      <span class="eyebrow">DEMANDA</span>
-      <h2>Días y horas con más citas</h2>
+      <div class="card-heading"><h2>Días y horas con más citas</h2></div>
       @if (demand().total === 0) {
         <p class="hint">Sin citas en el periodo.</p>
       } @else {
@@ -245,12 +226,28 @@
       }
     </article>
   </section>
+  }
+
+  @if (tab() === 'cobros') {
+  <article class="card">
+    <div class="card-heading"><h2>Por método de pago</h2></div>
+    <ul class="breakdown">
+      @for (entry of paymentBreakdown(); track entry.label) {
+        <li>
+          <div class="breakdown-row">
+            <span>{{ entry.label }} <small>({{ entry.count }})</small></span>
+            <strong>{{ formatPrice(entry.amount) }}</strong>
+          </div>
+          <div class="progress"><div [style.width.%]="entry.share"></div></div>
+        </li>
+      }
+    </ul>
+  </article>
 
   <!-- COBROS PENDIENTES DE REGISTRAR -->
   <section class="card">
     <div class="card-heading">
       <div>
-        <span class="eyebrow">COBROS</span>
         <h2>Citas completadas sin método de cobro</h2>
         <p class="hint">Indica cómo pagó el cliente (efectivo, tarjeta o Bizum).</p>
       </div>
@@ -263,7 +260,7 @@
     @if (unregistered().length === 0) {
       <p class="hint">Todas las citas completadas del periodo tienen el cobro registrado.</p>
     } @else {
-      <ul class="row-list">
+      <ul class="rows row-list">
         @for (item of unregistered(); track item.id) {
           <li>
             <span class="row-date">{{ formatDateTime(item.startTime) }}</span>
@@ -289,18 +286,19 @@
       </ul>
     }
   </section>
+  }
 
+  @if (tab() === 'gastos') {
   <!-- GASTOS -->
   <section class="card">
     <div class="card-heading">
       <div>
-        <span class="eyebrow">GASTOS</span>
         <h2>{{ editingExpenseId === null ? 'Registrar gasto' : 'Editar gasto' }}</h2>
       </div>
     </div>
 
-    <form class="expense-form" (ngSubmit)="saveExpense()">
-      <label class="field field-wide">
+    <form class="form-grid" (ngSubmit)="saveExpense()">
+      <label class="field wide">
         <span>Concepto</span>
         <input name="concept" [(ngModel)]="expenseForm.concept" maxlength="120" required placeholder="Ej. Alquiler del local" />
       </label>
@@ -320,13 +318,13 @@
         <span>Fecha</span>
         <input name="expenseDate" type="date" [(ngModel)]="expenseForm.expenseDate" required />
       </label>
-      <label class="field field-wide">
+      <label class="field wide">
         <span>Notas (opcional)</span>
         <input name="notes" [(ngModel)]="expenseForm.notes" maxlength="500" />
       </label>
       <div class="form-actions">
         @if (editingExpenseId !== null) {
-          <button type="button" class="btn btn-secondary" (click)="resetExpenseForm()">Cancelar</button>
+          <button type="button" class="btn" (click)="resetExpenseForm()">Cancelar</button>
         }
         <button type="submit" class="btn btn-primary" [disabled]="savingExpense()">
           {{ savingExpense() ? 'Guardando…' : editingExpenseId === null ? 'Añadir gasto' : 'Guardar cambios' }}
@@ -347,7 +345,7 @@
     } @else if (expenses().length === 0) {
       <p class="hint">No hay gastos registrados en este periodo.</p>
     } @else {
-      <ul class="row-list">
+      <ul class="rows row-list">
         @for (expense of expenses(); track expense.id) {
           <li>
             <span class="row-date">{{ formatDay(expense.expenseDate) }}</span>
@@ -371,41 +369,10 @@
     }
   </section>
 
-  <!-- PARA LA GESTORÍA -->
-  <section class="card">
-    <div class="card-heading">
-      <div>
-        <span class="eyebrow">GESTORÍA</span>
-        <h2>Exportar un trimestre</h2>
-        <p class="hint">
-          Excel con los ingresos del trimestre (base imponible e IVA del {{ vatPercent }}% separados) y los
-          gastos registrados. Los gastos van con el IVA incluido: la gestoría lo desglosa con las facturas.
-        </p>
-      </div>
-    </div>
-    <div class="quarter-export">
-      <label class="field">
-        <span>Trimestre</span>
-        <select [(ngModel)]="exportQuarter">
-          @for (option of quarterOptions; track option.key) {
-            <option [ngValue]="option.key">{{ option.label }}</option>
-          }
-        </select>
-      </label>
-      <button type="button" class="btn btn-primary" (click)="exportQuarterCsv()" [disabled]="exportingQuarter()">
-        {{ exportingQuarter() ? 'Preparando…' : '⇩ Descargar Excel' }}
-      </button>
-    </div>
-    @if (quarterExportNote()) {
-      <p class="hint">{{ quarterExportNote() }}</p>
-    }
-  </section>
-
   <!-- GASTOS FIJOS MENSUALES -->
   <section class="card">
     <div class="card-heading">
       <div>
-        <span class="eyebrow">GASTOS FIJOS</span>
         <h2>{{ editingRecurringId === null ? 'Gastos que se repiten cada mes' : 'Editar gasto fijo' }}</h2>
         <p class="hint">
           Alquiler, cuota de autónomo, internet… Cada mes, el día indicado, el gasto se añade solo a
@@ -414,8 +381,8 @@
       </div>
     </div>
 
-    <form class="expense-form" (ngSubmit)="saveRecurring()">
-      <label class="field field-wide">
+    <form class="form-grid" (ngSubmit)="saveRecurring()">
+      <label class="field wide">
         <span>Concepto</span>
         <input name="recConcept" [(ngModel)]="recurringForm.concept" maxlength="120" required placeholder="Ej. Alquiler del local" />
       </label>
@@ -443,13 +410,13 @@
         <span>Hasta (opcional)</span>
         <input name="recEnd" type="month" [(ngModel)]="recurringForm.endMonth" />
       </label>
-      <label class="field field-wide">
+      <label class="field wide">
         <span>Notas (opcional)</span>
         <input name="recNotes" [(ngModel)]="recurringForm.notes" maxlength="500" />
       </label>
       <div class="form-actions">
         @if (editingRecurringId !== null) {
-          <button type="button" class="btn btn-secondary" (click)="resetRecurringForm()">Cancelar</button>
+          <button type="button" class="btn" (click)="resetRecurringForm()">Cancelar</button>
         }
         <button type="submit" class="btn btn-primary" [disabled]="savingRecurring()">
           {{ savingRecurring() ? 'Guardando…' : editingRecurringId === null ? 'Añadir gasto fijo' : 'Guardar cambios' }}
@@ -467,7 +434,7 @@
     @if (recurring().length === 0) {
       <p class="hint">Todavía no hay gastos fijos.</p>
     } @else {
-      <ul class="row-list">
+      <ul class="rows row-list">
         @for (item of recurring(); track item.id) {
           <li [class.row-inactive]="!item.active">
             <span class="row-date">Día {{ item.dayOfMonth }}</span>
@@ -498,4 +465,36 @@
       </ul>
     }
   </section>
+  }
+
+  @if (tab() === 'gestoria') {
+  <!-- PARA LA GESTORÍA -->
+  <section class="card">
+    <div class="card-heading">
+      <div>
+        <h2>Exportar un trimestre</h2>
+        <p class="hint">
+          Excel con los ingresos del trimestre (base imponible e IVA del {{ vatPercent }}% separados) y los
+          gastos registrados. Los gastos van con el IVA incluido: la gestoría lo desglosa con las facturas.
+        </p>
+      </div>
+    </div>
+    <div class="quarter-export">
+      <label class="field">
+        <span>Trimestre</span>
+        <select [(ngModel)]="exportQuarter">
+          @for (option of quarterOptions; track option.key) {
+            <option [ngValue]="option.key">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <button type="button" class="btn btn-primary" (click)="exportQuarterCsv()" [disabled]="exportingQuarter()">
+        {{ exportingQuarter() ? 'Preparando…' : 'Descargar Excel' }}
+      </button>
+    </div>
+    @if (quarterExportNote()) {
+      <p class="hint">{{ quarterExportNote() }}</p>
+    }
+  </section>
+  }
 }

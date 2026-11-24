@@ -1,3 +1,7 @@
+:host {
+  display: block;
+}
+
 .upload-button {
   position: relative;
   overflow: hidden;
@@ -10,18 +14,24 @@
   cursor: pointer;
 }
 
+.upload-button:focus-within {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 .upload-button.disabled {
   opacity: 0.6;
 }
 
 .gallery-hint {
-  margin-bottom: 14px;
+  max-width: 75ch;
+  margin-bottom: 16px !important;
 }
 
 .gallery-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 44%), 1fr));
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -32,13 +42,10 @@
 }
 
 .gallery-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--admin-border);
-  border-radius: 12px;
-  background: var(--admin-surface);
+  overflow: hidden;
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-radius);
+  background: var(--p-surface);
   cursor: grab;
 }
 
@@ -48,56 +55,52 @@
 
 .thumb {
   position: relative;
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  border-radius: 8px;
-  background: #f1f5f9;
+  aspect-ratio: 4 / 5;
+  background: var(--p-sunken);
 }
 
 .thumb img {
+  display: block;
   width: 100%;
   height: 100%;
-  display: block;
   object-fit: cover;
   pointer-events: none;
 }
 
 .position {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  min-width: 24px;
-  padding: 3px 7px;
+  top: 10px;
+  left: 10px;
+  min-width: 26px;
+  padding: 2px 7px;
   border-radius: 999px;
-  background: var(--admin-navy);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 800;
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 12px;
+  font-weight: 750;
   text-align: center;
 }
 
 .title-input {
-  min-height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--admin-border);
-  border-radius: 6px;
-  font: inherit;
-  font-size: 12px;
+  border-width: 0 0 1px !important;
+  border-color: var(--p-line-soft) !important;
+  border-radius: 0 !important;
 }
 
 .card-actions {
   display: flex;
   align-items: center;
-  gap: 2px;
+  flex-wrap: wrap;
+  padding: 4px 6px;
 }
 
 .card-actions .size {
   flex: 1;
-  color: var(--admin-text-subtle);
-  font-size: 11px;
+  padding-left: 6px;
+  color: var(--p-muted);
+  font-size: 12px;
 }
 
-.card-actions button:disabled {
-  opacity: 0.35;
-  cursor: default;
+.card-actions app-icon {
+  width: 16px;
+  height: 16px;
 }

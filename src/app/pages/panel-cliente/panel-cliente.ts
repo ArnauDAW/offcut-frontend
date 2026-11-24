@@ -1,13 +1,15 @@
-import { I18n, LocalizedDatePipe, TranslatePipe } from '../../core/i18n/i18n';
-import { ChangeDetectorRef, Component, inject, OnInit, NgZone } from '@angular/core';
-import { DecimalPipe, registerLocaleData } from '@angular/common';
+import { I18n, LANGS, LocalizedDatePipe, TranslatePipe } from '../../core/i18n/i18n';
+import { ChangeDetectorRef, Component, inject, OnInit, NgZone, ViewEncapsulation } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import localeEs from '@angular/common/locales/es';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Auth, verificationMessage } from '../../core/services/auth';
 import { TelegramCode } from '../../shared/components/telegram-code/telegram-code';
 import { RescheduleDialog } from '../../shared/components/reschedule-dialog/reschedule-dialog';
+import { DialogHost, Dialogs } from '../../shared/panel/dialogs';
+import { Icon, IconName } from '../../shared/panel/icon';
 import {
   AppointmentResponse,
   LoyaltyStatus,
@@ -17,17 +19,35 @@ import {
   SalonServiceApi,
 } from '../../core/services/salon-service';
 
-registerLocaleData(localeEs);
+type ClientSection = 'resumen' | 'citas' | 'historial' | 'datos' | 'contrasena';
+
+const SECTIONS: ClientSection[] = ['resumen', 'citas', 'historial', 'datos', 'contrasena'];
 
 @Component({
   selector: 'app-panel-cliente',
-  imports: [LocalizedDatePipe, TranslatePipe, DecimalPipe, RouterLink, FormsModule, TelegramCode, RescheduleDialog],
+  imports: [
+    LocalizedDatePipe,
+    TranslatePipe,
+    DecimalPipe,
+    NgTemplateOutlet,
+    RouterLink,
+    FormsModule,
+    TelegramCode,
+    RescheduleDialog,
+    DialogHost,
+    Icon,
+  ],
   templateUrl: './panel-cliente.html',
-  styleUrl: './panel-cliente.css',
+  styleUrls: ['../../shared/panel/panel-ui.css', './panel-cliente.css'],
+  // Todo cuelga de .pui / .client: ver shared/panel/panel-ui.css
+  encapsulation: ViewEncapsulation.None,
 })
 export class PanelCliente implements OnInit {
-  private readonly auth = inject(Auth);
-  private readonly i18n = inject(I18n);
+  protected readonly auth = inject(Auth);
+  protected readonly i18n = inject(I18n);
+  protected readonly langs = LANGS;
+  private readonly dialogs = inject(Dialogs);
+  private readonly route = inject(ActivatedRoute);
   private readonly salonServiceApi = inject(SalonServiceApi);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly zone = inject(NgZone);
@@ -35,7 +55,28 @@ export class PanelCliente implements OnInit {
   private readonly router = inject(Router);
 
   // NAVEGACIÓN DEL PANEL
-  activeSection: 'resumen' | 'citas' | 'historial' | 'datos' | 'contrasena' = 'resumen';
+  activeSection: ClientSection = 'resumen';
+
+  readonly tabs: { id: ClientSection; label: string; icon: IconName }[] = [
+    { id: 'resumen', label: 'Resumen', icon: 'home' },
+    { id: 'citas', label: 'Mis citas', icon: 'calendar' },
+    { id: 'historial', label: 'Historial', icon: 'clock' },
+    { id: 'datos', label: 'Mi perfil', icon: 'user' },
+  ];
+
+  /** La contraseña vive dentro de la pestaña del perfil. */
+  isTabActive(id: ClientSection): boolean {
+    return id === this.activeSection || (id === 'datos' && this.activeSection === 'contrasena');
+  }
+
+  constructor() {
+    // La sección va en la URL (?s=citas): recargar o volver atrás la conserva.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const section = params.get('s') as ClientSection | null;
+      this.activeSection = section && SECTIONS.includes(section) ? section : 'resumen';
+      this.cdr.markForCheck();
+    });
+  }
 
   // CAMBIO DE TELÉFONO
   newPhone = '';
@@ -70,7 +111,34 @@ export class PanelCliente implements OnInit {
   passwordSuccessMessage = '';
 
   // CITAS
-  appointments: AppointmentResponse[] = [];
+  // Las listas se recalculan al cambiar las citas o el minuto, no en cada repintado.
+  private _appointments: AppointmentResponse[] = [];
+  private listsMinute = -1;
+  private upcoming: AppointmentResponse[] = [];
+  private history: AppointmentResponse[] = [];
+
+  get appointments(): AppointmentResponse[] {
+    return this._appointments;
+  }
+
+  set appointments(appointments: AppointmentResponse[]) {
+    this._appointments = appointments;
+    this.listsMinute = -1;
+  }
+
+  private refreshLists(): void {
+    const now = Date.now();
+    const minute = Math.floor(now / 60_000);
+    if (minute === this.listsMinute) return;
+    this.listsMinute = minute;
+
+    const closed = ['CANCELLED', 'COMPLETED', 'NO_SHOW'];
+    const time = (item: AppointmentResponse) => new Date(item.startTime).getTime();
+    const isUpcoming = (item: AppointmentResponse) => time(item) >= now && !closed.includes(item.status);
+
+    this.upcoming = this._appointments.filter(isUpcoming).sort((a, b) => time(a) - time(b));
+    this.history = this._appointments.filter((item) => !isUpcoming(item)).sort((a, b) => time(b) - time(a));
+  }
 
   loading = true;
   refreshing = false;
@@ -80,19 +148,15 @@ export class PanelCliente implements OnInit {
   successMessage = '';
 
   // HISTORIAL
-  historyVisibleCount = 3;
-  readonly historyPageSize = 3;
+  readonly historyPageSize = 6;
+  historyVisibleCount = this.historyPageSize;
 
   userName = this.auth.getUser()?.name ?? 'Cliente';
 
   // CAMBIAR DE SECCIÓN DEL PANEL
-  navigateSection(section: 'resumen' | 'citas' | 'historial' | 'datos' | 'contrasena'): void {
+  navigateSection(section: ClientSection): void {
     this.activeSection = section;
-
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth',
-    });
+    void this.router.navigate([], { queryParams: { s: section === 'resumen' ? null : section } });
   }
 
   // CERRAR SESIÓN
@@ -387,32 +451,27 @@ export class PanelCliente implements OnInit {
 
   // PRÓXIMAS CITAS
   get upcomingAppointments(): AppointmentResponse[] {
-    const now = Date.now();
+    this.refreshLists();
+    return this.upcoming;
+  }
 
-    return this.appointments
-      .filter(
-        (appointment) =>
-          new Date(appointment.startTime).getTime() >= now &&
-          appointment.status !== 'CANCELLED' &&
-          appointment.status !== 'COMPLETED' &&
-          appointment.status !== 'NO_SHOW',
-      )
-      .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+  /** «Hoy», «Mañana» o «En 5 días». */
+  daysUntil(dateTime: string): string {
+    const [year, month, day] = dateTime.substring(0, 10).split('-').map(Number);
+    const today = new Date();
+    const days = Math.round(
+      (Date.UTC(year, month - 1, day) -
+        Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) /
+        86_400_000,
+    );
+    if (days <= 0) return this.i18n.t('Hoy');
+    return days === 1 ? this.i18n.t('Mañana') : this.i18n.t('En {n} días', { n: days });
   }
 
   // HISTORIAL COMPLETO
   get historyAppointments(): AppointmentResponse[] {
-    const now = Date.now();
-
-    return this.appointments
-      .filter(
-        (appointment) =>
-          appointment.status === 'CANCELLED' ||
-          appointment.status === 'COMPLETED' ||
-          appointment.status === 'NO_SHOW' ||
-          new Date(appointment.startTime).getTime() < now,
-      )
-      .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime());
+    this.refreshLists();
+    return this.history;
   }
 
   // CITAS VISIBLES DEL HISTORIAL
@@ -430,7 +489,7 @@ export class PanelCliente implements OnInit {
     if (this.hasMoreHistory) {
       this.historyVisibleCount += this.historyPageSize;
     } else {
-      this.historyVisibleCount = 3;
+      this.historyVisibleCount = this.historyPageSize;
     }
   }
 
@@ -495,25 +554,31 @@ export class PanelCliente implements OnInit {
   }
 
   // CANCELAR CITA
-  cancelAppointment(appointment: AppointmentResponse): void {
+  async cancelAppointment(appointment: AppointmentResponse): Promise<void> {
     if (this.cancellingId !== null || this.refreshing || !this.canCancel(appointment)) {
       return;
     }
 
-    const confirmed = window.confirm(
-      this.i18n.t('¿Quieres cancelar la cita de {service} del {date}? Esta acción liberará el horario.', {
+    const confirmed = await this.dialogs.confirm({
+      title: this.i18n.t('Cancelar cita'),
+      message: this.i18n.t('¿Quieres cancelar la cita de {service} del {date}? Esta acción liberará el horario.', {
         service: this.i18n.t(appointment.serviceName),
         date: this.formatDate(appointment.startTime),
       }),
-    );
+      confirmLabel: this.i18n.t('Cancelar cita'),
+      cancelLabel: this.i18n.t('Volver'),
+      danger: true,
+    });
 
-    if (!confirmed) {
+    // Mientras se preguntaba ha podido empezar la cita o lanzarse otra acción
+    if (!confirmed || this.cancellingId !== null || !this.canCancel(appointment)) {
       return;
     }
 
     this.cancellingId = appointment.id;
     this.errorMessage = '';
     this.successMessage = '';
+    this.cdr.markForCheck();
 
     this.salonServiceApi.cancelAppointment(appointment.id).subscribe({
       next: (cancelledAppointment) => {

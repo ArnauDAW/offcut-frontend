@@ -1,6 +1,5 @@
 <section class="page-heading">
   <div>
-    <span class="eyebrow">IMAGEN DEL SALÓN</span>
     <h1>Galería</h1>
     <p>Las fotos se muestran en el carrusel de la portada y en la página Galería, en este orden.</p>
   </div>
@@ -13,7 +12,7 @@
       (change)="onFilesSelected($event)"
       [disabled]="uploading() > 0"
     />
-    {{ uploading() > 0 ? 'Subiendo ' + uploading() + '…' : '＋ Subir fotos' }}
+    <app-icon name="plus" />{{ uploading() > 0 ? 'Subiendo ' + uploading() + '…' : 'Subir fotos' }}
   </label>
 </section>
 
@@ -30,9 +29,9 @@
 }
 
 @if (loading()) {
-  <div class="empty-state"><span class="spinner"></span>Cargando galería…</div>
+  <div class="card empty-state"><span class="spinner"></span>Cargando galería…</div>
 } @else if (images().length === 0) {
-  <div class="empty-state">
+  <div class="card empty-state">
     Todavía no hay fotos. Mientras tanto la portada muestra las imágenes por defecto.
   </div>
 } @else {
@@ -64,8 +63,8 @@
 
         <div class="card-actions">
           <span class="size">{{ formatSize(image.sizeBytes) }}</span>
-          <button type="button" class="link-button" (click)="move(i, -1)" [disabled]="first || busy()" aria-label="Mover antes">←</button>
-          <button type="button" class="link-button" (click)="move(i, 1)" [disabled]="last || busy()" aria-label="Mover después">→</button>
+          <button type="button" class="link-button" (click)="move(i, -1)" [disabled]="first || busy()" aria-label="Mover antes"><app-icon name="left" /></button>
+          <button type="button" class="link-button" (click)="move(i, 1)" [disabled]="last || busy()" aria-label="Mover después"><app-icon name="right" /></button>
           <button type="button" class="link-button danger" (click)="remove(image)" [disabled]="busy()">Eliminar</button>
         </div>
       </li>

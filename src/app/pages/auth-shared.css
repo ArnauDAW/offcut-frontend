@@ -405,7 +405,7 @@
     box-sizing: border-box;
     display: flex;
     align-items: flex-end;
-    padding: 0 0 calc(var(--auth-brand-bottom) + var(--auth-brand-size) * 0.92)
+    padding: 0 0 calc(var(--auth-brand-bottom) + var(--auth-brand-size) * 1.04)
       calc(40px + var(--auth-brand-size) * 0.8);
     color: var(--gold-soft);
     font-family: var(--font-brand-alt);
@@ -432,7 +432,10 @@
 
   .login-page::after,
   .register-page::after {
-    content: 'Offcut';
+    /* Logo de Arturo, como .brand-logo */
+    content: '';
+    height: calc(var(--auth-brand-size) * 1.12);
+    aspect-ratio: 1257 / 663;
     grid-column: 1;
     grid-row: 1;
     align-self: start;
@@ -447,14 +450,9 @@
         var(--auth-photo-height) - var(--auth-brand-bottom) - var(--auth-brand-size) * 1.12
       )
       0 0 40px;
-    padding-bottom: 0.12em;
-    color: var(--paper);
-    font-family: var(--font-brand);
-    font-size: var(--auth-brand-size);
-    font-weight: 400;
-    line-height: 1;
-    text-shadow: 0 4px 30px rgba(20, 14, 8, 0.35);
-    white-space: pre;
+    background: var(--paper);
+    -webkit-mask: url('/images/offcut-logo-mask.webp') center / contain no-repeat;
+    mask: url('/images/offcut-logo-mask.webp') center / contain no-repeat;
     pointer-events: none;
   }
 

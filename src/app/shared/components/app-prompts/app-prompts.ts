@@ -61,7 +61,8 @@ const UPDATE_CHECK_MS = 30 * 60 * 1000;
     .app-toast {
       position: fixed;
       left: 50%;
-      bottom: calc(16px + env(safe-area-inset-bottom));
+      /* --bottom-bar: alto de la barra de pestañas de los paneles en el móvil */
+      bottom: calc(16px + var(--bottom-bar, 0px) + env(safe-area-inset-bottom));
       z-index: 1000;
       display: flex;
       align-items: center;

@@ -523,6 +523,16 @@ export const CA: Record<string, string> = {
   registro: 'registre',
   registros: 'registres',
 
+  'Mi perfil': 'El meu perfil',
+  Hoy: 'Avui',
+  Mañana: 'Demà',
+  'En {n} días': "D'aquí a {n} dies",
+  'Lista de espera': "Llista d'espera",
+  'Reservar de nuevo': 'Tornar a reservar',
+  'El código caduca a los 5 minutos.': 'El codi caduca als 5 minuts.',
+  'La barbería ha fijado tu nombre. Si hay algún error, díselo en tu próxima visita.':
+    'La barberia ha fixat el teu nom. Si hi ha algun error, digues-ho a la propera visita.',
+
   // ───────────── Cambiar la hora de una cita ─────────────
   'Ahora:': 'Ara:',
   '{day} a las {time}': '{day} a les {time}',

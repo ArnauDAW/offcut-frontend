@@ -1,3 +1,5 @@
+import { Icon } from '../../../shared/panel/icon';
+import { Dialogs } from '../../../shared/panel/dialogs';
 import { Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { GalleryImage, SalonServiceApi } from '../../../core/services/salon-service';
@@ -8,10 +10,12 @@ const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 @Component({
   selector: 'app-admin-galeria',
+  imports: [Icon],
   templateUrl: './admin-galeria.html',
-  styleUrls: ['../admin-shared.css', './admin-galeria.css'],
+  styleUrl: './admin-galeria.css',
 })
 export class AdminGaleria {
+  private readonly dialogs = inject(Dialogs);
   private readonly api = inject(SalonServiceApi);
 
   readonly images = signal<GalleryImage[]>([]);
@@ -192,8 +196,14 @@ export class AdminGaleria {
 
   // BORRADO
 
-  remove(image: GalleryImage): void {
-    if (!window.confirm('¿Eliminar esta imagen de la galería? Dejará de verse en la web.')) return;
+  async remove(image: GalleryImage): Promise<void> {
+    const confirmed = await this.dialogs.confirm({
+      title: '¿Eliminar esta foto?',
+      message: 'Dejará de verse en la web.',
+      confirmLabel: 'Eliminar',
+      danger: true,
+    });
+    if (!confirmed) return;
 
     this.busy.set(true);
 

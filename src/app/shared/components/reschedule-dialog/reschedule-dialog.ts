@@ -1,8 +1,8 @@
 import { I18n, TranslatePipe } from '../../../core/i18n/i18n';
+import { Modal } from '../../panel/modal';
 import {
   ChangeDetectionStrategy,
   Component,
-  HostListener,
   OnInit,
   computed,
   inject,
@@ -33,11 +33,10 @@ function dateKey(date: Date): string {
  */
 @Component({
   selector: 'app-reschedule-dialog',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, Modal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="rs-backdrop" (click)="closed.emit()"></div>
-    <section class="rs" role="dialog" aria-modal="true" aria-labelledby="rs-title">
+    <dialog appModal class="rs" aria-labelledby="rs-title" (dismissed)="closed.emit()">
       <header class="rs-header">
         <div>
           <span class="rs-eyebrow">{{ 'Cambiar hora' | t }}</span>
@@ -87,30 +86,25 @@ function dateKey(date: Date): string {
           {{ saving() ? ('Guardando…' | t) : selected() ? ('Mover a las {time}' | t: { time: selected() }) : ('Elige una hora' | t) }}
         </button>
       </div>
-    </section>
+    </dialog>
   `,
   styles: `
-    .rs-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 1200;
-      background: rgba(24, 25, 28, 0.5);
+    .rs::backdrop {
+      background: rgba(24, 25, 28, 0.45);
     }
 
     .rs {
-      position: fixed;
-      left: 50%;
-      top: 50%;
-      z-index: 1201;
+      max-width: none;
+      margin: auto;
+      border: 0;
       width: min(520px, calc(100vw - 24px));
       max-height: calc(100dvh - 32px);
       overflow-y: auto;
       padding: 22px;
-      border-radius: 22px;
-      background: var(--paper);
+      border-radius: 20px;
+      background: #fff;
       color: var(--ink);
       box-shadow: 0 24px 60px rgba(24, 25, 28, 0.35);
-      transform: translate(-50%, -50%);
       font-family: var(--font-body);
     }
 
@@ -123,18 +117,16 @@ function dateKey(date: Date): string {
     }
 
     .rs-eyebrow {
-      color: var(--gold-text);
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
     }
 
     h2 {
       margin: 2px 0 2px;
-      font-family: var(--font-display);
-      font-size: 21px;
-      font-weight: 500;
+      font-size: 19px;
+      font-weight: 750;
+      letter-spacing: -0.01em;
     }
 
     .rs-header p {
@@ -232,7 +224,7 @@ function dateKey(date: Date): string {
     .rs-actions button {
       min-height: 44px;
       padding: 0 18px;
-      border-radius: 999px;
+      border-radius: 10px;
       font: inherit;
       font-size: 14px;
       font-weight: 800;
@@ -258,12 +250,10 @@ function dateKey(date: Date): string {
 
     @media (max-width: 480px) {
       .rs {
-        top: auto;
-        bottom: 0;
+        margin: auto 0 0;
         width: 100vw;
         padding-bottom: calc(22px + env(safe-area-inset-bottom));
-        border-radius: 22px 22px 0 0;
-        transform: translateX(-50%);
+        border-radius: 20px 20px 0 0;
       }
     }
   `,
@@ -326,11 +316,6 @@ export class RescheduleDialog implements OnInit {
     const current = this.appointment().startTime.slice(0, 10);
     this.date.set(current >= this.today ? current : this.today);
     this.loadAvailability();
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    this.closed.emit();
   }
 
   isCurrent(time: string): boolean {

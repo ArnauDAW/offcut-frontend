@@ -2,34 +2,26 @@
   class="header"
   [class.header-scrolled]="headerScrolled"
   [class.auth-page-header]="isAuthPage"
-  [class.panel-page-header]="isPanelPage"
   [class.header-over-hero]="overHero"
 >
   <div class="header-container">
-    <!-- HAMBURGUESA (en los paneles se sustituye por "volver al inicio") -->
+    <!-- HAMBURGUESA -->
     <div class="header-menu-mobile" [hidden]="isAuthPage">
-      @if (isPanelPage) {
-        <a routerLink="/" class="back-home-link" [attr.aria-label]="'Volver a la página de inicio' | t">
-          <span aria-hidden="true">←</span>
-          <span class="back-home-label">{{ 'VOLVER AL INICIO' | t }}</span>
-        </a>
-      } @else {
-        <button
-          class="menu-button"
-          type="button"
-          [attr.aria-label]="'Abrir menú' | t"
-          [attr.aria-expanded]="menuOpen"
-          (click)="toggleMenu()"
-        >
-          <span></span>
-          <span></span>
-          <span></span>
-        </button>
-      }
+      <button
+        class="menu-button"
+        type="button"
+        [attr.aria-label]="'Abrir menú' | t"
+        [attr.aria-expanded]="menuOpen"
+        (click)="toggleMenu()"
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
     </div>
 
     <!-- LOGO -->
-    <a routerLink="/" class="logo" (click)="closeMenu()" [attr.aria-label]="'Offcut, inicio' | t">{{ 'Offcut' | t }}</a>
+    <a routerLink="/" class="logo" (click)="closeMenu()" [attr.aria-label]="'Offcut, inicio' | t"><span class="brand-logo"></span></a>
 
     <!-- NAVEGACIÓN -->
     <nav class="navigation" [attr.aria-label]="'Navegación principal' | t">
@@ -60,9 +52,7 @@
 
     <!-- ACCIONES -->
     <div class="header-actions">
-      @if (!isPanelPage) {
-        <a routerLink="/citas" class="header-cta">{{ 'Reservar' | t }}</a>
-      }
+      <a routerLink="/citas" class="header-cta">{{ 'Reservar' | t }}</a>
 
       <!-- USUARIO -->
       <a

@@ -1,3 +1,5 @@
+import { Icon } from '../../../shared/panel/icon';
+import { Dialogs } from '../../../shared/panel/dialogs';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -37,11 +39,12 @@ function todayKey(): string {
  */
 @Component({
   selector: 'app-admin-horario',
-  imports: [FormsModule],
+  imports: [Icon, FormsModule],
   templateUrl: './admin-horario.html',
-  styleUrls: ['../admin-shared.css', './admin-horario.css'],
+  styleUrl: './admin-horario.css',
 })
 export class AdminHorario {
+  private readonly dialogs = inject(Dialogs);
   private readonly api = inject(SalonServiceApi);
 
   readonly loading = signal(true);
@@ -151,8 +154,13 @@ export class AdminHorario {
     });
   }
 
-  deleteClosure(closure: ClosedPeriod): void {
-    if (!window.confirm(`¿Volver a abrir ${this.closureLabel(closure)}?`)) return;
+  async deleteClosure(closure: ClosedPeriod): Promise<void> {
+    const confirmed = await this.dialogs.confirm({
+      title: '¿Quitar el cierre?',
+      message: `Se podrá volver a reservar: ${this.closureLabel(closure)}.`,
+      confirmLabel: 'Quitar cierre',
+    });
+    if (!confirmed) return;
     this.api.deleteClosure(closure.id).subscribe({
       next: () => this.closures.update((items) => items.filter((c) => c.id !== closure.id)),
       error: (error) => this.error.set(error.error?.message ?? 'No se ha podido quitar el cierre.'),
@@ -185,8 +193,13 @@ export class AdminHorario {
       });
   }
 
-  deleteBlock(slot: BlockedSlot): void {
-    if (!window.confirm(`¿Desbloquear ${this.blockLabel(slot)}?`)) return;
+  async deleteBlock(slot: BlockedSlot): Promise<void> {
+    const confirmed = await this.dialogs.confirm({
+      title: '¿Desbloquear la hora?',
+      message: `Se podrá volver a reservar: ${this.blockLabel(slot)}.`,
+      confirmLabel: 'Desbloquear',
+    });
+    if (!confirmed) return;
     this.api.deleteBlockedSlot(slot.id).subscribe({
       next: () => this.blocked.update((items) => items.filter((b) => b.id !== slot.id)),
       error: (error) => this.error.set(error.error?.message ?? 'No se ha podido desbloquear.'),

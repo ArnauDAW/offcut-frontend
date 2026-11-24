@@ -1,3 +1,5 @@
+import { Icon } from '../../../shared/panel/icon';
+import { Dialogs } from '../../../shared/panel/dialogs';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -74,11 +76,13 @@ function byActiveThenConcept(a: RecurringExpense, b: RecurringExpense): number {
 
 @Component({
   selector: 'app-admin-finanzas',
-  imports: [FormsModule, DecimalPipe],
+  imports: [FormsModule, DecimalPipe, Icon],
   templateUrl: './admin-finanzas.html',
-  styleUrls: ['../admin-shared.css', './admin-finanzas.css'],
+  styleUrl: './admin-finanzas.css',
 })
 export class AdminFinanzas {
+  private readonly dialogs = inject(Dialogs);
+  readonly tab = signal<'resumen' | 'cobros' | 'gastos' | 'gestoria'>('resumen');
   private readonly api = inject(SalonServiceApi);
 
   readonly appointments = input<AppointmentResponse[]>([]);
@@ -462,8 +466,14 @@ export class AdminFinanzas {
     });
   }
 
-  deleteExpense(expense: Expense): void {
-    if (!window.confirm(`¿Eliminar el gasto «${expense.concept}» de ${formatPrice(expense.amount)}?`)) {
+  async deleteExpense(expense: Expense): Promise<void> {
+    const confirmed = await this.dialogs.confirm({
+      title: '¿Eliminar el gasto?',
+      message: `${expense.concept} · ${formatPrice(expense.amount)}`,
+      confirmLabel: 'Eliminar',
+      danger: true,
+    });
+    if (!confirmed) {
       return;
     }
 
@@ -561,12 +571,14 @@ export class AdminFinanzas {
     });
   }
 
-  deactivateRecurring(item: RecurringExpense): void {
-    if (
-      !window.confirm(
-        `¿Dejar de añadir «${item.concept}» cada mes? Los gastos ya creados se conservan.`,
-      )
-    ) {
+  async deactivateRecurring(item: RecurringExpense): Promise<void> {
+    const confirmed = await this.dialogs.confirm({
+      title: `¿Dejar de añadir «${item.concept}» cada mes?`,
+      message: 'Los gastos ya creados se conservan.',
+      confirmLabel: 'Desactivar',
+      danger: true,
+    });
+    if (!confirmed) {
       return;
     }
 

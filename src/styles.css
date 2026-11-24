@@ -28,11 +28,9 @@
   /* Tipografía */
   --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
   --font-body: 'Manrope', 'Segoe UI', Arial, sans-serif;
-  /* Marca (logo del header y cartel de la portada). El cliente quiere Kunstler Script
-     para «Offcut» y Billa Mount para «Barbería»; mientras no tengamos su licencia web
-     se usan dos caligráficas libres muy parecidas de Google Fonts. Para cambiarlas,
-     añade los .woff2 en public/fonts con su @font-face y ponlas delante aquí. */
-  --font-brand: 'Monsieur La Doulaise', 'Kunstler Script', cursive;
+  /* «Barbería» en la portada y en login/registro: el cliente quiere Billa Mount. Mientras
+     no tengamos su licencia web se usa Pinyon Script. «Offcut» no es una fuente: es el
+     logo de Arturo (.brand-logo). */
   --font-brand-alt: 'Pinyon Script', 'Billa Mount', cursive;
 
   /* Formas */
@@ -222,6 +220,17 @@ img {
 
 .text-link:hover {
   gap: 12px;
+}
+
+/* LOGO DE ARTURO: el dibujo hace de máscara y toma el color del texto de alrededor.
+   El tamaño se cambia con --logo-h. */
+.brand-logo {
+  display: block;
+  height: var(--logo-h, 46px);
+  aspect-ratio: 1257 / 663;
+  background: currentColor;
+  -webkit-mask: url('/images/offcut-logo-mask.webp') center / contain no-repeat;
+  mask: url('/images/offcut-logo-mask.webp') center / contain no-repeat;
 }
 
 /* BOTONES */

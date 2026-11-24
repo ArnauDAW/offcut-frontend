@@ -1,163 +1,130 @@
-<main class="client-panel">
-  <header class="panel-header">
-    <div class="panel-heading">
-      <span class="panel-eyebrow">{{ 'OFFCUT · ÁREA PERSONAL' | t }}</span>
-      <h1>{{ 'Hola, {name}' | t: { name: userName } }}</h1>
-      <p>{{ 'Gestiona tus citas y tus datos personales desde un mismo lugar.' | t }}</p>
-    </div>
+<div class="pui client">
+  <header class="client-bar">
+    <a routerLink="/" class="client-logo" [attr.aria-label]="'Volver a la página de inicio' | t"><span class="brand-logo"></span></a>
 
-    <div class="panel-actions">
-      <button type="button" class="btn-refresh" (click)="refresh()" [disabled]="refreshing">
-        {{ (refreshing ? 'Actualizando...' : '↻ Actualizar') | t }}
+    <nav class="client-nav" [attr.aria-label]="'Navegación del panel' | t">
+      @for (tab of tabs; track tab.id) {
+        <button
+          type="button"
+          [class.active]="isTabActive(tab.id)"
+          [attr.aria-current]="isTabActive(tab.id) ? 'page' : null"
+          (click)="navigateSection(tab.id)"
+        >
+          {{ tab.label | t }}
+        </button>
+      }
+    </nav>
+
+    <div class="client-bar-actions">
+      <div class="client-lang" role="group" [attr.aria-label]="'Idioma' | t">
+        @for (option of langs; track option.code) {
+          <button
+            type="button"
+            [class.active]="i18n.lang() === option.code"
+            [attr.aria-pressed]="i18n.lang() === option.code"
+            [attr.title]="option.name"
+            (click)="i18n.set(option.code)"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+      <a routerLink="/citas" class="btn btn-primary client-book">
+        <app-icon name="plus" />{{ 'Reservar cita' | t }}
+      </a>
+      <button type="button" class="btn btn-ghost btn-icon" (click)="logout()" [attr.aria-label]="'Cerrar sesión' | t" [attr.title]="'Cerrar sesión' | t">
+        <app-icon name="logout" />
       </button>
-
-      <a routerLink="/citas" class="btn-primary">{{ '+ Reservar cita' | t }}</a>
     </div>
   </header>
 
-  @if (successMessage) {
-    <div class="message message-success" role="status">
-      {{ successMessage | t }}
-    </div>
-  }
+  <main class="client-main">
+    @if (successMessage) {
+      <div class="notice notice-success" role="status">{{ successMessage | t }}</div>
+    }
 
-  @if (errorMessage) {
-    <div class="message message-error" role="alert">
-      {{ errorMessage | t }}
-
-      <button type="button" class="btn-retry" (click)="refresh()" [disabled]="refreshing">
-        {{ 'Reintentar' | t }}
-      </button>
-    </div>
-  }
-
-  <div class="panel-layout">
-    <aside class="panel-sidebar">
-      <div class="sidebar-account">
-        <div class="sidebar-avatar">
-          {{ userName.charAt(0).toUpperCase() }}
-        </div>
-
-        <div class="sidebar-account-info">
-          <strong>{{ userName }}</strong>
-          <span>{{ 'Mi cuenta OFFCUT' | t }}</span>
-        </div>
-      </div>
-
-      <span class="sidebar-label">{{ 'MI ESPACIO' | t }}</span>
-
-      <nav class="sidebar-navigation" [attr.aria-label]="'Navegación del panel' | t">
-        <button
-          type="button"
-          class="sidebar-link"
-          [class.active]="activeSection === 'resumen'"
-          [attr.aria-current]="activeSection === 'resumen' ? 'page' : null"
-          (click)="navigateSection('resumen')"
-        >
-          <span class="sidebar-icon">⌂</span>
-          <span>{{ 'Resumen' | t }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="sidebar-link"
-          [class.active]="activeSection === 'citas'"
-          [attr.aria-current]="activeSection === 'citas' ? 'page' : null"
-          (click)="navigateSection('citas')"
-        >
-          <span class="sidebar-icon">▦</span>
-          <span>{{ 'Mis citas' | t }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="sidebar-link"
-          [class.active]="activeSection === 'historial'"
-          [attr.aria-current]="activeSection === 'historial' ? 'page' : null"
-          (click)="navigateSection('historial')"
-        >
-          <span class="sidebar-icon">◷</span>
-          <span>{{ 'Historial' | t }}</span>
-        </button>
-      </nav>
-
-      <span class="sidebar-label sidebar-label-profile">{{ 'MI PERFIL' | t }}</span>
-
-      <nav class="sidebar-navigation" [attr.aria-label]="'Opciones de perfil' | t">
-        <button
-          type="button"
-          class="sidebar-link"
-          [class.active]="activeSection === 'datos'"
-          [attr.aria-current]="activeSection === 'datos' ? 'page' : null"
-          (click)="navigateSection('datos')"
-        >
-          <span class="sidebar-icon">♙</span>
-          <span>{{ 'Mis datos' | t }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="sidebar-link"
-          [class.active]="activeSection === 'contrasena'"
-          [attr.aria-current]="activeSection === 'contrasena' ? 'page' : null"
-          (click)="navigateSection('contrasena')"
-        >
-          <span class="sidebar-icon">♧</span>
-          <span>{{ 'Cambiar contraseña' | t }}</span>
-        </button>
-      </nav>
-
-      <div class="sidebar-bottom">
-        <div class="sidebar-divider"></div>
-
-        <button type="button" class="sidebar-link sidebar-logout" (click)="logout()">
-          <span class="sidebar-icon">↪</span>
-          <span>{{ 'Cerrar sesión' | t }}</span>
+    @if (errorMessage) {
+      <div class="notice notice-error" role="alert">
+        {{ errorMessage | t }}
+        <button type="button" class="btn btn-sm" (click)="refresh()" [disabled]="refreshing">
+          {{ 'Reintentar' | t }}
         </button>
       </div>
-    </aside>
+    }
 
-    <div class="panel-content">
-      <!-- RESUMEN -->
-      @if (activeSection === 'resumen') {
-        <section class="content-section summary-section">
-          <div class="content-title">
-            <span class="section-eyebrow">{{ 'TU ACTIVIDAD' | t }}</span>
-            <h2>{{ 'Resumen' | t }}</h2>
-            <p>{{ 'Esto es lo que tienes pendiente en OFFCUT.' | t }}</p>
+    <!-- RESUMEN -->
+    @if (activeSection === 'resumen') {
+      <div class="page-heading">
+        <div>
+          <h1>{{ 'Hola, {name}' | t: { name: userName } }}</h1>
+          <p>{{ 'Esto es lo que tienes pendiente en OFFCUT.' | t }}</p>
+        </div>
+        <ng-container [ngTemplateOutlet]="refreshButton" />
+      </div>
+
+      <div class="client-summary">
+        @if (loading) {
+          <div class="card empty-state">
+            <span class="spinner"></span>
+            <p>{{ 'Cargando tus citas...' | t }}</p>
           </div>
+        } @else if (nextAppointment; as appointment) {
+          <article class="next-visit">
+            <div class="next-visit-top">
+              <span>{{ 'Próxima cita' | t }}</span>
+              <strong>{{ daysUntil(appointment.startTime) }}</strong>
+            </div>
 
-          <div class="summary-stats">
-            <article class="summary-stat">
-              <span class="summary-stat-label">{{ 'Próximas citas' | t }}</span>
-              <strong>{{ upcomingAppointments.length }}</strong>
-              <span class="summary-stat-caption">{{ 'Reservas pendientes de disfrutar' | t }}</span>
-            </article>
+            <p class="next-visit-time">{{ appointment.startTime | ldate: 'HH:mm' }}</p>
+            <p class="next-visit-date">{{ appointment.startTime | ldate: "EEEE, d 'de' MMMM" }}</p>
 
-            <article class="summary-stat">
-              <span class="summary-stat-label">{{ 'Historial' | t }}</span>
-              <strong>{{ historyAppointments.length }}</strong>
-              <span class="summary-stat-caption">{{ 'Citas anteriores o canceladas' | t }}</span>
-            </article>
-          </div>
+            <div class="next-visit-service">
+              <strong>{{ appointment.serviceName | t }}</strong>
+              <span class="num">{{ appointment.totalPrice | number: '1.2-2' }} €</span>
+            </div>
+            @if (appointment.notes) {
+              <p class="next-visit-notes">{{ appointment.notes }}</p>
+            }
 
+            <div class="next-visit-actions">
+              @if (canCancel(appointment)) {
+                <button type="button" class="btn btn-gold" (click)="reschedulingAppointment = appointment" [disabled]="cancellingId !== null">
+                  {{ 'Cambiar hora' | t }}
+                </button>
+                <button type="button" class="btn" (click)="cancelAppointment(appointment)" [disabled]="cancellingId !== null">
+                  {{ (cancellingId === appointment.id ? 'Cancelando...' : 'Cancelar cita') | t }}
+                </button>
+              }
+            </div>
+          </article>
+        } @else {
+          <article class="next-visit next-visit-empty">
+            <p class="next-visit-date">{{ 'No tienes citas próximas' | t }}</p>
+            <p>{{ 'Tu próxima visita está a un paso. Elige tu servicio y encuentra el horario que mejor te venga.' | t }}</p>
+            <div class="next-visit-actions">
+              <a routerLink="/citas" class="btn btn-gold">{{ 'Reservar una cita' | t }}</a>
+            </div>
+          </article>
+        }
+
+        <div class="client-side">
           @if (loyalty?.enabled; as _) {
-            <article class="loyalty-card" [attr.aria-label]="'Tarjeta de fidelidad' | t">
+            <article class="card loyalty" [attr.aria-label]="'Tarjeta de fidelidad' | t">
               <div class="loyalty-head">
-                <span class="section-eyebrow">{{ 'TARJETA DE FIDELIDAD' | t }}</span>
-                <strong>
+                <app-icon name="gift" />
+                <h2>
                   @if (loyalty!.rewardBooked) {
-                    🎁 {{ 'Tu próxima cita ya lleva el {percent}% de descuento' | t: { percent: loyalty!.discountPercent } }}
+                    {{ 'Tu próxima cita ya lleva el {percent}% de descuento' | t: { percent: loyalty!.discountPercent } }}
                   } @else if (loyalty!.rewardReady) {
-                    🎁 {{ '¡Tu próxima reserva tiene un {percent}% de descuento!' | t: { percent: loyalty!.discountPercent } }}
+                    {{ '¡Tu próxima reserva tiene un {percent}% de descuento!' | t: { percent: loyalty!.discountPercent } }}
                   } @else {
                     {{ (loyalty!.remaining === 1 ? 'Te falta {n} corte para un {percent}% de descuento' : 'Te faltan {n} cortes para un {percent}% de descuento') | t: { n: loyalty!.remaining, percent: loyalty!.discountPercent } }}
                   }
-                </strong>
+                </h2>
               </div>
-              <div class="loyalty-stamps" aria-hidden="true">
+              <div class="stamps" aria-hidden="true">
                 @for (stamp of loyaltyStamps; track $index) {
-                  <span class="stamp" [class.done]="stamp"></span>
+                  <span [class.done]="stamp"><app-icon [name]="stamp ? 'check' : 'scissors'" /></span>
                 }
               </div>
               <small>{{ 'Cada {every} cortes, el siguiente con descuento. Llevas {completed} en total.' | t: { every: loyalty!.every, completed: loyalty!.completed } }}</small>
@@ -165,413 +132,189 @@
           }
 
           @if (waitlist.length > 0) {
-            <article class="waitlist-card">
-              <span class="section-eyebrow">{{ 'LISTA DE ESPERA' | t }}</span>
-              <p>{{ 'Te avisaremos por Telegram si se libera una hora en estos días:' | t }}</p>
-              <ul>
+            <article class="card">
+              <h2>{{ 'Lista de espera' | t }}</h2>
+              <p class="hint">{{ 'Te avisaremos por Telegram si se libera una hora en estos días:' | t }}</p>
+              <ul class="rows waitlist">
                 @for (entry of waitlist; track entry.id) {
                   <li>
-                    <span>
-                      {{ entry.date + 'T12:00:00' | ldate: "EEEE, d 'de' MMMM" }}
+                    <span class="row-main">
+                      <strong class="first-upper">{{ entry.date + 'T12:00:00' | ldate: "EEEE, d 'de' MMMM" }}</strong>
                       @if (entry.notified) {
                         <small>{{ '· ya te avisamos de un hueco' | t }}</small>
                       }
                     </span>
-                    <button type="button" class="text-link" (click)="leaveWaitlist(entry)">{{ 'Quitar' | t }}</button>
+                    <button type="button" class="link-button" (click)="leaveWaitlist(entry)">{{ 'Quitar' | t }}</button>
                   </li>
                 }
               </ul>
             </article>
           }
 
-          <div class="summary-section-heading">
-            <div>
-              <span class="section-eyebrow">{{ 'TU PRÓXIMA VISITA' | t }}</span>
-              <h3>{{ 'Próxima cita' | t }}</h3>
-            </div>
-
-            <button type="button" class="text-link" (click)="navigateSection('citas')">
-              {{ 'Ver todas' | t }}
-              <span aria-hidden="true">→</span>
+          <div class="client-links">
+            <button type="button" (click)="navigateSection('citas')">
+              <app-icon name="calendar" />
+              <span class="row-main">
+                <strong>{{ 'Próximas citas' | t }}</strong>
+                <small>{{ 'Reservas pendientes de disfrutar' | t }}</small>
+              </span>
+              <b class="num">{{ upcomingAppointments.length }}</b>
+              <app-icon name="right" />
             </button>
-          </div>
-
-          @if (loading) {
-            <div class="panel-loading">
-              <span class="loading-spinner"></span>
-              <p>{{ 'Cargando tus citas...' | t }}</p>
-            </div>
-          } @else {
-            @if (nextAppointment; as appointment) {
-              <article class="summary-appointment">
-                <div class="summary-date-block">
-                  <span class="summary-date-day">
-                    {{ appointment.startTime | ldate: 'dd' }}
-                  </span>
-                  <span class="summary-date-month">
-                    {{ appointment.startTime | ldate: 'MMM' }}
-                  </span>
-                  <span class="summary-date-year">
-                    {{ appointment.startTime | ldate: 'yyyy' }}
-                  </span>
-                </div>
-
-                <div class="summary-appointment-info">
-                  <div class="summary-appointment-top">
-                    <span class="summary-eyebrow">{{ 'RESERVA OFFCUT' | t }}</span>
-
-                    <span
-                      class="appointment-status"
-                      [class.status-pending]="appointment.status === 'PENDING'"
-                      [class.status-confirmed]="appointment.status === 'CONFIRMED'"
-                      [class.status-cancelled]="appointment.status === 'CANCELLED'"
-                      [class.status-noshow]="appointment.status === 'NO_SHOW'"
-                      [class.status-completed]="appointment.status === 'COMPLETED'"
-                    >
-                      {{ statusLabel(appointment.status) | t }}
-                    </span>
-                  </div>
-
-                  <h3>{{ appointment.serviceName | t }}</h3>
-
-                  <p class="summary-full-date">
-                    {{ appointment.startTime | ldate: "EEEE, d 'de' MMMM 'de' y" }}
-                  </p>
-
-                  <div class="summary-details">
-                    <span>
-                      <span class="detail-label">{{ 'Horario' | t }}</span>
-                      {{ appointment.startTime | ldate: 'HH:mm' }} –
-                      {{ appointment.endTime | ldate: 'HH:mm' }}
-                    </span>
-
-                    <span>
-                      <span class="detail-label">{{ 'Precio' | t }}</span>
-                      {{ appointment.totalPrice | number: '1.2-2' }} €
-                    </span>
-                  </div>
-
-                  @if (appointment.notes) {
-                    <p class="summary-notes"><strong>{{ 'Notas:' | t }}</strong> {{ appointment.notes }}</p>
-                  }
-
-                  <div class="summary-appointment-actions">
-                    <button
-                      type="button"
-                      class="secondary-button"
-                      (click)="navigateSection('citas')"
-                    >
-                      {{ 'Gestionar cita' | t }}
-                    </button>
-
-                    <a routerLink="/citas" class="text-link">{{ 'Nueva reserva →' | t }}</a>
-                  </div>
-                </div>
-              </article>
-            } @else {
-              <div class="empty-state summary-empty">
-                <div class="empty-icon">✂</div>
-                <h3>{{ 'No tienes citas próximas' | t }}</h3>
-                <p>
-                  {{ 'Tu próxima visita está a un paso. Elige tu servicio y encuentra el horario que mejor te venga.' | t }}
-                </p>
-                <a routerLink="/citas" class="btn-primary">{{ 'Reservar una cita' | t }}</a>
-              </div>
-            }
-          }
-
-          <div class="summary-quick-links">
-            <button type="button" class="quick-link-card" (click)="navigateSection('datos')">
-              <span class="quick-link-icon">♙</span>
-              <span class="quick-link-copy">
+            <button type="button" (click)="navigateSection('historial')">
+              <app-icon name="clock" />
+              <span class="row-main">
+                <strong>{{ 'Historial' | t }}</strong>
+                <small>{{ 'Citas anteriores o canceladas' | t }}</small>
+              </span>
+              <b class="num">{{ historyAppointments.length }}</b>
+              <app-icon name="right" />
+            </button>
+            <button type="button" (click)="navigateSection('datos')">
+              <app-icon name="user" />
+              <span class="row-main">
                 <strong>{{ 'Mis datos personales' | t }}</strong>
                 <small>{{ 'Actualiza tu información de contacto' | t }}</small>
               </span>
-              <span class="quick-link-arrow">→</span>
+              <app-icon name="right" />
             </button>
-
-            <button type="button" class="quick-link-card" (click)="navigateSection('contrasena')">
-              <span class="quick-link-icon">♧</span>
-              <span class="quick-link-copy">
+            <button type="button" (click)="navigateSection('contrasena')">
+              <app-icon name="lock" />
+              <span class="row-main">
                 <strong>{{ 'Seguridad de la cuenta' | t }}</strong>
                 <small>{{ 'Cambia tu contraseña' | t }}</small>
               </span>
-              <span class="quick-link-arrow">→</span>
+              <app-icon name="right" />
             </button>
           </div>
-        </section>
-      }
+        </div>
+      </div>
+    }
 
-      <!-- MIS CITAS -->
-      @if (activeSection === 'citas') {
-        <section class="content-section appointments-section">
-          <div class="content-title content-title-row">
-            <div>
-              <span class="section-eyebrow">{{ 'TUS RESERVAS' | t }}</span>
-              <h2>{{ 'Mis citas' | t }}</h2>
-              <p>{{ 'Consulta tus próximas visitas y gestiona tus reservas.' | t }}</p>
-            </div>
+    <!-- MIS CITAS -->
+    @if (activeSection === 'citas') {
+      <div class="page-heading">
+        <div>
+          <h1>{{ 'Mis citas' | t }}</h1>
+          <p>{{ 'Consulta tus próximas visitas y gestiona tus reservas.' | t }}</p>
+        </div>
+        <ng-container [ngTemplateOutlet]="refreshButton" />
+      </div>
 
-            <span class="appointments-count">
-              {{ upcomingAppointments.length }}
-              {{ (upcomingAppointments.length === 1 ? 'cita' : 'citas') | t }}
-            </span>
-          </div>
-
-          @if (loading) {
-            <div class="panel-loading">
-              <span class="loading-spinner"></span>
-              <p>{{ 'Cargando tus citas...' | t }}</p>
-            </div>
-          } @else {
-            @if (upcomingAppointments.length > 0) {
-              <div class="appointments-list">
-                @for (appointment of upcomingAppointments; track appointment.id) {
-                  <article class="appointment-card">
-                    <div class="appointment-date">
-                      <span class="date-day">
-                        {{ appointment.startTime | ldate: 'dd' }}
-                      </span>
-                      <span class="date-month">
-                        {{ appointment.startTime | ldate: 'MMM' }}
-                      </span>
-                      <span class="date-year">
-                        {{ appointment.startTime | ldate: 'yyyy' }}
-                      </span>
-                    </div>
-
-                    <div class="appointment-info">
-                      <div class="appointment-title-row">
-                        <h3>{{ appointment.serviceName | t }}</h3>
-
-                        <span
-                          class="appointment-status"
-                          [class.status-pending]="appointment.status === 'PENDING'"
-                          [class.status-confirmed]="appointment.status === 'CONFIRMED'"
-                          [class.status-cancelled]="appointment.status === 'CANCELLED'"
-                      [class.status-noshow]="appointment.status === 'NO_SHOW'"
-                          [class.status-completed]="appointment.status === 'COMPLETED'"
-                        >
-                          {{ statusLabel(appointment.status) | t }}
-                        </span>
-                      </div>
-
-                      <p class="appointment-full-date">
-                        {{ appointment.startTime | ldate: "EEEE, d 'de' MMMM 'de' y" }}
-                      </p>
-
-                      <div class="appointment-details">
-                        <span>
-                          <span class="detail-label">{{ 'Horario' | t }}</span>
-                          {{ appointment.startTime | ldate: 'HH:mm' }} –
-                          {{ appointment.endTime | ldate: 'HH:mm' }}
-                        </span>
-
-                        <span>
-                          <span class="detail-label">{{ 'Precio' | t }}</span>
-                          {{ appointment.totalPrice | number: '1.2-2' }} €
-                        </span>
-                      </div>
-
-                      @if (appointment.notes) {
-                        <div class="appointment-notes">
-                          <span class="detail-label">{{ 'Notas de la reserva' | t }}</span>
-                          <span>{{ appointment.notes }}</span>
-                        </div>
-                      }
-
-                      <div class="appointment-actions">
-                        @if (canCancel(appointment)) {
-                          <button
-                            type="button"
-                            class="btn-reschedule"
-                            (click)="reschedulingAppointment = appointment"
-                            [disabled]="cancellingId !== null"
-                          >
-                            {{ 'Cambiar hora' | t }}
-                          </button>
-                          <button
-                            type="button"
-                            class="btn-cancel"
-                            (click)="cancelAppointment(appointment)"
-                            [disabled]="cancellingId === appointment.id"
-                          >
-                            {{ (cancellingId === appointment.id ? 'Cancelando...' : 'Cancelar cita') | t }}
-                          </button>
-                        }
-
-                        <a
-                          routerLink="/citas"
-                          [queryParams]="{ serviceId: appointment.serviceId }"
-                          class="btn-rebook"
-                        >
-                          {{ 'Volver a reservar este servicio' | t }}
-                        </a>
-                      </div>
-                    </div>
-                  </article>
-                }
-              </div>
-            } @else {
-              <div class="empty-state">
-                <div class="empty-icon">✂</div>
-                <h3>{{ 'No tienes citas próximas' | t }}</h3>
-                <p>
-                  {{ 'Cuando reserves una cita, aparecerá aquí con su fecha, horario, servicio y estado.' | t }}
-                </p>
-                <a routerLink="/citas" class="btn-primary">{{ 'Reservar una cita' | t }}</a>
-              </div>
-            }
-          }
-        </section>
-      }
-
-      <!-- HISTORIAL -->
-      @if (activeSection === 'historial') {
-        <section class="content-section appointments-section history-section">
-          <div class="content-title content-title-row">
-            <div>
-              <span class="section-eyebrow">{{ 'TUS VISITAS ANTERIORES' | t }}</span>
-              <h2>{{ 'Historial de citas' | t }}</h2>
-              <p>{{ 'Aquí se conservan las citas pasadas, completadas y canceladas.' | t }}</p>
-            </div>
-
-            <span class="appointments-count">
-              {{ historyAppointments.length }}
-              {{ (historyAppointments.length === 1 ? 'registro' : 'registros') | t }}
-            </span>
-          </div>
-
-          @if (loading) {
-            <div class="panel-loading">
-              <span class="loading-spinner"></span>
-              <p>{{ 'Cargando tu historial...' | t }}</p>
-            </div>
-          } @else {
-            @if (historyAppointments.length > 0) {
-              <div class="appointments-list">
-                @for (appointment of visibleHistoryAppointments; track appointment.id) {
-                  <article class="appointment-card history-card">
-                    <div class="appointment-date">
-                      <span class="date-day">
-                        {{ appointment.startTime | ldate: 'dd' }}
-                      </span>
-                      <span class="date-month">
-                        {{ appointment.startTime | ldate: 'MMM' }}
-                      </span>
-                      <span class="date-year">
-                        {{ appointment.startTime | ldate: 'yyyy' }}
-                      </span>
-                    </div>
-
-                    <div class="appointment-info">
-                      <div class="appointment-title-row">
-                        <h3>{{ appointment.serviceName | t }}</h3>
-
-                        <span
-                          class="appointment-status"
-                          [class.status-pending]="appointment.status === 'PENDING'"
-                          [class.status-confirmed]="appointment.status === 'CONFIRMED'"
-                          [class.status-cancelled]="appointment.status === 'CANCELLED'"
-                      [class.status-noshow]="appointment.status === 'NO_SHOW'"
-                          [class.status-completed]="appointment.status === 'COMPLETED'"
-                        >
-                          {{ statusLabel(appointment.status) | t }}
-                        </span>
-                      </div>
-
-                      <p class="appointment-full-date">
-                        {{ appointment.startTime | ldate: "EEEE, d 'de' MMMM 'de' y" }}
-                      </p>
-
-                      <div class="appointment-details">
-                        <span>
-                          <span class="detail-label">{{ 'Horario' | t }}</span>
-                          {{ appointment.startTime | ldate: 'HH:mm' }} –
-                          {{ appointment.endTime | ldate: 'HH:mm' }}
-                        </span>
-
-                        <span>
-                          <span class="detail-label">{{ 'Precio' | t }}</span>
-                          {{ appointment.totalPrice | number: '1.2-2' }} €
-                        </span>
-                      </div>
-
-                      @if (appointment.notes) {
-                        <div class="appointment-notes">
-                          <span class="detail-label">{{ 'Notas de la reserva' | t }}</span>
-                          <span>{{ appointment.notes }}</span>
-                        </div>
-                      }
-
-                      <div class="appointment-actions">
-                        <a
-                          routerLink="/citas"
-                          [queryParams]="{ serviceId: appointment.serviceId }"
-                          class="btn-rebook"
-                        >
-                          {{ 'Reservar este servicio de nuevo →' | t }}
-                        </a>
-                      </div>
-                    </div>
-                  </article>
-                }
-              </div>
-
-              @if (hasMoreHistory || historyVisibleCount > historyPageSize) {
-                <div class="history-pagination">
-                  <span>
-                    {{ 'Mostrando {shown} de {total} registros' | t: { shown: visibleHistoryAppointments.length, total: historyAppointments.length } }}
-                  </span>
-
-                  <button type="button" class="secondary-button" (click)="toggleHistory()">
-                    {{ (hasMoreHistory ? 'Ver más citas' : 'Ver menos') | t }}
-                  </button>
-                </div>
+      @if (loading) {
+        <div class="card empty-state">
+          <span class="spinner"></span>
+          <p>{{ 'Cargando tus citas...' | t }}</p>
+        </div>
+      } @else {
+        @for (appointment of upcomingAppointments; track appointment.id) {
+          <article class="card visit">
+            <ng-container [ngTemplateOutlet]="visitInfo" [ngTemplateOutletContext]="{ $implicit: appointment }" />
+            <div class="visit-actions">
+              @if (canCancel(appointment)) {
+                <button type="button" class="btn btn-primary" (click)="reschedulingAppointment = appointment" [disabled]="cancellingId !== null">
+                  {{ 'Cambiar hora' | t }}
+                </button>
+                <button type="button" class="btn btn-danger" (click)="cancelAppointment(appointment)" [disabled]="cancellingId !== null">
+                  {{ (cancellingId === appointment.id ? 'Cancelando...' : 'Cancelar cita') | t }}
+                </button>
               }
-            } @else {
-              <div class="empty-state">
-                <div class="empty-icon">◷</div>
-                <h3>{{ 'Tu historial está vacío' | t }}</h3>
-                <p>
-                  {{ 'Cuando tengas citas anteriores o canceladas, las encontrarás aquí para poder consultarlas.' | t }}
-                </p>
-                <a routerLink="/citas" class="btn-primary">{{ 'Reservar una cita' | t }}</a>
-              </div>
-            }
+              <a routerLink="/citas" [queryParams]="{ serviceId: appointment.serviceId }" class="btn btn-ghost">
+                {{ 'Volver a reservar este servicio' | t }}
+              </a>
+            </div>
+          </article>
+        } @empty {
+          <div class="card empty-state">
+            <app-icon name="calendar" />
+            <h2>{{ 'No tienes citas próximas' | t }}</h2>
+            <p>{{ 'Cuando reserves una cita, aparecerá aquí con su fecha, horario, servicio y estado.' | t }}</p>
+            <a routerLink="/citas" class="btn btn-primary">{{ 'Reservar una cita' | t }}</a>
+          </div>
+        }
+      }
+    }
+
+    <!-- HISTORIAL -->
+    @if (activeSection === 'historial') {
+      <div class="page-heading">
+        <div>
+          <h1>{{ 'Historial de citas' | t }}</h1>
+          <p>{{ 'Aquí se conservan las citas pasadas, completadas y canceladas.' | t }}</p>
+        </div>
+        <ng-container [ngTemplateOutlet]="refreshButton" />
+      </div>
+
+      @if (loading) {
+        <div class="card empty-state">
+          <span class="spinner"></span>
+          <p>{{ 'Cargando tu historial...' | t }}</p>
+        </div>
+      } @else if (historyAppointments.length > 0) {
+        <section class="card history">
+          @for (appointment of visibleHistoryAppointments; track appointment.id) {
+            <article class="visit">
+              <ng-container [ngTemplateOutlet]="visitInfo" [ngTemplateOutletContext]="{ $implicit: appointment }" />
+              <a routerLink="/citas" [queryParams]="{ serviceId: appointment.serviceId }" class="btn btn-sm">
+                {{ 'Reservar de nuevo' | t }}
+              </a>
+            </article>
           }
         </section>
-      }
 
-      <!-- MIS DATOS -->
-      @if (activeSection === 'datos') {
-        <section class="content-section account-section">
-          <div class="content-title">
-            <span class="section-eyebrow">{{ 'INFORMACIÓN PERSONAL' | t }}</span>
-            <h2>{{ 'Mis datos' | t }}</h2>
-            <p>{{ 'Mantén actualizados los datos de tu cuenta.' | t }}</p>
+        @if (historyAppointments.length > historyPageSize) {
+          <div class="history-more">
+            <span class="hint">
+              {{ 'Mostrando {shown} de {total} registros' | t: { shown: visibleHistoryAppointments.length, total: historyAppointments.length } }}
+            </span>
+            <button type="button" class="btn" (click)="toggleHistory()">
+              {{ (hasMoreHistory ? 'Ver más citas' : 'Ver menos') | t }}
+            </button>
+          </div>
+        }
+      } @else {
+        <div class="card empty-state">
+          <app-icon name="clock" />
+          <h2>{{ 'Tu historial está vacío' | t }}</h2>
+          <p>{{ 'Cuando tengas citas anteriores o canceladas, las encontrarás aquí para poder consultarlas.' | t }}</p>
+          <a routerLink="/citas" class="btn btn-primary">{{ 'Reservar una cita' | t }}</a>
+        </div>
+      }
+    }
+
+    <!-- PERFIL: DATOS Y CONTRASEÑA -->
+    @if (activeSection === 'datos' || activeSection === 'contrasena') {
+      <div class="page-heading">
+        <div>
+          <h1>{{ 'Mi perfil' | t }}</h1>
+          <p>{{ (activeSection === 'datos' ? 'Mantén actualizados los datos de tu cuenta.' : 'Utiliza una contraseña segura para proteger tu cuenta.') | t }}</p>
+        </div>
+        <div class="segmented" role="group" [attr.aria-label]="'Opciones de perfil' | t">
+          <button type="button" [class.active]="activeSection === 'datos'" (click)="navigateSection('datos')">{{ 'Mis datos' | t }}</button>
+          <button type="button" [class.active]="activeSection === 'contrasena'" (click)="navigateSection('contrasena')">{{ 'Contraseña' | t }}</button>
+        </div>
+      </div>
+    }
+
+    @if (activeSection === 'datos') {
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-heading">
+            <div>
+              <h2>{{ 'Datos personales' | t }}</h2>
+              <p>{{ 'Los cambios se guardarán en tu cuenta OFFCUT.' | t }}</p>
+            </div>
           </div>
 
           @if (profileSuccessMessage) {
-            <div class="message message-success" role="status">
-              {{ profileSuccessMessage | t }}
-            </div>
+            <div class="notice notice-success" role="status">{{ profileSuccessMessage | t }}</div>
           }
-
           @if (profileErrorMessage) {
-            <div class="message message-error" role="alert">
-              {{ profileErrorMessage | t }}
-            </div>
+            <div class="notice notice-error" role="alert">{{ profileErrorMessage | t }}</div>
           }
 
-          <!-- FORMULARIO DE DATOS PERSONALES -->
-          <form class="account-form" (ngSubmit)="saveProfile()">
-            <div class="form-intro">
-              <h3>{{ 'Datos personales' | t }}</h3>
-              <p>{{ 'Los cambios se guardarán en tu cuenta OFFCUT.' | t }}</p>
-            </div>
-
-            <div class="form-field">
+          <form class="stack" (ngSubmit)="saveProfile()">
+            <div class="field">
               <label for="profileName">{{ 'Nombre completo' | t }}</label>
               <input
                 id="profileName"
@@ -585,277 +328,235 @@
                 required
               />
               @if (nameLocked) {
-                <small id="nameLockedHint">
-                  {{ '🔒 La barbería ha fijado tu nombre. Si hay algún error, díselo en tu próxima visita.' | t }}
-                </small>
+                <small id="nameLockedHint">{{ 'La barbería ha fijado tu nombre. Si hay algún error, díselo en tu próxima visita.' | t }}</small>
               }
             </div>
 
-            <div class="form-field">
+            <div class="field">
               <label for="profileEmail">{{ 'Correo electrónico' | t }}</label>
-              <input
-                id="profileEmail"
-                name="profileEmail"
-                type="email"
-                [(ngModel)]="profileEmail"
-                autocomplete="email"
-                maxlength="150"
-              />
+              <input id="profileEmail" name="profileEmail" type="email" [(ngModel)]="profileEmail" autocomplete="email" maxlength="150" />
               <small>{{ 'El correo electrónico es opcional.' | t }}</small>
             </div>
 
-            <div class="form-field">
-              <label for="profilePhone">{{ 'Teléfono actual' | t }}</label>
-              <input
-                id="profilePhone"
-                name="profilePhone"
-                type="tel"
-                [value]="auth.getUser()?.phone ?? ''"
-                autocomplete="tel"
-                readonly
-              />
-              <small>
-                {{ 'Para cambiarlo, utiliza el formulario de verificación que aparece debajo.' | t }}
-              </small>
-            </div>
-
             <div class="form-actions">
-              <button type="submit" class="btn-primary" [disabled]="savingProfile">
+              <button type="submit" class="btn btn-primary" [disabled]="savingProfile">
                 {{ (savingProfile ? 'Guardando...' : 'Guardar cambios') | t }}
               </button>
             </div>
           </form>
-
-          <!-- CAMBIO DE TELÉFONO -->
-          <div class="phone-change-section">
-            <div class="form-intro">
-              <h3>{{ 'Cambiar teléfono' | t }}</h3>
-              <p>
-                {{ 'Introduce tu nuevo número y verifícalo antes de actualizar tu cuenta. No necesitas recibir un código en tu número antiguo.' | t }}
-              </p>
-            </div>
-
-            @if (phoneChangeSuccessMessage) {
-              <div class="message message-success" role="status">
-                {{ phoneChangeSuccessMessage | t }}
-              </div>
-            }
-
-            @if (phoneChangeErrorMessage) {
-              <div class="message message-error" role="alert">
-                {{ phoneChangeErrorMessage | t }}
-              </div>
-            }
-
-            <!-- SOLICITAR CÓDIGO -->
-            <form class="account-form" (ngSubmit)="requestPhoneChange()">
-              <div class="form-field">
-                <label for="newPhone">{{ 'Nuevo teléfono' | t }}</label>
-                <input
-                  id="newPhone"
-                  name="newPhone"
-                  type="tel"
-                  [(ngModel)]="newPhone"
-                  placeholder="+34600111222"
-                  autocomplete="tel"
-                  maxlength="16"
-                  [disabled]="
-                    requestingPhoneChange || confirmingPhoneChange || phoneChangeRequested
-                  "
-                  required
-                />
-                <small> {{ 'Incluye el prefijo internacional, por ejemplo +34 para España.' | t }} </small>
-              </div>
-
-              @if (!phoneChangeRequested) {
-                <div class="form-actions">
-                  <button
-                    type="submit"
-                    class="btn-primary"
-                    [disabled]="requestingPhoneChange || confirmingPhoneChange"
-                  >
-                    {{ (requestingPhoneChange
-                        ? 'Solicitando código...'
-                        : 'Enviar código de verificación') | t }}
-                  </button>
-                </div>
-              }
-            </form>
-
-            <!-- CONFIRMAR CÓDIGO -->
-            @if (phoneChangeRequested) {
-              @if (phoneChangeTelegramLink) {
-                <app-telegram-code [link]="phoneChangeTelegramLink" />
-              }
-              <form class="account-form phone-confirm-form" (ngSubmit)="confirmPhoneChange()">
-                <div class="form-field">
-                  <label for="phoneChangeCode">{{ 'Código de verificación' | t }}</label>
-                  <input
-                    id="phoneChangeCode"
-                    name="phoneChangeCode"
-                    type="text"
-                    [(ngModel)]="phoneChangeCode"
-                    inputmode="numeric"
-                    autocomplete="one-time-code"
-                    maxlength="6"
-                    pattern="[0-9]{6}"
-                    placeholder="123456"
-                    [disabled]="confirmingPhoneChange"
-                    required
-                  />
-                  <small>
-                    {{ 'El código caduca a los 5 minutos. En modo desarrollo, consulta la consola del backend para obtenerlo.' | t }}
-                  </small>
-                </div>
-
-                <div class="form-actions">
-                  <button
-                    type="submit"
-                    class="btn-primary"
-                    [disabled]="confirmingPhoneChange || requestingPhoneChange"
-                  >
-                    {{ (confirmingPhoneChange ? 'Verificando...' : 'Confirmar nuevo teléfono') | t }}
-                  </button>
-
-                  <button
-                    type="button"
-                    class="secondary-button"
-                    [disabled]="confirmingPhoneChange || requestingPhoneChange"
-                    (click)="
-                      phoneChangeRequested = false;
-                      phoneChangeCode = '';
-                      phoneChangeErrorMessage = '';
-                      phoneChangeSuccessMessage = ''
-                    "
-                  >
-                    {{ 'Cancelar' | t }}
-                  </button>
-                </div>
-              </form>
-            }
-          </div>
         </section>
-      }
 
-      <!-- CAMBIAR CONTRASEÑA -->
-      @if (activeSection === 'contrasena') {
-        <section class="content-section account-section">
-          <div class="content-title">
-            <span class="section-eyebrow">{{ 'SEGURIDAD' | t }}</span>
-            <h2>{{ 'Cambiar contraseña' | t }}</h2>
-            <p>{{ 'Utiliza una contraseña segura para proteger tu cuenta.' | t }}</p>
+        <section class="card">
+          <div class="card-heading">
+            <div>
+              <h2>{{ 'Cambiar teléfono' | t }}</h2>
+              <p>{{ 'Introduce tu nuevo número y verifícalo antes de actualizar tu cuenta. No necesitas recibir un código en tu número antiguo.' | t }}</p>
+            </div>
           </div>
 
-          @if (passwordSuccessMessage) {
-            <div class="message message-success" role="status">
-              {{ passwordSuccessMessage | t }}
-            </div>
+          @if (phoneChangeSuccessMessage) {
+            <div class="notice notice-success" role="status">{{ phoneChangeSuccessMessage | t }}</div>
+          }
+          @if (phoneChangeErrorMessage) {
+            <div class="notice notice-error" role="alert">{{ phoneChangeErrorMessage | t }}</div>
           }
 
-          @if (passwordErrorMessage) {
-            <div class="message message-error" role="alert">
-              {{ passwordErrorMessage | t }}
+          <form class="stack" (ngSubmit)="requestPhoneChange()">
+            <div class="field">
+              <label for="profilePhone">{{ 'Teléfono actual' | t }}</label>
+              <input id="profilePhone" name="profilePhone" type="tel" [value]="auth.getUser()?.phone ?? ''" autocomplete="tel" readonly />
             </div>
+            <div class="field">
+              <label for="newPhone">{{ 'Nuevo teléfono' | t }}</label>
+              <input
+                id="newPhone"
+                name="newPhone"
+                type="tel"
+                [(ngModel)]="newPhone"
+                placeholder="+34600111222"
+                autocomplete="tel"
+                maxlength="16"
+                [disabled]="requestingPhoneChange || confirmingPhoneChange || phoneChangeRequested"
+                required
+              />
+              <small>{{ 'Incluye el prefijo internacional, por ejemplo +34 para España.' | t }}</small>
+            </div>
+
+            @if (!phoneChangeRequested) {
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" [disabled]="requestingPhoneChange || confirmingPhoneChange">
+                  {{ (requestingPhoneChange ? 'Solicitando código...' : 'Enviar código de verificación') | t }}
+                </button>
+              </div>
+            }
+          </form>
+
+          @if (phoneChangeRequested) {
+            @if (phoneChangeTelegramLink) {
+              <app-telegram-code [link]="phoneChangeTelegramLink" />
+            }
+            <form class="stack phone-confirm" (ngSubmit)="confirmPhoneChange()">
+              <div class="field">
+                <label for="phoneChangeCode">{{ 'Código de verificación' | t }}</label>
+                <input
+                  id="phoneChangeCode"
+                  name="phoneChangeCode"
+                  type="text"
+                  [(ngModel)]="phoneChangeCode"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  maxlength="6"
+                  pattern="[0-9]{6}"
+                  placeholder="123456"
+                  [disabled]="confirmingPhoneChange"
+                  required
+                />
+                <small>{{ 'El código caduca a los 5 minutos.' | t }}</small>
+              </div>
+
+              <div class="form-actions">
+                <button
+                  type="button"
+                  class="btn"
+                  [disabled]="confirmingPhoneChange || requestingPhoneChange"
+                  (click)="
+                    phoneChangeRequested = false;
+                    phoneChangeCode = '';
+                    phoneChangeErrorMessage = '';
+                    phoneChangeSuccessMessage = ''
+                  "
+                >
+                  {{ 'Cancelar' | t }}
+                </button>
+                <button type="submit" class="btn btn-primary" [disabled]="confirmingPhoneChange || requestingPhoneChange">
+                  {{ (confirmingPhoneChange ? 'Verificando...' : 'Confirmar nuevo teléfono') | t }}
+                </button>
+              </div>
+            </form>
           }
+        </section>
+      </div>
+    }
 
-          <form class="account-form" (ngSubmit)="changePassword()">
-            <div class="form-intro">
-              <h3>{{ 'Actualizar contraseña' | t }}</h3>
-              <p>{{ 'Introduce tu contraseña actual y elige la nueva.' | t }}</p>
-            </div>
+    @if (activeSection === 'contrasena') {
+      <section class="card card-narrow">
+        <div class="card-heading">
+          <div>
+            <h2>{{ 'Cambiar contraseña' | t }}</h2>
+            <p>{{ 'Introduce tu contraseña actual y elige la nueva.' | t }}</p>
+          </div>
+        </div>
 
-            <div class="form-field">
-              <label for="currentPassword">{{ 'Contraseña actual' | t }}</label>
+        @if (passwordSuccessMessage) {
+          <div class="notice notice-success" role="status">{{ passwordSuccessMessage | t }}</div>
+        }
+        @if (passwordErrorMessage) {
+          <div class="notice notice-error" role="alert">{{ passwordErrorMessage | t }}</div>
+        }
 
-              <div class="password-input-wrap">
-                <input
-                  id="currentPassword"
-                  name="currentPassword"
-                  [type]="showCurrentPassword ? 'text' : 'password'"
-                  [(ngModel)]="currentPassword"
-                  autocomplete="current-password"
-                  required
-                />
-
-                <button
-                  type="button"
-                  class="password-toggle"
-                  (click)="showCurrentPassword = !showCurrentPassword"
-                  [attr.aria-label]="(showCurrentPassword ? 'Ocultar contraseña actual' : 'Mostrar contraseña actual') | t"
-                >
-                  {{ (showCurrentPassword ? 'Ocultar' : 'Mostrar') | t }}
-                </button>
-              </div>
-            </div>
-
-            <div class="form-field">
-              <label for="newPassword">{{ 'Nueva contraseña' | t }}</label>
-
-              <div class="password-input-wrap">
-                <input
-                  id="newPassword"
-                  name="newPassword"
-                  [type]="showNewPassword ? 'text' : 'password'"
-                  [(ngModel)]="newPassword"
-                  autocomplete="new-password"
-                  minlength="8"
-                  required
-                />
-
-                <button
-                  type="button"
-                  class="password-toggle"
-                  (click)="showNewPassword = !showNewPassword"
-                  [attr.aria-label]="(showNewPassword ? 'Ocultar nueva contraseña' : 'Mostrar nueva contraseña') | t"
-                >
-                  {{ (showNewPassword ? 'Ocultar' : 'Mostrar') | t }}
-                </button>
-              </div>
-
-              <small>{{ 'Utiliza al menos 8 caracteres.' | t }}</small>
-            </div>
-
-            <div class="form-field">
-              <label for="confirmNewPassword">{{ 'Confirmar nueva contraseña' | t }}</label>
-
-              <div class="password-input-wrap">
-                <input
-                  id="confirmNewPassword"
-                  name="confirmNewPassword"
-                  [type]="showConfirmPassword ? 'text' : 'password'"
-                  [(ngModel)]="confirmNewPassword"
-                  autocomplete="new-password"
-                  minlength="8"
-                  required
-                />
-
-                <button
-                  type="button"
-                  class="password-toggle"
-                  (click)="showConfirmPassword = !showConfirmPassword"
-                  [attr.aria-label]="(showConfirmPassword ? 'Ocultar confirmación' : 'Mostrar confirmación') | t"
-                >
-                  {{ (showConfirmPassword ? 'Ocultar' : 'Mostrar') | t }}
-                </button>
-              </div>
-            </div>
-
-            <div class="form-actions">
-              <button type="submit" class="btn-primary" [disabled]="changingPassword">
-                {{ (changingPassword ? 'Actualizando...' : 'Actualizar contraseña') | t }}
+        <form class="stack" (ngSubmit)="changePassword()">
+          <div class="field">
+            <label for="currentPassword">{{ 'Contraseña actual' | t }}</label>
+            <div class="password">
+              <input id="currentPassword" name="currentPassword" [type]="showCurrentPassword ? 'text' : 'password'" [(ngModel)]="currentPassword" autocomplete="current-password" required />
+              <button
+                type="button"
+                class="link-button"
+                (click)="showCurrentPassword = !showCurrentPassword"
+                [attr.aria-label]="(showCurrentPassword ? 'Ocultar contraseña actual' : 'Mostrar contraseña actual') | t"
+              >
+                {{ (showCurrentPassword ? 'Ocultar' : 'Mostrar') | t }}
               </button>
             </div>
-          </form>
-        </section>
+          </div>
+
+          <div class="field">
+            <label for="newPassword">{{ 'Nueva contraseña' | t }}</label>
+            <div class="password">
+              <input id="newPassword" name="newPassword" [type]="showNewPassword ? 'text' : 'password'" [(ngModel)]="newPassword" autocomplete="new-password" minlength="8" required />
+              <button
+                type="button"
+                class="link-button"
+                (click)="showNewPassword = !showNewPassword"
+                [attr.aria-label]="(showNewPassword ? 'Ocultar nueva contraseña' : 'Mostrar nueva contraseña') | t"
+              >
+                {{ (showNewPassword ? 'Ocultar' : 'Mostrar') | t }}
+              </button>
+            </div>
+            <small>{{ 'Utiliza al menos 8 caracteres.' | t }}</small>
+          </div>
+
+          <div class="field">
+            <label for="confirmNewPassword">{{ 'Confirmar nueva contraseña' | t }}</label>
+            <div class="password">
+              <input id="confirmNewPassword" name="confirmNewPassword" [type]="showConfirmPassword ? 'text' : 'password'" [(ngModel)]="confirmNewPassword" autocomplete="new-password" minlength="8" required />
+              <button
+                type="button"
+                class="link-button"
+                (click)="showConfirmPassword = !showConfirmPassword"
+                [attr.aria-label]="(showConfirmPassword ? 'Ocultar confirmación' : 'Mostrar confirmación') | t"
+              >
+                {{ (showConfirmPassword ? 'Ocultar' : 'Mostrar') | t }}
+              </button>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" [disabled]="changingPassword">
+              {{ (changingPassword ? 'Actualizando...' : 'Actualizar contraseña') | t }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+  </main>
+
+  <nav class="tabbar" [attr.aria-label]="'Navegación del panel' | t">
+    @for (tab of tabs; track tab.id; let i = $index) {
+      @if (i === 2) {
+        <a routerLink="/citas" class="tab-book"><span><app-icon name="plus" /></span>{{ 'Reservar' | t }}</a>
       }
+      <button
+        type="button"
+        [class.active]="isTabActive(tab.id)"
+        [attr.aria-current]="isTabActive(tab.id) ? 'page' : null"
+        (click)="navigateSection(tab.id)"
+      >
+        <app-icon [name]="tab.icon" />{{ tab.label | t }}
+      </button>
+    }
+  </nav>
 
   @if (reschedulingAppointment; as appointment) {
-    <app-reschedule-dialog
-      [appointment]="appointment"
-      (rescheduled)="onRescheduled($event)"
-      (closed)="reschedulingAppointment = null"
-    />
+    <app-reschedule-dialog [appointment]="appointment" (rescheduled)="onRescheduled($event)" (closed)="reschedulingAppointment = null" />
   }
-    </div>
+  <app-dialog-host />
+</div>
+
+<ng-template #refreshButton>
+  <button type="button" class="btn btn-refresh" (click)="refresh()" [disabled]="refreshing">
+    <app-icon name="refresh" /><span>{{ (refreshing ? 'Actualizando...' : 'Actualizar') | t }}</span>
+  </button>
+</ng-template>
+
+<ng-template #visitInfo let-appointment>
+  <div class="visit-date">
+    <span>{{ appointment.startTime | ldate: 'MMM' }}</span>
+    <strong class="num">{{ appointment.startTime | ldate: 'd' }}</strong>
+    <span class="num">{{ appointment.startTime | ldate: 'yyyy' }}</span>
   </div>
-</main>
+  <div class="visit-info">
+    <div class="visit-title">
+      <h2>{{ appointment.serviceName | t }}</h2>
+      <span class="chip" [attr.data-status]="appointment.status">{{ statusLabel(appointment.status) }}</span>
+    </div>
+    <p class="first-upper">{{ appointment.startTime | ldate: "EEEE, d 'de' MMMM" }}</p>
+    <p class="num">
+      {{ appointment.startTime | ldate: 'HH:mm' }} – {{ appointment.endTime | ldate: 'HH:mm' }} ·
+      {{ appointment.totalPrice | number: '1.2-2' }} €
+    </p>
+    @if (appointment.notes) {
+      <p class="visit-notes">{{ 'Notas:' | t }} {{ appointment.notes }}</p>
+    }
+  </div>
+</ng-template>

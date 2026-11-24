@@ -1,6 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { ViewportScroller } from '@angular/common';
-import { RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map } from 'rxjs';
 import { Header } from './shared/components/header/header';
 import { Footer } from './shared/components/footer/footer';
 import { AppPrompts } from './shared/components/app-prompts/app-prompts';
@@ -16,6 +18,15 @@ import { PublicHours } from './core/services/public-hours';
 })
 export class App {
   protected readonly title = signal('offcut-frontend');
+
+  /** Los paneles de cliente y administración tienen su propia cabecera. */
+  protected readonly isPanelPage = toSignal(
+    inject(Router).events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map((event) => /^\/(panel|admin)([/?#]|$)/.test(event.urlAfterRedirects)),
+    ),
+    { initialValue: /^\/(panel|admin)(\/|$)/.test(globalThis.location?.pathname ?? '') },
+  );
 
   constructor() {
     // Al saltar a una sección (/#servicios, /#contacto) se deja hueco para la cabecera fija.

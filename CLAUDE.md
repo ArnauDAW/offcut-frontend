@@ -41,7 +41,8 @@ Mide Lighthouse sobre un build de producción: en modo desarrollo la puntuación
 | `pages/login`, `registro`, `activar-cuenta` | Comparten `auth-shared.css` |
 | `pages/citas` | Reserva de citas |
 | `pages/panel-cliente` | `/panel` |
-| `pages/panel-admin` | `/admin`, con `admin-finanzas`, `admin-galeria`, `admin-horario` y `admin-shared.css` |
+| `pages/panel-admin` | `/admin`, con `admin-finanzas`, `admin-galeria` y `admin-horario`, que se descargan al abrirlos (`@defer`) |
+| `shared/panel` | Piezas comunes de los dos paneles: `panel-ui.css`, `app-icon`, `appModal` y `Dialogs` |
 | `shared/components` | `header`, `footer`, `telegram-code`, `app-prompts` (aviso de instalar y de nueva versión), `install-guide` (ventana con los pasos para instalar en iPhone y Android), `reschedule-dialog` (cambiar la hora de una cita; la usan el panel del cliente y el calendario del admin) |
 
 Solo la portada va en el bundle inicial; el resto de páginas se cargan bajo demanda.
@@ -65,9 +66,8 @@ Solo la portada va en el bundle inicial; el resto de páginas se cargan bajo dem
 
 **Estilos**
 - Usa las variables de `src/styles.css`: `--ink`, `--cream`, `--paper`, `--gold`, `--gold-soft`, `--radius*`, `--shadow-*`, `--ease`.
-- Tipografías: `--font-display` (Fraunces), `--font-body` (Manrope), `--font-brand` y `--font-brand-alt`.
+- Tipografías: `--font-display` (Fraunces), `--font-body` (Manrope) y `--font-brand-alt`.
 - Evita `overflow: hidden` en contenedores con hijos `sticky`; usa `overflow: clip`.
-- Las variables `--admin-*` se definen en `:host`, para que también lleguen a los modales.
 
 **Idioma**: `LOCALE_ID` es `es` (`app.config.ts`), así que `DatePipe` y `DecimalPipe` formatean en español («miércoles», «14,50»).
 
@@ -89,10 +89,11 @@ Solo la portada va en el bundle inicial; el resto de páginas se cargan bajo dem
 ## Marca
 
 - Fuentes pedidas por el cliente: **Kunstler Script** para «Offcut» y **Billa Mount** para «Barbería». Las dos requieren licencia comercial o web, y aún no tenemos los archivos.
-- Mientras tanto, `--font-brand` usa *Monsieur La Doulaise* y `--font-brand-alt` usa *Pinyon Script*, de Google Fonts. Solo se aplican al logo del header, a «Barbería» en la portada y a los rótulos de login/registro/activación.
+- «Offcut» no usa fuente: es el **logo de Arturo** en todas partes (cabecera, pie, paneles, login y registro), con la clase `.brand-logo` (`styles.css`). El dibujo `public/images/offcut-logo-mask.webp` hace de máscara y toma el color del texto; el tamaño se cambia con `--logo-h`.
+- Para «Barbería», mientras tanto, `--font-brand-alt` usa *Pinyon Script*, de Google Fonts.
 - En el hero de la portada, «Offcut» es el **logo original** de Arturo: `public/images/offcut-logo-hero.png` (blanco sobre transparente). El cartel escala con el ancho y con la altura (`--logo-w`), para que no se corte en móviles en horizontal.
 - Color principal: **gris marengo** (`--ink: #2f3136`), antes azul tinta.
-- Para cambiarlas: añade los `.woff2` en `public/fonts`, su `@font-face`, y ponlas delante en esas dos variables.
+- Para cambiarlas: añade los `.woff2` en `public/fonts`, su `@font-face`, y ponla delante en `--font-brand-alt`.
 - El rótulo de login/registro son los pseudo-elementos `::before` (foto y «Barbería») y `::after` («Offcut») de `auth-shared.css`, y solo se ve desde 1000 px de ancho.
 - El logo original es `public/images/offcut-logo.png`. Los iconos de `public/icons` y `favicon.ico` se generaron a partir de él.
 
@@ -112,6 +113,16 @@ Solo la portada va en el bundle inicial; el resto de páginas se cargan bajo dem
 - Web: https://34-175-194-249.sslip.io
 - `Dockerfile` compila Angular y lo sirve con Caddy.
 - `Caddyfile` gestiona HTTPS, reenvía `/api` a `backend:8080`, hace el fallback de rutas a `index.html` y define la caché (un año para ficheros con hash, `no-cache` para la página y el service worker).
+
+## Diseño de los paneles
+
+- Los paneles no usan la cabecera ni el pie de la web (`app.html`, `isPanelPage`): tienen su menú lateral o superior, y en el móvil (hasta 860 px) una barra de pestañas abajo.
+- `shared/panel/panel-ui.css` es el sistema de diseño. Los dos paneles lo cargan con `ViewEncapsulation.None` y **todo cuelga de `.pui`**: botones (`.btn`), tarjetas (`.card`), indicadores (`.stats`), estados (`.chip[data-status]`), formularios (`.field`, `.form-grid`), listas (`.rows`), ventanas (`.modal`). Los módulos hijos lo heredan; no repitas estos estilos en sus CSS.
+- Solo Manrope, sin serifas ni textos por debajo de 12 px (salvo los ejes de los gráficos); el dorado es el acento.
+- Iconos: `<app-icon name="calendar" />` (trazos en `icon.ts`), no emojis ni símbolos.
+- Ventanas: `<dialog appModal (dismissed)="...">`. Para preguntar, `Dialogs.confirm()` y `Dialogs.prompt()` en lugar de los del navegador.
+- La sección va en la URL (`/admin?s=citas`, `/panel?s=historial`).
+- Los huecos de «Nueva cita» y las franjas del calendario salen del horario del servidor: no escribas horas a mano.
 
 ## Panel de admin
 
@@ -133,6 +144,7 @@ Solo la portada va en el bundle inicial; el resto de páginas se cargan bajo dem
 
 ## Pendiente
 
+- Tres tests de Angular (`app`, `home` y `activar-cuenta`) fallan al crear el componente: en el entorno de pruebas faltan `window.matchMedia` y algún proveedor. El CI solo hace el build.
 - Que alguien nativo revise las traducciones al catalán de `core/i18n/ca.ts`, sobre todo los textos legales.
 - TikTok y Facebook no salen en el pie hasta que tengan URL en `salon-info.ts`.
 - Probar en un móvil real la guía de instalación, el bloqueo de zoom de la PWA y el hero en horizontal.

@@ -1,6 +1,5 @@
 <section class="page-heading">
   <div>
-    <span class="eyebrow">AGENDA</span>
     <h1>Horario</h1>
     <p>Las reservas solo ofrecen horas dentro de este horario, sin días cerrados ni horas bloqueadas.</p>
   </div>
@@ -14,13 +13,12 @@
 }
 
 @if (loading()) {
-  <div class="card"><p class="hint">Cargando horario…</p></div>
+  <div class="card empty-state"><span class="spinner"></span>Cargando horario…</div>
 } @else {
   <!-- HORARIO SEMANAL -->
   <section class="card">
     <div class="card-heading">
       <div>
-        <span class="eyebrow">CADA SEMANA</span>
         <h2>Horario de apertura</h2>
         <p class="hint">
           Deja vacío un turno si ese día no abre. Las citas empiezan cada 45 minutos desde el inicio
@@ -49,7 +47,7 @@
               <span>–</span>
               <input type="time" step="900" [name]="'me' + row.dayOfWeek" [(ngModel)]="row.morningEnd" aria-label="Cierre de mañana" />
               @if (row.morningStart || row.morningEnd) {
-                <button type="button" class="link-button" (click)="clearShift(row, 'morning')" title="No abre por la mañana">✕</button>
+                <button type="button" class="clear-shift" (click)="clearShift(row, 'morning')" title="No abre por la mañana" aria-label="No abre por la mañana"><app-icon name="close" /></button>
               }
             </span>
             <span class="shift" role="cell">
@@ -57,7 +55,7 @@
               <span>–</span>
               <input type="time" step="900" [name]="'ae' + row.dayOfWeek" [(ngModel)]="row.afternoonEnd" aria-label="Cierre de tarde" />
               @if (row.afternoonStart || row.afternoonEnd) {
-                <button type="button" class="link-button" (click)="clearShift(row, 'afternoon')" title="No abre por la tarde">✕</button>
+                <button type="button" class="clear-shift" (click)="clearShift(row, 'afternoon')" title="No abre por la tarde" aria-label="No abre por la tarde"><app-icon name="close" /></button>
               }
             </span>
           </div>
@@ -71,17 +69,17 @@
     </form>
   </section>
 
+  <div class="grid-2">
   <!-- DÍAS CERRADOS -->
   <section class="card">
     <div class="card-heading">
       <div>
-        <span class="eyebrow">FESTIVOS Y VACACIONES</span>
         <h2>Días cerrados</h2>
         <p class="hint">Esos días no se puede reservar. Las citas que ya hubiera no se tocan.</p>
       </div>
     </div>
 
-    <form class="inline-form" (ngSubmit)="addClosure()">
+    <form class="form-grid" (ngSubmit)="addClosure()">
       <label class="field">
         <span>Desde</span>
         <input type="date" name="closureStart" [min]="today" [(ngModel)]="closureForm.startDate" required />
@@ -90,20 +88,20 @@
         <span>Hasta (opcional)</span>
         <input type="date" name="closureEnd" [min]="closureForm.startDate" [(ngModel)]="closureForm.endDate" />
       </label>
-      <label class="field field-grow">
+      <label class="field wide">
         <span>Motivo (se muestra al cliente)</span>
         <input name="closureReason" maxlength="120" placeholder="Ej. Vacaciones de verano" [(ngModel)]="closureForm.reason" />
       </label>
-      <button type="submit" class="btn btn-primary" [disabled]="savingClosure()">Añadir cierre</button>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" [disabled]="savingClosure()">Añadir cierre</button></div>
     </form>
 
     @if (closures().length === 0) {
       <p class="hint">No hay días cerrados próximamente.</p>
     } @else {
-      <ul class="schedule-list">
+      <ul class="rows">
         @for (closure of closures(); track closure.id) {
           <li>
-            <span>
+            <span class="row-main">
               <strong>{{ closureLabel(closure) }}</strong>
               @if (closure.reason) {
                 <small>{{ closure.reason }}</small>
@@ -120,13 +118,12 @@
   <section class="card">
     <div class="card-heading">
       <div>
-        <span class="eyebrow">AGENDA</span>
         <h2>Horas bloqueadas</h2>
         <p class="hint">Para un médico, un descanso o un recado: esas horas dejan de ofrecerse sin crear una cita falsa.</p>
       </div>
     </div>
 
-    <form class="inline-form" (ngSubmit)="addBlock()">
+    <form class="form-grid" (ngSubmit)="addBlock()">
       <label class="field">
         <span>Día</span>
         <input type="date" name="blockDate" [min]="today" [(ngModel)]="blockForm.date" required />
@@ -139,20 +136,20 @@
         <span>A</span>
         <input type="time" step="900" name="blockEnd" [(ngModel)]="blockForm.end" required />
       </label>
-      <label class="field field-grow">
+      <label class="field wide">
         <span>Motivo (solo lo ves tú)</span>
         <input name="blockReason" maxlength="120" placeholder="Ej. Médico" [(ngModel)]="blockForm.reason" />
       </label>
-      <button type="submit" class="btn btn-primary" [disabled]="savingBlock()">Bloquear</button>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" [disabled]="savingBlock()">Bloquear</button></div>
     </form>
 
     @if (blocked().length === 0) {
       <p class="hint">No hay horas bloqueadas próximamente.</p>
     } @else {
-      <ul class="schedule-list">
+      <ul class="rows">
         @for (slot of blocked(); track slot.id) {
           <li>
-            <span>
+            <span class="row-main">
               <strong>{{ blockLabel(slot) }}</strong>
               @if (slot.reason) {
                 <small>{{ slot.reason }}</small>
@@ -164,4 +161,5 @@
       </ul>
     }
   </section>
+  </div>
 }

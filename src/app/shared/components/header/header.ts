@@ -53,20 +53,13 @@ export class Header {
     return ['/login', '/registro', '/activar-cuenta'].includes(this.router.url.split('?')[0]);
   }
 
-  // En los paneles de cliente y administración la cabecera se queda fija en su estado
-  // inicial y sin menú de navegación: solo se ofrece volver al inicio.
-  get isPanelPage(): boolean {
-    const path = this.router.url.split(/[?#]/)[0];
-    return ['/panel', '/admin'].some((base) => path === base || path.startsWith(base + '/'));
-  }
-
   // En la portada, antes de hacer scroll, la cabecera es transparente sobre la foto.
   get overHero(): boolean {
     return !this.isScrolled && this.router.url.split(/[?#]/)[0] === '/';
   }
 
   get headerScrolled(): boolean {
-    return this.isScrolled && !this.isAuthPage && !this.isPanelPage;
+    return this.isScrolled && !this.isAuthPage;
   }
 
   get isLoggedIn(): boolean {
@@ -100,7 +93,7 @@ export class Header {
 
   @HostListener('window:scroll')
   onWindowScroll(): void {
-    this.isScrolled = !this.isAuthPage && !this.isPanelPage && window.scrollY > 50;
+    this.isScrolled = !this.isAuthPage && window.scrollY > 50;
     this.updateHomeSection();
   }
 
@@ -121,7 +114,7 @@ export class Header {
   }
 
   toggleMenu(): void {
-    if (this.isAuthPage || this.isPanelPage) {
+    if (this.isAuthPage) {
       return;
     }
 

@@ -1,1715 +1,934 @@
-<div class="admin-layout">
-  <!-- SIDEBAR NAVEGACIÓN -->
-  <aside class="admin-sidebar">
-    <a class="brand" routerLink="/">
-      <span class="brand-mark">O</span>
-      <span class="brand-name">OFFCUT</span>
-      <span class="brand-label">ADMIN</span>
-    </a>
+<div class="pui admin">
+  <!-- MENÚ LATERAL -->
+  <aside class="side">
+    <a class="side-logo" routerLink="/" aria-label="Volver a la web" title="Volver a la web"><span class="brand-logo"></span></a>
 
-    <div class="sidebar-heading">GESTIÓN DEL SALÓN</div>
+    <button type="button" class="btn btn-primary side-new" (click)="openNewAppointmentModal()">
+      <app-icon name="plus" />Nueva cita
+    </button>
 
-    <nav class="admin-navigation" aria-label="Navegación administrativa">
-      <span class="nav-group-label">GENERAL</span>
-      @for (item of navigation; track item.id) {
-        @if (item.group === 'general') {
-          <button
-            type="button"
-            class="nav-item"
-            [class.active]="activeSection === item.id"
-            [attr.aria-current]="activeSection === item.id ? 'page' : null"
-            (click)="selectSection(item.id); closeMobileMenu()"
-          >
-            <span class="nav-icon">{{ item.icon }}</span>
-            <span class="nav-label">{{ item.label }}</span>
-            @if (item.id === 'citas' && toCloseCount > 0) {
-              <span class="nav-count" title="Citas por cerrar">{{ toCloseCount }}</span>
-            }
-          </button>
-        }
-      }
-
-      <span class="nav-group-label nav-group-spaced">NEGOCIO</span>
-      @for (item of navigation; track item.id) {
-        @if (item.group === 'business') {
-          <button
-            type="button"
-            class="nav-item"
-            [class.active]="activeSection === item.id"
-            [attr.aria-current]="activeSection === item.id ? 'page' : null"
-            (click)="selectSection(item.id); closeMobileMenu()"
-          >
-            <span class="nav-icon">{{ item.icon }}</span>
-            <span class="nav-label">{{ item.label }}</span>
-          </button>
-        }
+    <nav aria-label="Navegación administrativa">
+      @for (item of navigation; track item.id; let i = $index) {
+        <button
+          type="button"
+          class="side-link"
+          [class.active]="activeSection === item.id"
+          [class.group-start]="i > 0 && navigation[i - 1].group !== item.group"
+          [attr.aria-current]="activeSection === item.id ? 'page' : null"
+          (click)="selectSection(item.id)"
+        >
+          <app-icon [name]="item.icon" />
+          <span>{{ item.label }}</span>
+          @if (item.id === 'citas' && toCloseCount > 0) {
+            <b title="Citas por cerrar">{{ toCloseCount }}</b>
+          }
+        </button>
       }
     </nav>
 
-    <div class="sidebar-bottom">
-      <a class="back-home" routerLink="/">
-        <span class="action-icon">←</span>
-        <span>Volver a la web</span>
-      </a>
-
-      <button type="button" class="logout-button" (click)="logout()">
-        <span class="action-icon">↪</span>
-        <span>Cerrar sesión</span>
+    <div class="side-user">
+      <span class="avatar">{{ (user?.name || 'A').charAt(0).toUpperCase() }}</span>
+      <span class="row-main">
+        <strong>{{ user?.name || 'Administrador' }}</strong>
+        <small>Administrador</small>
+      </span>
+      <button type="button" class="btn btn-ghost btn-icon" (click)="logout()" aria-label="Cerrar sesión" title="Cerrar sesión">
+        <app-icon name="logout" />
       </button>
     </div>
+    <a class="side-link" routerLink="/"><app-icon name="external" /><span>Volver a la web</span></a>
   </aside>
 
-  <!-- CONTENIDO PRINCIPAL -->
+  <!-- CABECERA DEL MÓVIL -->
+  <header class="mobile-bar">
+    <a class="side-logo" routerLink="/" aria-label="Volver a la web"><span class="brand-logo"></span></a>
+    <button type="button" class="btn btn-primary" (click)="openNewAppointmentModal()">
+      <app-icon name="plus" />Nueva cita
+    </button>
+  </header>
+
   <main class="admin-main">
-    <!-- TOPBAR -->
-    <header class="admin-topbar">
-      <div class="topbar-context">
-        <span class="eyebrow">OFFCUT / ADMINISTRACIÓN</span>
-        <span class="topbar-subtitle">{{ activeSectionLabel }}</span>
+    @if (appointmentsError) {
+      <div class="notice notice-error" role="alert">
+        {{ appointmentsError }}
+        <button type="button" class="btn btn-sm" (click)="loadAppointments()" [disabled]="loadingAppointments">Reintentar</button>
       </div>
+    }
 
-      <div class="topbar-actions">
-        <button
-          type="button"
-          class="primary-button new-appointment-btn"
-          (click)="openNewAppointmentModal()"
-        >
-          <span class="btn-icon">＋</span>
-          <span>Nueva cita presencial</span>
-        </button>
-
-        <a class="topbar-link-home" routerLink="/" title="Volver a la web pública">
-          <span>← Web</span>
-        </a>
-
-        <div class="admin-user">
-          <div class="user-avatar">
-            {{ (user?.name || 'A').charAt(0).toUpperCase() }}
-          </div>
-          <div class="user-details">
-            <span class="user-name">{{ user?.name || 'Administrador' }}</span>
-            <span class="user-role">Administrador</span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          class="topbar-logout-btn"
-          (click)="logout()"
-          title="Cerrar sesión de administrador"
-        >
-          <span>Salir</span>
-        </button>
+    @if (!selectedCalendarAppointment && (appointmentActionError || appointmentActionSuccess)) {
+      <div
+        class="notice toast"
+        [class.notice-error]="appointmentActionError"
+        [class.notice-success]="!appointmentActionError"
+        [attr.role]="appointmentActionError ? 'alert' : 'status'"
+      >
+        <span>{{ appointmentActionError || appointmentActionSuccess }}</span>
+        <button type="button" class="link-button" (click)="appointmentActionError = ''; appointmentActionSuccess = ''">Cerrar</button>
       </div>
-    </header>
+    }
 
-    <div class="admin-content">
-      <!-- NOTIFICACIONES Y AVISOS -->
-      @if (appointmentsError) {
-        <section class="admin-error" role="alert">
-          <div class="error-content">
-            <strong>No se han podido cargar las citas</strong>
-            <p>{{ appointmentsError }}</p>
-          </div>
-          <button
-            type="button"
-            class="primary-button"
-            (click)="loadAppointments()"
-            [disabled]="loadingAppointments"
-          >
-            Reintentar
-          </button>
-        </section>
-      }
-
-      @if (appointmentActionError) {
-        <div class="notice notice-error" role="alert">
-          <span class="notice-icon">⚠</span>
-          <span>{{ appointmentActionError }}</span>
-        </div>
-      }
-
-      @if (appointmentActionSuccess) {
-        <div class="notice notice-success" role="status">
-          <span class="notice-icon">✓</span>
-          <span>{{ appointmentActionSuccess }}</span>
-        </div>
-      }
-
-      <!-- =========================================
-           SECCIÓN: RESUMEN
-      ========================================= -->
-      @if (activeSection === 'resumen') {
-        <section class="page-heading summary-heading">
-          <div>
-            <span class="eyebrow">VISTA GENERAL</span>
-            <h1>Resumen del negocio</h1>
-            <p>Controla las reservas y consulta la evolución operativa de OFFCUT.</p>
-          </div>
-
-          <div class="page-heading-actions">
-            <button
-              type="button"
-              class="primary-button"
-              (click)="loadAppointments()"
-              [disabled]="loadingAppointments"
-            >
-              {{ loadingAppointments ? 'Actualizando…' : '↻ Actualizar' }}
-            </button>
-          </div>
-        </section>
-
-        <section class="summary-toolbar panel-card">
-          <div class="toolbar-info">
-            <span class="toolbar-title">Rendimiento</span>
-            <span class="toolbar-subtitle">{{ periodLabel }} · Citas completadas según la fecha de la cita</span>
-          </div>
-
-          <label class="period-select">
-            <span>Periodo</span>
-            <select [(ngModel)]="statisticsPeriod" aria-label="Periodo de estadísticas">
-              <option value="week">Esta semana</option>
-              <option value="month">Este mes</option>
-              <option value="quarter">Este trimestre</option>
-              <option value="year">Este año</option>
-            </select>
-          </label>
-        </section>
-
-        @if (loadingAppointments && appointments.length === 0) {
-          <section class="empty-section">
-            <span class="loading-indicator"></span>
-            <h2>Cargando datos del salón…</h2>
-            <p>Estamos consultando las reservas registradas.</p>
-          </section>
-        } @else {
-          <!-- GRÁFICOS DE RESUMEN -->
-          <section class="charts-grid summary-charts">
-            <article class="panel-card chart-card">
-              <div class="panel-card-heading">
-                <div>
-                  <span class="chart-kicker">SERVICIOS REALIZADOS</span>
-                  <h2>Citas completadas</h2>
-                  <p>{{ periodCompletedAppointments }} de {{ periodTotalAppointments }} citas del periodo</p>
-                </div>
-                <span class="chart-symbol">▥</span>
-              </div>
-
-              <div class="chart-legend">
-                <span class="legend-dot appointments-dot"></span>
-                <span>Citas completadas</span>
-              </div>
-
-              @if (periodCompletedAppointments === 0) {
-                <div class="chart-empty">Todavía no hay citas completadas en este periodo.</div>
-              } @else {
-                <div
-                  class="bar-chart"
-                  [class.month-chart]="statisticsPeriod === 'month'"
-                  [class.year-chart]="statisticsPeriod === 'year'"
-                >
-                  @for (item of chartData; track item.label) {
-                    <div
-                      class="bar-column"
-                      [title]="item.label + ': ' + item.appointments + ' completadas'"
-                    >
-                      <span class="bar-value">{{ item.appointments || '' }}</span>
-                      <div class="bar-track">
-                        <div
-                          class="bar-fill appointments-fill"
-                          [style.height.%]="(item.appointments / maxChartAppointments) * 100"
-                        ></div>
-                      </div>
-                      <span class="bar-label">{{ item.label }}</span>
-                    </div>
-                  }
-                </div>
-              }
-            </article>
-
-            <article class="panel-card chart-card">
-              <div class="panel-card-heading">
-                <div>
-                  <span class="chart-kicker">INGRESOS</span>
-                  <h2>Facturación del periodo</h2>
-                  <p>Importe de las citas completadas</p>
-                </div>
-                <span class="chart-symbol gold-symbol">€</span>
-              </div>
-
-              <div class="chart-revenue-total">
-                {{ formatPrice(periodCompletedRevenue) }}
-              </div>
-
-              <div class="chart-legend">
-                <span class="legend-dot revenue-dot"></span>
-                <span>Ingresos de citas completadas</span>
-              </div>
-
-              @if (periodCompletedRevenue === 0) {
-                <div class="chart-empty">No hay importes de citas completadas en este periodo.</div>
-              } @else {
-                <div
-                  class="bar-chart"
-                  [class.month-chart]="statisticsPeriod === 'month'"
-                  [class.year-chart]="statisticsPeriod === 'year'"
-                >
-                  @for (item of chartData; track item.label) {
-                    <div
-                      class="bar-column"
-                      [title]="item.label + ': ' + formatPrice(item.revenue)"
-                    >
-                      <span class="bar-value">
-                        {{ item.revenue ? formatPrice(item.revenue) : '' }}
-                      </span>
-                      <div class="bar-track">
-                        <div
-                          class="bar-fill revenue-fill"
-                          [style.height.%]="(item.revenue / maxChartRevenue) * 100"
-                        ></div>
-                      </div>
-                      <span class="bar-label">{{ item.label }}</span>
-                    </div>
-                  }
-                </div>
-              }
-            </article>
-          </section>
-
-          <div class="data-disclaimer">
-            <span class="disclaimer-icon">ℹ</span>
-            <span>
-              Las citas pasan a completadas automáticamente al terminar el día de la cita, a las 00:00 (si no se
-              han cancelado antes) y desde ese momento cuentan como ingreso, con el precio final de
-              la reserva (servicio + complemento).
-            </span>
-          </div>
-
-          <!-- ESTADO DE LAS RESERVAS -->
-          <section class="section-heading compact-section-heading">
-            <div>
-              <h2>Estado de las reservas</h2>
-              <p>Distribución actual de las citas en el sistema.</p>
-            </div>
-            <button type="button" class="text-button" (click)="selectSection('citas')">
-              Gestionar citas →
-            </button>
-          </section>
-
-          <section class="status-grid">
-            <article class="status-card">
-              <span class="status-card-label">
-                <span class="status-dot dot-pending"></span>
-                Por cerrar
-              </span>
-              <strong>{{ toCloseCount }}</strong>
-              <span class="status-card-foot">Ya pasaron: ¿vino el cliente?</span>
-            </article>
-
-            <article class="status-card">
-              <span class="status-card-label">
-                <span class="status-dot dot-confirmed"></span>
-                Confirmadas
-              </span>
-              <strong>{{ confirmedAppointments }}</strong>
-              <span class="status-card-foot">Reservas aceptadas</span>
-            </article>
-
-            <article class="status-card">
-              <span class="status-card-label">
-                <span class="status-dot dot-completed"></span>
-                Completadas
-              </span>
-              <strong>{{ completedAppointments }}</strong>
-              <span class="status-card-foot">Citas finalizadas</span>
-            </article>
-
-            <article class="status-card">
-              <span class="status-card-label">
-                <span class="status-dot dot-cancelled"></span>
-                Canceladas
-              </span>
-              <strong>{{ cancelledAppointments }}</strong>
-              <span class="status-card-foot">
-                {{ noShowAppointments }} {{ noShowAppointments === 1 ? 'cliente no se presentó' : 'clientes no se presentaron' }}
-              </span>
-            </article>
-          </section>
-
-          <!-- FRANJA FINANCIERA RÁPIDA -->
-          <section class="finance-strip panel-card">
-            <div class="finance-strip-intro">
-              <span class="eyebrow">INDICADORES DEL PERIODO</span>
-              <h2>Lectura rápida del negocio</h2>
-            </div>
-
-            <div class="finance-strip-item">
-              <span>Previsión pendiente</span>
-              <strong>{{ formatPrice(periodPotentialRevenue) }}</strong>
-              <small>Citas aún no completadas</small>
-            </div>
-
-            <div class="finance-strip-item">
-              <span>Ticket medio completado</span>
-              <strong>{{ formatPrice(periodAverageTicket) }}</strong>
-              <small>Por cita completada</small>
-            </div>
-
-            <div class="finance-strip-item">
-              <span>Cancelaciones del periodo</span>
-              <strong>{{ periodCancellationRate | number: '1.0-1' }}%</strong>
-              <small>
-                {{ periodCancelledAppointments }} de {{ periodTotalAppointments }} citas
-              </small>
-            </div>
-
-            <button type="button" class="finance-link" (click)="selectSection('finanzas')">
-              Abrir finanzas detalladas →
-            </button>
-          </section>
-        }
-
-        <!-- CITAS POR CERRAR -->
-        @if (appointmentsToClose.length > 0) {
-          <section class="section-heading upcoming-heading">
-            <div>
-              <h2>Citas por cerrar</h2>
-              <p>
-                Ya han empezado hoy. Indica si el cliente vino, si no se presentó o cancélala si no
-                quieres que cuente. Si no haces nada, se completará sola a las 00:00.
-              </p>
-            </div>
-          </section>
-
-          <section class="appointment-list">
-            @for (appointment of appointmentsToClose; track appointment.id) {
-              <article class="appointment-card to-close-card">
-                <div class="date-badge">
-                  <span class="date-badge-day">{{ getDayNumber(appointment.startTime) }}</span>
-                  <span class="date-badge-month">{{ getMonthShort(appointment.startTime) }}</span>
-                  <span class="date-badge-weekday">{{ getWeekdayShort(appointment.startTime) }}</span>
-                </div>
-
-                <div class="appointment-date-info">
-                  <strong>{{ formatDate(appointment.startTime) }}</strong>
-                  <span>{{ formatTime(appointment.startTime) }} – {{ formatTime(appointment.endTime) }}</span>
-                  <small>{{ autoCompleteLabel(appointment) }}</small>
-                </div>
-
-                <div class="appointment-main">
-                  <h3>{{ appointment.clientName }}</h3>
-                  <div class="service-tag-row">
-                    <span class="service-pill">{{ appointment.serviceName }}</span>
-                  </div>
-                </div>
-
-                <div class="appointment-meta">
-                  <strong class="appointment-price">{{ formatPrice(appointment.totalPrice) }}</strong>
-                  <div class="appointment-card-actions">
-                    <button
-                      type="button"
-                      class="confirm-button"
-                      (click)="closeAppointment(appointment, 'COMPLETED')"
-                      [disabled]="processingAppointmentId !== null"
-                    >
-                      ✓ Completada
-                    </button>
-                    <button
-                      type="button"
-                      class="cancel-button"
-                      (click)="closeAppointment(appointment, 'NO_SHOW')"
-                      [disabled]="processingAppointmentId !== null"
-                    >
-                      No se presentó
-                    </button>
-                    <button
-                      type="button"
-                      class="secondary-button"
-                      (click)="cancelAppointment(appointment)"
-                      [disabled]="processingAppointmentId !== null"
-                    >
-                      Cancelar
-                    </button>
-                  </div>
-                </div>
-              </article>
-            }
-          </section>
-        }
-
-        <!-- PRÓXIMAS RESERVAS -->
-        <section class="section-heading upcoming-heading">
-          <div>
-            <h2>Próximas reservas</h2>
-            <p>Las próximas citas activas que requieren atención o servicio.</p>
-          </div>
-          <button type="button" class="secondary-button" (click)="selectSection('citas')">
-            Ver agenda completa
-          </button>
-        </section>
-
-        @if (upcomingAppointments.length === 0) {
-          <section class="empty-section compact-empty">
-            <h2>No hay próximas reservas</h2>
-            <p>Las reservas futuras aparecerán aquí en cuanto los clientes reserven.</p>
-          </section>
-        } @else {
-          <section class="appointment-list">
-            @for (appointment of upcomingAppointments; track appointment.id) {
-              <article class="appointment-card">
-                <!-- BADGE DE FECHA MODERNO -->
-                <div class="date-badge">
-                  <span class="date-badge-day">{{ getDayNumber(appointment.startTime) }}</span>
-                  <span class="date-badge-month">{{ getMonthShort(appointment.startTime) }}</span>
-                  <span class="date-badge-weekday">{{ getWeekdayShort(appointment.startTime) }}</span>
-                </div>
-
-                <div class="appointment-date-info">
-                  <strong>{{ formatDate(appointment.startTime) }}</strong>
-                  <span>{{ formatTime(appointment.startTime) }} – {{ formatTime(appointment.endTime) }}</span>
-                  <small>Reserva #{{ appointment.id }}</small>
-                </div>
-
-                <div class="appointment-main">
-                  <h3>{{ appointment.clientName }}</h3>
-                  <div class="service-tag-row">
-                    <span class="service-pill">{{ appointment.serviceName }}</span>
-                    @if (appointment.beardSupplementName && appointment.beardSupplementName !== 'NONE') {
-                      <span class="supplement-tag">{{ appointment.beardSupplementName }}</span>
-                    }
-                  </div>
-                  @if (appointment.notes) {
-                    <p class="appointment-notes">
-                      <strong>Nota:</strong> {{ appointment.notes }}
-                    </p>
-                  }
-                </div>
-
-                <div class="appointment-meta">
-                  <strong class="appointment-price">{{ formatPrice(appointment.totalPrice) }}</strong>
-                  <span
-                    class="appointment-status"
-                    [class.status-pending]="appointment.status === 'PENDING'"
-                    [class.status-confirmed]="appointment.status === 'CONFIRMED'"
-                    [class.status-completed]="appointment.status === 'COMPLETED'"
-                    [class.status-cancelled]="appointment.status === 'CANCELLED'"
-                    [class.status-noshow]="appointment.status === 'NO_SHOW'"
-                  >
-                    {{ getStatusLabel(appointment.status) }}
-                  </span>
-
-                  <div class="appointment-card-actions">
-                    @if (canComplete(appointment)) {
-                  <button
-                    type="button"
-                    class="confirm-button"
-                    (click)="closeAppointment(appointment, 'COMPLETED')"
-                    [disabled]="processingAppointmentId !== null"
-                  >
-                    ✓ Completada
-                  </button>
-                  }
-                @if (isAwaitingClosure(appointment)) {
-                  <button
-                    type="button"
-                    class="cancel-button"
-                    (click)="closeAppointment(appointment, 'NO_SHOW')"
-                    [disabled]="processingAppointmentId !== null"
-                  >
-                    No se presentó
-                  </button>
-                }
-                    @if (
-                  appointment.status === 'CONFIRMED' || appointment.status === 'PENDING'
-                ) {
-                      <button
-                        type="button"
-                        class="cancel-button"
-                        (click)="cancelAppointment(appointment)"
-                        [disabled]="processingAppointmentId !== null"
-                      >
-                        Cancelar
-                      </button>
-                    }
-                  </div>
-                </div>
-              </article>
-            }
-          </section>
-        }
-      }
-
-      <!-- =========================================
-           SECCIÓN: CITAS Y CALENDARIO
-      ========================================= -->
-      @if (activeSection === 'citas') {
-        <section class="page-heading calendar-page-heading">
-          <div>
-            <span class="eyebrow">AGENDA DEL SALÓN</span>
-            <h1>Citas</h1>
-            <p>Visualiza el horario del salón y gestiona reservas desde la agenda.</p>
-          </div>
-
-          <div class="page-heading-actions">
-            <button
-              type="button"
-              class="primary-button"
-              (click)="openNewAppointmentModal()"
-            >
-              ＋ Nueva cita presencial
-            </button>
-            <button
-              type="button"
-              class="secondary-button"
-              (click)="loadAppointments()"
-              [disabled]="loadingAppointments"
-            >
-              {{ loadingAppointments ? 'Actualizando…' : '↻ Actualizar' }}
-            </button>
-          </div>
-        </section>
-
-        <!-- TOOLBAR DEL CALENDARIO -->
-        <section class="calendar-toolbar panel-card">
-          <div class="calendar-navigation">
-            <button
-              type="button"
-              class="calendar-arrow"
-              (click)="moveCalendar(-1)"
-              aria-label="Periodo anterior"
-            >
-              ‹
-            </button>
-            <button type="button" class="secondary-button btn-today" (click)="goToToday()">
-              Hoy
-            </button>
-            <button
-              type="button"
-              class="calendar-arrow"
-              (click)="moveCalendar(1)"
-              aria-label="Periodo siguiente"
-            >
-              ›
-            </button>
-            <h2>{{ calendarTitle }}</h2>
-          </div>
-
-          <div class="calendar-controls">
-            <div class="calendar-view-switch" role="group" aria-label="Vista del calendario">
-              <button
-                type="button"
-                [class.active]="calendarView === 'day'"
-                (click)="setCalendarView('day')"
-              >
-                Día
-              </button>
-              <button
-                type="button"
-                [class.active]="calendarView === 'week'"
-                (click)="setCalendarView('week')"
-              >
-                Semana
-              </button>
-            </div>
-
-            <button
-              type="button"
-              class="toggle-list-button secondary-button"
-              (click)="showAppointmentList = !showAppointmentList"
-            >
-              {{ showAppointmentList ? 'Ocultar lista' : 'Ver lista completa' }}
-            </button>
-          </div>
-        </section>
-
-        <!-- LEYENDA DEL CALENDARIO -->
-        <div class="calendar-legend">
-          <span><i class="legend-status pending"></i> Pendiente</span>
-          <span><i class="legend-status confirmed"></i> Confirmada</span>
-          <span><i class="legend-status completed"></i> Completada</span>
-        </div>
-
-        @if (loadingAppointments && appointments.length === 0) {
-          <section class="empty-section">
-            <span class="loading-indicator"></span>
-            <h2>Cargando calendario…</h2>
-            <p>Estamos consultando las citas registradas.</p>
-          </section>
-        } @else {
-          <!-- GRID DE CALENDARIO -->
-          <section class="calendar-shell panel-card">
-            <div class="calendar-scroll">
-              <div class="calendar-grid" [class.single-day]="calendarView === 'day'">
-                <!-- ESQUINA SUPERIOR -->
-                <div class="calendar-corner">Hora</div>
-
-                <!-- CABECERAS DE DÍAS -->
-                @for (day of calendarDays; track getLocalDateKey(day)) {
-                  <button
-                    type="button"
-                    class="calendar-day-heading"
-                    [class.today]="isToday(day)"
-                    (click)="selectCalendarDate(day)"
-                  >
-                    <span class="heading-day-name">{{ calendarDayLabel(day) }}</span>
-                    @if (isToday(day)) {
-                      <span class="today-chip">Hoy</span>
-                    }
-                  </button>
-                }
-
-                <!-- COLUMNA DE HORAS (09:00 a 20:00) -->
-                <div class="calendar-time-column">
-                  @for (hour of calendarHours; track hour) {
-                    <div class="calendar-hour" [style.height.px]="72">
-                      {{ hour.toString().padStart(2, '0') }}:00
-                    </div>
-                  }
-                </div>
-
-                <!-- COLUMNAS DE DÍAS -->
-                @for (day of calendarDays; track getLocalDateKey(day)) {
-                  <div class="calendar-day-column" [class.today-column]="isToday(day)">
-                    @for (hour of calendarHours; track hour) {
-                      <div class="calendar-hour-cell" [style.height.px]="72">
-                        @if (hour === 14 || hour === 15) {
-                          <span class="calendar-break-label">Pausa de mediodía</span>
-                        }
-                      </div>
-                    }
-
-                    <!-- BLOQUES DE CITAS -->
-                    @for (appointment of appointmentsForDay(day); track appointment.id) {
-                      <button
-                        type="button"
-                        class="calendar-appointment"
-                        [class.status-pending]="appointment.status === 'PENDING'"
-                        [class.status-confirmed]="appointment.status === 'CONFIRMED'"
-                        [class.status-completed]="appointment.status === 'COMPLETED'"
-                        [class.status-noshow]="appointment.status === 'NO_SHOW'"
-                        [class.to-close]="isAwaitingClosure(appointment)"
-                        [style.top.px]="appointmentTop(appointment.startTime)"
-                        [style.height.px]="appointmentHeight(appointment)"
-                        [title]="appointment.clientName + ' · ' + appointment.serviceName"
-                        (click)="selectCalendarAppointment(appointment)"
-                      >
-                        <strong>
-                          {{ formatTime(appointment.startTime) }} · {{ appointment.clientName }}
-                        </strong>
-                        <span>{{ appointment.serviceName }}</span>
-                        <small>{{ getStatusLabel(appointment.status) }}</small>
-                      </button>
-                    }
-                  </div>
-                }
-              </div>
-            </div>
-          </section>
-
-          <p class="calendar-footnote">
-            El horario de apertura, los días cerrados y las horas bloqueadas se cambian en «Horario». Las citas canceladas se conservan en el historial pero no bloquean la agenda.
+    <!-- ═════════ RESUMEN ═════════ -->
+    @if (activeSection === 'resumen') {
+      <div class="page-heading">
+        <div>
+          <h1 class="first-upper">{{ todayLabel }}</h1>
+          <p>
+            {{ todayAppointments.length }} {{ todayAppointments.length === 1 ? 'cita' : 'citas' }} hoy ·
+            {{ formatPrice(todayRevenue) }} previstos
           </p>
+        </div>
+        <ng-container [ngTemplateOutlet]="refreshAppointments" />
+      </div>
+
+      @if (loadingAppointments && appointments.length === 0) {
+        <div class="card empty-state">
+          <span class="spinner"></span>
+          <p>Estamos consultando las reservas registradas.</p>
+        </div>
+      } @else {
+        @if (appointmentsToClose.length > 0) {
+          <section class="card to-close">
+            <div class="card-heading">
+              <div>
+                <h2>Citas por cerrar ({{ toCloseCount }})</h2>
+                <p>Ya han empezado. ¿Vino el cliente? Si no haces nada, se completan solas a las 00:00.</p>
+              </div>
+            </div>
+            <ul class="rows">
+              @for (appointment of appointmentsToClose; track appointment.id) {
+                <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: appointment, day: false }" />
+              }
+            </ul>
+          </section>
         }
 
-        <!-- DETALLE DE LA CITA SELECCIONADA -->
-        @if (selectedCalendarAppointment; as appointment) {
-          <div class="calendar-detail-backdrop" (click)="closeCalendarAppointment()"></div>
-          <section
-            class="calendar-detail panel-card"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Detalle de la reserva"
-            aria-live="polite"
-          >
-            <div class="calendar-detail-heading">
-              <div class="detail-title-group">
-                <span class="eyebrow">DETALLE DE LA RESERVA</span>
-                <h2>{{ appointment.clientName }}</h2>
+        <div class="grid-2 today-grid">
+          <section class="card">
+            <div class="card-heading">
+              <h2>Agenda de hoy</h2>
+              <button type="button" class="link-button" (click)="selectSection('citas')">Ver calendario</button>
+            </div>
+            @if (todayAppointments.length === 0) {
+              <div class="empty-state">
+                <app-icon name="calendar" />
+                <p>No hay citas hoy.</p>
               </div>
+            } @else {
+              <ol class="day-list">
+                @for (appointment of todayAppointments; track appointment.id) {
+                  <li>
+                    <button
+                      type="button"
+                      [class.next]="appointment.id === nextTodayId"
+                      [class.done]="!isActive(appointment)"
+                      (click)="selectCalendarAppointment(appointment)"
+                    >
+                      <span class="day-time num">{{ formatTime(appointment.startTime) }}</span>
+                      <span class="row-main">
+                        <strong>{{ appointment.clientName }}</strong>
+                        <small>{{ appointment.serviceName }}{{ supplementName(appointment) ? ' + ' + supplementName(appointment) : '' }}</small>
+                      </span>
+                      @if (appointment.id === nextTodayId) {
+                        <span class="chip next-chip">Siguiente</span>
+                      } @else if (!isActive(appointment)) {
+                        <span class="chip" [attr.data-status]="appointment.status">{{ getStatusLabel(appointment.status) }}</span>
+                      }
+                      <app-icon name="right" />
+                    </button>
+                  </li>
+                }
+              </ol>
+            }
+          </section>
 
+          <section class="card">
+            <div class="card-heading">
+              <h2>Próximos días</h2>
+              <button type="button" class="link-button" (click)="selectSection('citas')">Ver agenda</button>
+            </div>
+            @if (laterAppointments.length === 0) {
+              <div class="empty-state">
+                <app-icon name="calendar" />
+                <p>Las reservas futuras aparecerán aquí en cuanto los clientes reserven.</p>
+              </div>
+            } @else {
+              <ol class="day-list">
+                @for (appointment of laterAppointments; track appointment.id) {
+                  <li>
+                    <button type="button" (click)="selectCalendarAppointment(appointment)">
+                      <span class="day-time">
+                        <small>{{ getWeekdayShort(appointment.startTime) }} {{ getDayNumber(appointment.startTime) }}</small>
+                        <span class="num">{{ formatTime(appointment.startTime) }}</span>
+                      </span>
+                      <span class="row-main">
+                        <strong>{{ appointment.clientName }}</strong>
+                        <small>{{ appointment.serviceName }}{{ supplementName(appointment) ? ' + ' + supplementName(appointment) : '' }}</small>
+                      </span>
+                      <span class="num">{{ formatPrice(appointment.totalPrice) }}</span>
+                      <app-icon name="right" />
+                    </button>
+                  </li>
+                }
+              </ol>
+            }
+          </section>
+        </div>
+
+        <!-- RENDIMIENTO -->
+        <div class="section-heading">
+          <h2>Rendimiento</h2>
+          <div class="segmented" role="group" aria-label="Periodo de estadísticas">
+            <button type="button" [class.active]="statisticsPeriod === 'week'" (click)="statisticsPeriod = 'week'">Semana</button>
+            <button type="button" [class.active]="statisticsPeriod === 'month'" (click)="statisticsPeriod = 'month'">Mes</button>
+            <button type="button" [class.active]="statisticsPeriod === 'quarter'" (click)="statisticsPeriod = 'quarter'">Trimestre</button>
+            <button type="button" [class.active]="statisticsPeriod === 'year'" (click)="statisticsPeriod = 'year'">Año</button>
+          </div>
+        </div>
+
+        <section class="stats">
+          <article class="stat">
+            <span>Facturación</span>
+            <strong>{{ formatPrice(periodCompletedRevenue) }}</strong>
+            <small>Citas completadas</small>
+          </article>
+          <article class="stat">
+            <span>Citas completadas</span>
+            <strong>{{ periodCompletedAppointments }}</strong>
+            <small>de {{ periodTotalAppointments }} del periodo</small>
+          </article>
+          <article class="stat">
+            <span>Ticket medio</span>
+            <strong>{{ formatPrice(periodAverageTicket) }}</strong>
+            <small>Por cita completada</small>
+          </article>
+          <article class="stat">
+            <span>Previsión</span>
+            <strong>{{ formatPrice(periodPotentialRevenue) }}</strong>
+            <small>Citas aún no completadas</small>
+          </article>
+          <article class="stat">
+            <span>Cancelaciones</span>
+            <strong>{{ periodCancellationRate | number: '1.0-1' }} %</strong>
+            <small>{{ periodCancelledAppointments }} de {{ periodTotalAppointments }} citas</small>
+          </article>
+        </section>
+
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-heading">
+              <div>
+                <h2>Ingresos</h2>
+                <p>{{ periodLabel }}</p>
+              </div>
+            </div>
+            @if (periodCompletedRevenue === 0) {
+              <div class="empty-state"><p>No hay importes de citas completadas en este periodo.</p></div>
+            } @else {
+              <div class="bars">
+                @for (item of chartData; track item.label; let i = $index) {
+                  <div class="bar" [title]="item.label + ': ' + formatPrice(item.revenue)">
+                    <span><i class="bar-gold" [style.height.%]="(item.revenue / maxChartRevenue) * 100"></i></span>
+                    <small>{{ showChartLabel(i) ? item.label : '' }}</small>
+                  </div>
+                }
+              </div>
+            }
+          </article>
+
+          <article class="card">
+            <div class="card-heading">
+              <div>
+                <h2>Citas completadas</h2>
+                <p>{{ periodLabel }}</p>
+              </div>
+            </div>
+            @if (periodCompletedAppointments === 0) {
+              <div class="empty-state"><p>Todavía no hay citas completadas en este periodo.</p></div>
+            } @else {
+              <div class="bars">
+                @for (item of chartData; track item.label; let i = $index) {
+                  <div class="bar" [title]="item.label + ': ' + item.appointments + ' completadas'">
+                    <span><i [style.height.%]="(item.appointments / maxChartAppointments) * 100"></i></span>
+                    <small>{{ showChartLabel(i) ? item.label : '' }}</small>
+                  </div>
+                }
+              </div>
+            }
+          </article>
+        </div>
+
+        <!-- ESTADO DE LAS RESERVAS -->
+        <div class="section-heading">
+          <h2>Todas las reservas</h2>
+          <button type="button" class="btn btn-sm" (click)="selectSection('finanzas')">Abrir finanzas</button>
+        </div>
+        <section class="stats">
+          <article class="stat"><span>Por cerrar</span><strong>{{ toCloseCount }}</strong></article>
+          <article class="stat"><span>Confirmadas</span><strong>{{ confirmedAppointments }}</strong></article>
+          <article class="stat"><span>Completadas</span><strong>{{ completedAppointments }}</strong></article>
+          <article class="stat"><span>Canceladas</span><strong>{{ cancelledAppointments }}</strong></article>
+          <article class="stat"><span>No presentadas</span><strong>{{ noShowAppointments }}</strong></article>
+        </section>
+        <p class="hint footnote">
+          Las citas se completan solas a las 00:00 del día de la cita si no se han cancelado, y desde
+          ese momento cuentan como ingreso con el precio final (servicio + complemento).
+        </p>
+      }
+    }
+
+    <!-- ═════════ CITAS ═════════ -->
+    @if (activeSection === 'citas') {
+      <div class="page-heading">
+        <h1 class="first-upper">{{ calendarTitle }}</h1>
+        <div class="heading-actions">
+          <div class="cal-nav">
+            <button type="button" class="btn btn-icon" (click)="moveCalendar(-1)" aria-label="Periodo anterior"><app-icon name="left" /></button>
+            <button type="button" class="btn" (click)="goToToday()">Hoy</button>
+            <button type="button" class="btn btn-icon" (click)="moveCalendar(1)" aria-label="Periodo siguiente"><app-icon name="right" /></button>
+          </div>
+          <div class="segmented" role="group" aria-label="Vista del calendario">
+            <button type="button" [class.active]="calendarView === 'day'" (click)="setCalendarView('day')">Día</button>
+            <button type="button" [class.active]="calendarView === 'week'" (click)="setCalendarView('week')">Semana</button>
+          </div>
+          <ng-container [ngTemplateOutlet]="refreshAppointments" />
+        </div>
+      </div>
+
+      @if (loadingAppointments && appointments.length === 0) {
+        <div class="card empty-state">
+          <span class="spinner"></span>
+          <p>Estamos consultando las citas registradas.</p>
+        </div>
+      } @else {
+        @if (calendarView === 'day') {
+          <div class="day-strip">
+            @for (day of weekDays; track getLocalDateKey(day)) {
               <button
                 type="button"
-                class="calendar-close"
-                (click)="closeCalendarAppointment()"
-                aria-label="Cerrar detalle"
+                [class.active]="getLocalDateKey(day) === getLocalDateKey(calendarDate)"
+                [class.today]="isToday(day)"
+                (click)="selectCalendarDate(day)"
               >
-                ×
+                <span>{{ getWeekdayShort(getLocalDateKey(day)) }}</span>
+                <strong class="num">{{ day.getDate() }}</strong>
+                <i [class.has]="appointmentsForDay(day).length > 0"></i>
               </button>
-            </div>
-
-            <div class="calendar-detail-grid">
-              <div class="detail-item">
-                <span>Fecha</span>
-                <strong>{{ formatDate(appointment.startTime) }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Horario</span>
-                <strong>
-                  {{ formatTime(appointment.startTime) }} – {{ formatTime(appointment.endTime) }}
-                </strong>
-              </div>
-              <div class="detail-item">
-                <span>Servicio</span>
-                <strong>{{ appointment.serviceName }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Complemento</span>
-                <strong>{{ appointment.beardSupplementName || 'Sin complemento' }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Precio total</span>
-                <strong>{{ formatPrice(appointment.totalPrice) }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Estado actual</span>
-                <span
-                  class="appointment-status"
-                  [class.status-pending]="appointment.status === 'PENDING'"
-                  [class.status-confirmed]="appointment.status === 'CONFIRMED'"
-                  [class.status-completed]="appointment.status === 'COMPLETED'"
-                  [class.status-cancelled]="appointment.status === 'CANCELLED'"
-                    [class.status-noshow]="appointment.status === 'NO_SHOW'"
-                >
-                  {{ getStatusLabel(appointment.status) }}
-                </span>
-              </div>
-              @if (appointment.clientPhone) {
-                <div class="detail-item">
-                  <span>Teléfono</span>
-                  <strong><a [href]="'tel:' + appointment.clientPhone">{{ appointment.clientPhone }}</a></strong>
-                </div>
-              }
-              @if (noShowsFor(appointment.clientId); as noShows) {
-                <div class="detail-item">
-                  <span>No presentados</span>
-                  <strong class="no-show-count" [class.no-show-alert]="noShows >= noShowBlockThreshold">
-                    ⚠ {{ noShows }} {{ noShows === 1 ? 'cita' : 'citas' }}
-                  </strong>
-                </div>
-              }
-              @if (appointment.status !== 'CANCELLED') {
-                <label class="detail-item payment-field">
-                  <span>Método de cobro</span>
-                  <select
-                    (change)="registerPayment(appointment, $any($event.target).value)"
-                    [disabled]="processingAppointmentId !== null"
-                  >
-                    <option value="" [selected]="!appointment.paymentMethod">Sin registrar</option>
-                    <option value="CASH" [selected]="appointment.paymentMethod === 'CASH'">Efectivo</option>
-                    <option value="CARD" [selected]="appointment.paymentMethod === 'CARD'">Tarjeta</option>
-                    <option value="BIZUM" [selected]="appointment.paymentMethod === 'BIZUM'">Bizum</option>
-                  </select>
-                </label>
-              }
-            </div>
-
-            @if (appointment.notes) {
-              <div class="calendar-detail-notes">
-                <strong>Notas de la reserva:</strong> {{ appointment.notes }}
-              </div>
             }
-
-            @if (appointmentActionError) {
-              <div class="notice notice-error calendar-detail-notice" role="alert">{{ appointmentActionError }}</div>
-            }
-            @if (appointmentActionSuccess) {
-              <div class="notice notice-success calendar-detail-notice" role="status">{{ appointmentActionSuccess }}</div>
-            }
-            @if (
-              (appointment.status === 'CONFIRMED' || appointment.status === 'PENDING') &&
-              !canComplete(appointment)
-            ) {
-              <p class="calendar-detail-hint">
-                Podrás marcarla como completada a partir del día de la cita.
-              </p>
-            }
-
-            <div class="calendar-detail-actions">
-              @if (canComplete(appointment)) {
-                  <button
-                    type="button"
-                    class="confirm-button"
-                    (click)="closeAppointment(appointment, 'COMPLETED')"
-                    [disabled]="processingAppointmentId !== null"
-                  >
-                    ✓ Completada
-                  </button>
-                  }
-                @if (isAwaitingClosure(appointment)) {
-                  <button
-                    type="button"
-                    class="cancel-button"
-                    (click)="closeAppointment(appointment, 'NO_SHOW')"
-                    [disabled]="processingAppointmentId !== null"
-                  >
-                    No se presentó
-                  </button>
-                }
-
-              @if (
-                  appointment.status === 'CONFIRMED' || appointment.status === 'PENDING'
-                ) {
-                <button
-                  type="button"
-                  class="secondary-button"
-                  (click)="reschedulingAppointment = appointment"
-                  [disabled]="processingAppointmentId !== null"
-                >
-                  Cambiar hora
-                </button>
-                <button
-                  type="button"
-                  class="cancel-button"
-                  (click)="cancelAppointment(appointment)"
-                  [disabled]="processingAppointmentId !== null"
-                >
-                  {{ processingAppointmentId === appointment.id ? 'Cancelando…' : 'Cancelar cita' }}
-                </button>
-              }
-            </div>
-          </section>
-        }
-
-        @if (reschedulingAppointment; as appointment) {
-          <app-reschedule-dialog
-            [appointment]="appointment"
-            (rescheduled)="onRescheduled($event)"
-            (closed)="reschedulingAppointment = null"
-          />
-        }
-
-        <!-- LISTA Y FILTROS DE CITAS -->
-        @if (showAppointmentList) {
-          <section class="calendar-list-section">
-            <div class="section-heading">
-              <div>
-                <h2>Lista completa de citas</h2>
-                <p>Busca reservas por cliente, servicio, fecha o estado.</p>
-              </div>
-            </div>
-
-            <section class="panel-card filters-card">
-              <div class="appointment-filters">
-                <label class="filter-field">
-                  <span>Buscar cita o cliente</span>
-                  <input
-                    type="search"
-                    [(ngModel)]="appointmentSearch"
-                    placeholder="Nombre, servicio o teléfono"
-                  />
-                </label>
-
-                <label class="filter-field">
-                  <span>Estado</span>
-                  <select [(ngModel)]="appointmentStatusFilter">
-                    <option value="ALL">Todos los estados</option>
-                    <option value="NO_SHOW">No presentado</option>
-                    <option value="CONFIRMED">Confirmada</option>
-                    <option value="COMPLETED">Completada</option>
-                    <option value="CANCELLED">Cancelada</option>
-                  </select>
-                </label>
-
-                <label class="filter-field">
-                  <span>Fecha de la cita</span>
-                  <input type="date" [(ngModel)]="appointmentDateFilter" />
-                </label>
-
-                <button
-                  type="button"
-                  class="secondary-button clear-filters"
-                  (click)="clearAppointmentFilters()"
-                >
-                  Limpiar
-                </button>
-              </div>
-
-              <div class="results-line">
-                <span>{{ filteredAppointments.length }} citas encontradas</span>
-                <span>{{ appointments.length }} citas registradas en total</span>
-              </div>
-            </section>
-
-            @if (filteredAppointments.length === 0) {
-              <section class="empty-section">
-                <h2>No hay citas que coincidan</h2>
-                <p>Prueba a cambiar los filtros o limpiar la búsqueda.</p>
-              </section>
-            } @else {
-              <section class="appointment-list">
-                @for (appointment of filteredAppointments; track appointment.id) {
-                  <article class="appointment-card">
-                    <div class="date-badge">
-                      <span class="date-badge-day">{{ getDayNumber(appointment.startTime) }}</span>
-                      <span class="date-badge-month">{{ getMonthShort(appointment.startTime) }}</span>
-                      <span class="date-badge-weekday">{{ getWeekdayShort(appointment.startTime) }}</span>
-                    </div>
-
-                    <div class="appointment-date-info">
-                      <strong>{{ formatDate(appointment.startTime) }}</strong>
-                      <span>
-                        {{ formatTime(appointment.startTime) }} – {{ formatTime(appointment.endTime) }}
-                      </span>
-                      <small>Reserva #{{ appointment.id }}</small>
-                    </div>
-
-                    <div class="appointment-main">
-                      <h3>{{ appointment.clientName }}</h3>
-                      <div class="service-tag-row">
-                        <span class="service-pill">{{ appointment.serviceName }}</span>
-                        @if (appointment.beardSupplementName && appointment.beardSupplementName !== 'NONE') {
-                          <span class="supplement-tag">{{ appointment.beardSupplementName }}</span>
-                        }
-                      </div>
-
-                      @if (appointment.notes) {
-                        <p class="appointment-notes">Nota: {{ appointment.notes }}</p>
-                      }
-                    </div>
-
-                    <div class="appointment-meta">
-                      <strong class="appointment-price">{{ formatPrice(appointment.totalPrice) }}</strong>
-
-                      <span
-                        class="appointment-status"
-                        [class.status-pending]="appointment.status === 'PENDING'"
-                        [class.status-confirmed]="appointment.status === 'CONFIRMED'"
-                        [class.status-cancelled]="appointment.status === 'CANCELLED'"
-                    [class.status-noshow]="appointment.status === 'NO_SHOW'"
-                        [class.status-completed]="appointment.status === 'COMPLETED'"
-                      >
-                        {{ getStatusLabel(appointment.status) }}
-                      </span>
-
-                      <div class="appointment-card-actions">
-                        @if (canComplete(appointment)) {
-                  <button
-                    type="button"
-                    class="confirm-button"
-                    (click)="closeAppointment(appointment, 'COMPLETED')"
-                    [disabled]="processingAppointmentId !== null"
-                  >
-                    ✓ Completada
-                  </button>
-                  }
-                @if (isAwaitingClosure(appointment)) {
-                  <button
-                    type="button"
-                    class="cancel-button"
-                    (click)="closeAppointment(appointment, 'NO_SHOW')"
-                    [disabled]="processingAppointmentId !== null"
-                  >
-                    No se presentó
-                  </button>
-                }
-                        @if (appointment.status === 'COMPLETED') {
-                          <select
-                            class="payment-select"
-                            aria-label="Método de cobro"
-                            (change)="registerPayment(appointment, $any($event.target).value)"
-                            [disabled]="processingAppointmentId !== null"
-                          >
-                            <option value="" [selected]="!appointment.paymentMethod">Cobro sin registrar</option>
-                            <option value="CASH" [selected]="appointment.paymentMethod === 'CASH'">Efectivo</option>
-                            <option value="CARD" [selected]="appointment.paymentMethod === 'CARD'">Tarjeta</option>
-                            <option value="BIZUM" [selected]="appointment.paymentMethod === 'BIZUM'">Bizum</option>
-                          </select>
-                        }
-                        @if (
-                  appointment.status === 'CONFIRMED' || appointment.status === 'PENDING'
-                ) {
-                          <button
-                            type="button"
-                            class="cancel-button"
-                            (click)="cancelAppointment(appointment)"
-                            [disabled]="processingAppointmentId !== null"
-                          >
-                            Cancelar
-                          </button>
-                        }
-                      </div>
-                    </div>
-                  </article>
-                }
-              </section>
-            }
-          </section>
-        }
-      }
-
-      <!-- =========================================
-           SECCIÓN: CLIENTES
-      ========================================= -->
-      @if (activeSection === 'clientes') {
-        <section class="page-heading">
-          <div>
-            <span class="eyebrow">RELACIÓN CON CLIENTES</span>
-            <h1>Clientes</h1>
-            <p>Consulta datos de contacto, verificación y el historial de citas registradas.</p>
           </div>
+        }
 
-          <div class="page-heading-actions">
-            <button
-              type="button"
-              class="secondary-button"
-              (click)="loadClients()"
-              [disabled]="loadingClients"
-            >
-              {{ loadingClients ? 'Actualizando…' : '↻ Actualizar' }}
-            </button>
-            <button type="button" class="primary-button" (click)="openNewClientModal()">
-              ＋ Nuevo cliente
-            </button>
+        <section class="card cal" [class.cal-week]="calendarView === 'week'">
+          <div class="cal-grid" [style.--days]="calendarDays.length">
+            @if (calendarView === 'week') {
+              <div class="cal-corner"></div>
+              @for (day of calendarDays; track getLocalDateKey(day)) {
+                <button type="button" class="cal-day" [class.today]="isToday(day)" (click)="selectCalendarDate(day)">
+                  <span>{{ getWeekdayShort(getLocalDateKey(day)) }}</span>
+                  <strong class="num">{{ day.getDate() }}</strong>
+                </button>
+              }
+            }
+
+            <div class="cal-hours">
+              @for (hour of calendarHours; track hour) {
+                <div [style.height.px]="hourPx"><span class="num">{{ hour.toString().padStart(2, '0') }}:00</span></div>
+              }
+            </div>
+
+            @for (day of calendarDays; track getLocalDateKey(day)) {
+              <div class="cal-column" [style.--hour.px]="hourPx" [style.height.px]="hourPx * calendarHours.length">
+                @for (band of bandsForDay(day); track $index) {
+                  <div class="cal-band" [class.blocked]="band.blocked" [style.top.px]="band.top" [style.height.px]="band.height">
+                    {{ band.label }}
+                  </div>
+                }
+                @if (isToday(day) && nowTop !== null) {
+                  <div class="cal-now" [style.top.px]="nowTop"></div>
+                }
+                @for (appointment of appointmentsForDay(day); track appointment.id) {
+                  <button
+                    type="button"
+                    class="cal-event"
+                    [attr.data-status]="isAwaitingClosure(appointment) ? 'TO_CLOSE' : appointment.status"
+                    [style.top.px]="appointmentTop(appointment.startTime)"
+                    [style.height.px]="appointmentHeight(appointment)"
+                    [title]="formatTime(appointment.startTime) + ' · ' + appointment.clientName + ' · ' + appointment.serviceName + ' · ' + getStatusLabel(appointment.status)"
+                    (click)="selectCalendarAppointment(appointment)"
+                  >
+                    <strong>{{ appointment.clientName }}</strong>
+                    <span><span class="num">{{ formatTime(appointment.startTime) }}</span> · {{ appointment.serviceName }}</span>
+                  </button>
+                }
+              </div>
+            }
           </div>
         </section>
 
-        <section class="panel-card clients-directory">
-          <div class="clients-directory-heading">
+        <div class="cal-foot">
+          <div class="legend">
+            <span><i data-status="CONFIRMED"></i>Confirmada</span>
+            <span><i data-status="TO_CLOSE"></i>Por cerrar</span>
+            <span><i data-status="COMPLETED"></i>Completada</span>
+            <span><i data-status="NO_SHOW"></i>No presentado</span>
+          </div>
+          <button type="button" class="btn" (click)="showAppointmentList = !showAppointmentList">
+            <app-icon name="list" />{{ showAppointmentList ? 'Ocultar lista' : 'Ver lista completa' }}
+          </button>
+        </div>
+      }
+
+      <!-- LISTA COMPLETA -->
+      @if (showAppointmentList) {
+        <section class="card">
+          <div class="card-heading">
             <div>
-              <span class="eyebrow">DIRECTORIO</span>
-              <h2>Directorio de clientes</h2>
-              <p>Busca por nombre, teléfono o email.</p>
+              <h2>Lista completa de citas</h2>
+              <p>{{ filteredAppointments.length }} de {{ appointments.length }} citas</p>
             </div>
-
-            <span class="clients-count">
-              {{ clients.length }} {{ clients.length === 1 ? 'cliente' : 'clientes' }}
-            </span>
+          </div>
+          <div class="form-grid filters">
+            <label class="field">
+              <span>Buscar</span>
+              <input type="search" [(ngModel)]="appointmentSearch" placeholder="Nombre, servicio o teléfono" />
+            </label>
+            <label class="field">
+              <span>Estado</span>
+              <select [(ngModel)]="appointmentStatusFilter">
+                <option value="ALL">Todos los estados</option>
+                <option value="CONFIRMED">Confirmada</option>
+                <option value="COMPLETED">Completada</option>
+                <option value="CANCELLED">Cancelada</option>
+                <option value="NO_SHOW">No presentado</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Fecha</span>
+              <input type="date" [(ngModel)]="appointmentDateFilter" />
+            </label>
+            <button type="button" class="btn" (click)="clearAppointmentFilters()">Limpiar filtros</button>
           </div>
 
-          <div class="clients-filter" role="group" aria-label="Filtrar clientes">
-            <button
-              type="button"
-              [class.active]="clientFilter === 'all'"
-              (click)="clientFilter = 'all'"
-            >
-              Todos
-            </button>
-            <button
-              type="button"
-              [class.active]="clientFilter === 'blocked'"
-              (click)="clientFilter = 'blocked'"
-            >
-              Bloqueados ({{ blockedClientsCount }})
-            </button>
-          </div>
-
-          <form class="clients-search" (ngSubmit)="loadClients()">
-            <input
-              type="search"
-              name="clientSearch"
-              [(ngModel)]="clientSearch"
-              placeholder="Buscar por nombre, teléfono o email…"
-              aria-label="Buscar clientes"
-            />
-
-            <button type="submit" class="primary-button" [disabled]="loadingClients">
-              Buscar
-            </button>
-            @if (clientSearch.trim()) {
-              <button
-                type="button"
-                class="secondary-button"
-                (click)="clientSearch = ''; loadClients()"
-              >
-                Limpiar
-              </button>
+          <ul class="rows">
+            @for (appointment of filteredAppointments.slice(0, appointmentsShown); track appointment.id) {
+              <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: appointment, day: true }" />
+            } @empty {
+              <li class="empty-state">No hay citas que coincidan. Prueba a cambiar los filtros.</li>
             }
-          </form>
-
-          @if (clientsError) {
-            <div class="data-warning" role="alert">
-              <strong>No se han podido cargar los clientes</strong>
-              <p>{{ clientsError }}</p>
-              <button
-                type="button"
-                class="secondary-button"
-                (click)="loadClients()"
-                [disabled]="loadingClients"
-              >
-                Reintentar
+          </ul>
+          @if (filteredAppointments.length > appointmentsShown) {
+            <div class="more">
+              <button type="button" class="btn" (click)="showMoreAppointments()">
+                Ver más ({{ filteredAppointments.length - appointmentsShown }})
               </button>
-            </div>
-          } @else if (loadingClients && clients.length === 0) {
-            <div class="empty-section">
-              <span class="loading-indicator"></span>
-              <p>Cargando clientes…</p>
-            </div>
-          } @else if (clientFilter === 'blocked' && visibleClients.length === 0) {
-            <div class="empty-section">
-              <h2>No hay clientes bloqueados</h2>
-              <p>Los clientes que bloquees aparecerán aquí para que puedas desbloquearlos.</p>
-            </div>
-          } @else if (clients.length === 0) {
-            <div class="empty-section">
-              <h2>No hay clientes para mostrar</h2>
-              <p>
-                @if (clientSearch.trim()) {
-                  No se han encontrado clientes con ese criterio de búsqueda.
-                } @else {
-                  Cuando existan clientes registrados en la web o en recepción, aparecerán aquí.
-                }
-              </p>
-              @if (clientSearch.trim()) {
-                <button
-                  type="button"
-                  class="secondary-button"
-                  (click)="clientSearch = ''; loadClients()"
-                  [disabled]="loadingClients"
-                >
-                  Mostrar todos
-                </button>
-              }
-            </div>
-          } @else {
-            <div class="clients-grid">
-              @for (client of visibleClients; track client.id) {
-                <article class="client-card" [class.client-blocked]="client.blocked">
-                  <div class="client-header">
-                    <div class="client-avatar" aria-hidden="true">
-                      {{ client.name.charAt(0).toUpperCase() }}
-                    </div>
-                    <div class="client-identity">
-                      <h3>{{ client.name }}</h3>
-                      <span class="client-id">Cliente #{{ client.id }}</span>
-                    </div>
-                  </div>
-
-                  <div class="client-contacts">
-                    <div class="contact-row">
-                      <span class="contact-icon">📞</span>
-                      <a [href]="'tel:' + client.phone" class="contact-link">{{ client.phone }}</a>
-                    </div>
-                    <div class="contact-row">
-                      <span class="contact-icon">✉</span>
-                      <span>{{ client.email || 'Sin email registrado' }}</span>
-                    </div>
-                  </div>
-
-                  <div class="client-badges">
-                    <span class="client-badge" [class.badge-active]="client.active" [class.badge-inactive]="!client.active">
-                      {{ client.active ? 'Activo' : 'Inactivo' }}
-                    </span>
-
-                    <span class="client-badge" [class.badge-whatsapp]="client.registrationSource === 'WHATSAPP'" [class.badge-web]="client.registrationSource !== 'WHATSAPP'">
-                      {{ registrationSourceLabel(client) }}
-                    </span>
-
-                    <span class="client-badge" [class.badge-verified]="client.phoneVerified" [class.badge-unverified]="!client.phoneVerified">
-                      {{ client.phoneVerified ? '✓ Verificado' : 'Pendiente' }}
-                    </span>
-
-                    @if (client.blocked) {
-                      <span class="client-badge badge-blocked">⛔ Bloqueado</span>
-                    }
-                    @if (clientNoShows(client); as noShows) {
-                      <span
-                        class="client-badge badge-noshow"
-                        [class.badge-noshow-alert]="noShows >= noShowBlockThreshold"
-                        title="Citas en las que no se presentó"
-                      >
-                        ⚠ {{ noShows }} {{ noShows === 1 ? 'no presentado' : 'no presentados' }}
-                      </span>
-                    }
-                    @if (client.nameLocked) {
-                      <span class="client-badge badge-locked" title="El cliente no puede cambiar su nombre">
-                        🔒 Nombre fijado
-                      </span>
-                    }
-                  </div>
-
-                  <div class="client-card-footer">
-                    <button
-                      type="button"
-                      class="secondary-button btn-full-width"
-                      (click)="openClientDetails(client)"
-                    >
-                      Ver ficha e historial →
-                    </button>
-                    <div class="client-manage-actions">
-                      <button
-                        type="button"
-                        class="client-manage-button"
-                        (click)="renameClient(client)"
-                        [disabled]="processingClientId !== null"
-                      >
-                        Editar nombre
-                      </button>
-                      <button
-                        type="button"
-                        class="client-manage-button"
-                        (click)="toggleClientBlocked(client)"
-                        [disabled]="processingClientId !== null"
-                      >
-                        {{ client.blocked ? 'Desbloquear' : 'Bloquear' }}
-                      </button>
-                      <button
-                        type="button"
-                        class="client-manage-button danger"
-                        (click)="deleteClient(client)"
-                        [disabled]="processingClientId !== null"
-                      >
-                        {{ processingClientId === client.id ? 'Procesando…' : 'Eliminar' }}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              }
             </div>
           }
         </section>
       }
+    }
 
-      <!-- =========================================
-           SECCIÓN: SERVICIOS
-      ========================================= -->
-      @if (activeSection === 'servicios') {
-        <section class="page-heading">
-          <div>
-            <span class="eyebrow">CATÁLOGO</span>
-            <h1>Servicios</h1>
-            <p>Gestiona los servicios de corte y barbería, sus precios y duraciones.</p>
-          </div>
-          <button
-            type="button"
-            class="secondary-button"
-            (click)="loadServices()"
-            [disabled]="loadingServices"
-          >
-            ↻ Actualizar
-          </button>
-        </section>
+    <!-- ═════════ CLIENTES ═════════ -->
+    @if (activeSection === 'clientes') {
+      <div class="page-heading">
+        <div>
+          <h1>Clientes</h1>
+          <p>{{ clients.length }} {{ clients.length === 1 ? 'cliente' : 'clientes' }}</p>
+        </div>
+        <div class="heading-actions">
+          <button type="button" class="btn btn-refresh" (click)="loadClients()" [disabled]="loadingClients"><app-icon name="refresh" /><span>{{ loadingClients ? 'Actualizando…' : 'Actualizar' }}</span></button>
+          <button type="button" class="btn btn-primary" (click)="openNewClientModal()"><app-icon name="plus" />Nuevo cliente</button>
+        </div>
+      </div>
 
-        @if (servicesError) {
-          <div class="notice notice-error" role="alert">{{ servicesError }}</div>
-        }
-        @if (serviceSuccess) {
-          <div class="notice notice-success" role="status">{{ serviceSuccess }}</div>
-        }
-
-        <!-- FORMULARIO DE CREACIÓN/EDICIÓN DE SERVICIOS -->
-        <section class="panel-card service-form-card">
-          <div class="service-form-header">
-            <span class="eyebrow">
-              {{ editingServiceId === null ? 'NUEVO SERVICIO' : 'EDITAR SERVICIO' }}
-            </span>
-            <h2>
-              {{ editingServiceId === null ? 'Añadir servicio al catálogo' : 'Modificar servicio' }}
-            </h2>
-          </div>
-
-          <form class="service-admin-form" (ngSubmit)="saveService()">
-            <label class="form-field">
-              <span>Nombre del servicio *</span>
-              <input
-                name="serviceName"
-                [(ngModel)]="serviceForm.name"
-                maxlength="100"
-                placeholder="Ej. Corte clásico OFFCUT"
-                required
-              />
-            </label>
-
-            <label class="form-field">
-              <span>Precio (€) *</span>
-              <input
-                name="servicePrice"
-                type="number"
-                min="0"
-                step="0.01"
-                [(ngModel)]="serviceForm.price"
-                placeholder="14.50"
-                required
-              />
-            </label>
-
-            <label class="form-field">
-              <span>Duración (minutos) *</span>
-              <input
-                name="serviceDuration"
-                type="number"
-                min="5"
-                step="5"
-                [(ngModel)]="serviceForm.durationMinutes"
-                placeholder="45"
-                required
-              />
-            </label>
-
-            <label class="form-field form-field-full">
-              <span>Descripción del servicio</span>
-              <input
-                name="serviceDescription"
-                [(ngModel)]="serviceForm.description"
-                maxlength="1000"
-                placeholder="Descripción para mostrar a los clientes en la web…"
-              />
-            </label>
-
-            <div class="service-form-actions">
-              <button class="primary-button" type="submit">
-                {{ editingServiceId === null ? '＋ Crear servicio' : 'Guardar cambios' }}
-              </button>
-              @if (editingServiceId !== null) {
-                <button class="secondary-button" type="button" (click)="resetServiceForm()">
-                  Cancelar edición
-                </button>
-              }
-            </div>
+      <section class="card">
+        <div class="clients-tools">
+          <form class="search" (ngSubmit)="loadClients()">
+            <app-icon name="search" />
+            <input type="search" name="clientSearch" [(ngModel)]="clientSearch" placeholder="Nombre, teléfono o email" aria-label="Buscar clientes" />
+            <button type="submit" class="btn" [disabled]="loadingClients">Buscar</button>
+            @if (clientSearch.trim()) {
+              <button type="button" class="btn btn-ghost" (click)="clientSearch = ''; loadClients()">Limpiar</button>
+            }
           </form>
-        </section>
-
-        <!-- LISTADO DE SERVICIOS EN EL CATÁLOGO -->
-        <section class="section-heading">
-          <div>
-            <h2>Servicios disponibles</h2>
-            <p>Servicios activos para reservas de clientes.</p>
+          <div class="segmented" role="group" aria-label="Filtrar clientes">
+            <button type="button" [class.active]="clientFilter === 'all'" (click)="clientFilter = 'all'">Todos</button>
+            <button type="button" [class.active]="clientFilter === 'blocked'" (click)="clientFilter = 'blocked'">Bloqueados ({{ blockedClientsCount }})</button>
           </div>
-        </section>
+        </div>
 
-        @if (loadingServices) {
-          <div class="empty-section">
-            <span class="loading-indicator"></span>
-            <p>Cargando catálogo…</p>
+        @if (clientsError) {
+          <div class="notice notice-error" role="alert">
+            {{ clientsError }}
+            <button type="button" class="btn btn-sm" (click)="loadClients()" [disabled]="loadingClients">Reintentar</button>
           </div>
-        } @else if (services.length === 0) {
-          <div class="empty-section">
-            <h2>No hay servicios en el catálogo</h2>
-            <p>Crea el primer servicio usando el formulario superior.</p>
+        } @else if (loadingClients && clients.length === 0) {
+          <div class="empty-state"><span class="spinner"></span><p>Cargando clientes…</p></div>
+        } @else if (visibleClients.length === 0) {
+          <div class="empty-state">
+            <app-icon name="users" />
+            @if (clientFilter === 'blocked') {
+              <h2>No hay clientes bloqueados</h2>
+              <p>Los clientes que bloquees aparecerán aquí para que puedas desbloquearlos.</p>
+            } @else if (clientSearch.trim()) {
+              <h2>Sin resultados</h2>
+              <p>No se han encontrado clientes con ese criterio de búsqueda.</p>
+            } @else {
+              <h2>Todavía no hay clientes</h2>
+              <p>Cuando se registren en la web o los des de alta, aparecerán aquí.</p>
+            }
           </div>
         } @else {
-          <div class="services-grid">
+          <ul class="rows clients">
+            @for (client of visibleClients.slice(0, clientsShown); track client.id) {
+              <li [class.blocked]="client.blocked">
+                <span class="avatar" aria-hidden="true">{{ client.name.charAt(0).toUpperCase() }}</span>
+                <span class="row-main">
+                  <strong>{{ client.name }}</strong>
+                  <small class="num">{{ client.phone }}{{ client.email ? ' · ' + client.email : '' }}</small>
+                </span>
+                <span class="chips"><ng-container [ngTemplateOutlet]="clientChips" [ngTemplateOutletContext]="{ $implicit: client, all: false }" /></span>
+                <a class="btn btn-icon btn-ghost" [href]="'tel:' + client.phone" [attr.aria-label]="'Llamar a ' + client.name"><app-icon name="phone" /></a>
+                <button type="button" class="btn btn-sm" (click)="openClientDetails(client)" [attr.aria-label]="'Abrir la ficha de ' + client.name">Ficha</button>
+              </li>
+            }
+          </ul>
+          @if (visibleClients.length > clientsShown) {
+            <div class="more">
+              <button type="button" class="btn" (click)="showMoreClients()">Ver más ({{ visibleClients.length - clientsShown }})</button>
+            </div>
+          }
+        }
+      </section>
+    }
+
+    <!-- ═════════ SERVICIOS ═════════ -->
+    @if (activeSection === 'servicios') {
+      <div class="page-heading">
+        <div>
+          <h1>Servicios</h1>
+          <p>Lo que pueden reservar los clientes, con su precio y duración.</p>
+        </div>
+        <div class="heading-actions">
+          <button type="button" class="btn btn-refresh" (click)="loadServices()" [disabled]="loadingServices"><app-icon name="refresh" /><span>Actualizar</span></button>
+          <button type="button" class="btn btn-primary" (click)="newService()"><app-icon name="plus" />Nuevo servicio</button>
+        </div>
+      </div>
+
+      @if (servicesError && !showServiceForm) {
+        <div class="notice notice-error" role="alert">{{ servicesError }}</div>
+      }
+      @if (serviceSuccess) {
+        <div class="notice notice-success" role="status">{{ serviceSuccess }}</div>
+      }
+
+      <section class="card">
+        @if (loadingServices && services.length === 0) {
+          <div class="empty-state"><span class="spinner"></span><p>Cargando catálogo…</p></div>
+        } @else {
+          <ul class="rows services">
             @for (service of services; track service.id) {
-              <article class="service-card" [class.service-inactive]="!service.active">
-                <div class="service-card-top">
-                  <span class="service-icon">✂</span>
-                  <div class="service-title-area">
-                    <h3>{{ service.name }}</h3>
-                    <span class="service-duration-badge">{{ service.durationMinutes }} min</span>
-                  </div>
-                </div>
-
-                <p class="service-card-desc">
-                  {{ service.description || 'Sin descripción especificada.' }}
-                </p>
-
-                <div class="service-card-footer">
-                  <div class="service-price-block">
-                    <span class="service-price-label">Precio</span>
-                    <strong class="service-price-value">{{ formatPrice(service.price) }}</strong>
-                  </div>
-
-                  <div class="service-card-actions">
-                    <span class="service-status-pill" [class.active-pill]="service.active">
-                      {{ service.active ? 'Activo' : 'Desactivado' }}
-                    </span>
-                    <button
-                      type="button"
-                      class="secondary-button btn-small"
-                      (click)="editService(service)"
-                      [disabled]="!service.active"
-                    >
-                      Editar
-                    </button>
-                    @if (service.active) {
-                      <button
-                        type="button"
-                        class="cancel-button btn-small"
-                        (click)="deactivateService(service)"
-                      >
-                        Desactivar
-                      </button>
-                    } @else {
-                      <button
-                        type="button"
-                        class="confirm-button btn-small"
-                        (click)="reactivateService(service)"
-                      >
-                        Reactivar
-                      </button>
-                    }
-                  </div>
-                </div>
-              </article>
-            }
-          </div>
-        }
-      }
-
-      <!-- =========================================
-           SECCIÓN: ACTIVIDAD RECIENTE
-      ========================================= -->
-      @if (activeSection === 'actividad') {
-        <section class="page-heading">
-          <div>
-            <span class="eyebrow">REGISTRO DE ACCIONES</span>
-            <h1>Actividad reciente</h1>
-            <p>Historial cronológico de eventos registrados en la plataforma.</p>
-          </div>
-          <button
-            type="button"
-            class="primary-button"
-            (click)="loadActivity()"
-            [disabled]="loadingActivity"
-          >
-            {{ loadingActivity ? 'Actualizando…' : '↻ Actualizar' }}
-          </button>
-        </section>
-
-        @if (activityError) {
-          <div class="admin-error" role="alert">{{ activityError }}</div>
-        }
-
-        @if (loadingActivity && activityEvents.length === 0) {
-          <section class="empty-section">
-            <span class="loading-indicator"></span>
-            <p>Cargando registro de actividad…</p>
-          </section>
-        } @else if (!loadingActivity && activityEvents.length === 0) {
-          <section class="empty-section">
-            <h2>Sin actividad registrada</h2>
-            <p>Las reservas, confirmaciones y cancelaciones se registrarán aquí automáticamente.</p>
-          </section>
-        } @else {
-          <section class="activity-timeline">
-            @for (event of activityEvents; track event.id) {
-              <article class="activity-item">
-                <div class="activity-node" [class.node-cancel]="event.eventType.includes('CANCELLED')" [class.node-confirm]="event.eventType.includes('CONFIRMED')">
-                  @if (event.eventType.includes('CANCELLED')) {
-                    ✕
-                  } @else if (event.eventType.includes('CONFIRMED')) {
-                    ✓
+              <li [class.inactive]="!service.active">
+                <span class="row-main">
+                  <strong>{{ service.name }} @if (!service.active) { <span class="chip">Desactivado</span> }</strong>
+                  <small>{{ service.description || 'Sin descripción.' }}</small>
+                </span>
+                <span class="hint num">{{ service.durationMinutes }} min</span>
+                <strong class="row-amount">{{ formatPrice(service.price) }}</strong>
+                <span class="row-buttons">
+                  @if (service.active) {
+                    <button type="button" class="btn btn-sm" (click)="editService(service)">Editar</button>
+                    <button type="button" class="btn btn-sm btn-danger" (click)="deactivateService(service)">Desactivar</button>
                   } @else {
-                    ●
+                    <button type="button" class="btn btn-sm btn-success" (click)="reactivateService(service)">Reactivar</button>
                   }
-                </div>
-
-                <div class="activity-card panel-card">
-                  <div class="activity-header">
-                    <span class="activity-type-badge">
-                      {{ formatEventType(event.eventType) }}
-                    </span>
-                    <span class="activity-time">
-                      {{ formatDate(event.createdAt) }} a las {{ formatTime(event.createdAt) }}
-                    </span>
-                  </div>
-
-                  <p class="activity-desc">{{ event.description }}</p>
-
-                  <div class="activity-footer">
-                    <span class="activity-actor">
-                      👤 {{ event.actorName ? event.actorName : 'Sistema automático' }}
-                    </span>
-                    @if (event.appointmentId) {
-                      <span class="activity-appointment-tag">
-                        Cita vinculada #{{ event.appointmentId }}
-                      </span>
-                    }
-                  </div>
-                </div>
-              </article>
+                </span>
+              </li>
+            } @empty {
+              <li class="empty-state"><app-icon name="scissors" /><p>Aún no hay servicios. Crea el primero con «Nuevo servicio».</p></li>
             }
-          </section>
+          </ul>
         }
+      </section>
+    }
+
+    <!-- ═════════ ACTIVIDAD ═════════ -->
+    @if (activeSection === 'actividad') {
+      <div class="page-heading">
+        <div>
+          <h1>Actividad</h1>
+          <p>Reservas, cambios y cancelaciones, de lo más reciente a lo más antiguo.</p>
+        </div>
+        <button type="button" class="btn btn-refresh" (click)="loadActivity()" [disabled]="loadingActivity"><app-icon name="refresh" /><span>{{ loadingActivity ? 'Actualizando…' : 'Actualizar' }}</span></button>
+      </div>
+
+      @if (activityError) {
+        <div class="notice notice-error" role="alert">{{ activityError }}</div>
       }
 
-      <!-- =========================================
-           SECCIÓN: GALERÍA
-      ========================================= -->
-      @if (activeSection === 'galeria') {
+      <section class="card">
+        @if (loadingActivity && activityEvents.length === 0) {
+          <div class="empty-state"><span class="spinner"></span><p>Cargando registro de actividad…</p></div>
+        } @else {
+          <ul class="rows activity">
+            @for (event of activityEvents; track event.id) {
+              <li>
+                <span
+                  class="activity-icon"
+                  [class.red]="event.eventType.includes('CANCELLED') || event.eventType.includes('NO_SHOW')"
+                  [class.green]="event.eventType.includes('CONFIRMED') || event.eventType.includes('COMPLETED')"
+                >
+                  <app-icon
+                    [name]="
+                      event.eventType.includes('CANCELLED') || event.eventType.includes('NO_SHOW')
+                        ? 'close'
+                        : event.eventType.includes('CONFIRMED') || event.eventType.includes('COMPLETED')
+                          ? 'check'
+                          : 'activity'
+                    "
+                  />
+                </span>
+                <span class="row-main">
+                  <strong>{{ formatEventType(event.eventType) }}</strong>
+                  <span>{{ event.description }}</span>
+                  <small>
+                    {{ event.actorName || 'Sistema automático' }}
+                    @if (event.appointmentId) { · Cita #{{ event.appointmentId }} }
+                  </small>
+                </span>
+                <small class="activity-time num">{{ formatDate(event.createdAt) }}<br />{{ formatTime(event.createdAt) }}</small>
+              </li>
+            } @empty {
+              <li class="empty-state"><app-icon name="activity" /><p>Las reservas, confirmaciones y cancelaciones se registrarán aquí automáticamente.</p></li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    <!-- ═════════ MÓDULOS: se descargan al abrirlos ═════════ -->
+    @if (activeSection === 'galeria') {
+      @defer (on immediate) {
         <app-admin-galeria />
+      } @placeholder {
+        <ng-container [ngTemplateOutlet]="moduleLoading" />
       }
+    }
 
-      <!-- =========================================
-           SECCIÓN: FINANZAS
-      ========================================= -->
-      @if (activeSection === 'finanzas') {
-        <app-admin-finanzas
-          [appointments]="appointments"
-          [loading]="loadingAppointments"
-          (appointmentUpdated)="onAppointmentUpdated($event)"
-        />
+    @if (activeSection === 'finanzas') {
+      @defer (on immediate) {
+        <app-admin-finanzas [appointments]="appointments" [loading]="loadingAppointments" (appointmentUpdated)="onAppointmentUpdated($event)" />
+      } @placeholder {
+        <ng-container [ngTemplateOutlet]="moduleLoading" />
       }
+    }
 
-      @if (activeSection === 'horario') {
+    @if (activeSection === 'horario') {
+      @defer (on immediate) {
         <app-admin-horario />
+      } @placeholder {
+        <ng-container [ngTemplateOutlet]="moduleLoading" />
       }
+    }
 
-      <!-- =========================================
-           SECCIÓN: MI CUENTA (ADMINISTRADOR)
-      ========================================= -->
-      @if (activeSection === 'cuenta') {
-        <section class="page-heading">
-          <div>
-            <span class="eyebrow">ADMINISTRACIÓN</span>
-            <h1>Mi cuenta</h1>
-            <p>Tus datos de acceso al panel.</p>
-          </div>
-        </section>
+    <!-- ═════════ MI CUENTA ═════════ -->
+    @if (activeSection === 'cuenta') {
+      <div class="page-heading">
+        <div>
+          <h1>Mi cuenta</h1>
+          <p>Tus datos de acceso al panel.</p>
+        </div>
+      </div>
 
-        <section class="panel-card service-form-card">
-          <div class="service-form-header">
-            <span class="eyebrow">DATOS</span>
-            <h2>Nombre y correo</h2>
-          </div>
-          <form class="service-admin-form" (ngSubmit)="saveAccount()">
-            <label class="form-field">
-              <span>Nombre</span>
-              <input name="accountName" [(ngModel)]="accountName" maxlength="100" autocomplete="name" required />
-            </label>
-            <label class="form-field">
-              <span>Correo (opcional)</span>
-              <input name="accountEmail" type="email" [(ngModel)]="accountEmail" maxlength="150" autocomplete="email" />
-            </label>
-            <label class="form-field">
-              <span>Teléfono (para iniciar sesión)</span>
-              <input name="accountPhone" [value]="adminPhone" readonly />
-            </label>
-            <div class="service-form-actions">
-              <button class="primary-button" type="submit" [disabled]="savingAccount">
-                {{ savingAccount ? 'Guardando…' : 'Guardar datos' }}
-              </button>
-            </div>
-          </form>
+      <div class="grid-2 account">
+        <section class="card">
+          <div class="card-heading"><h2>Nombre y correo</h2></div>
           @if (accountError) {
             <div class="notice notice-error" role="alert">{{ accountError }}</div>
           }
           @if (accountMessage) {
             <div class="notice notice-success" role="status">{{ accountMessage }}</div>
           }
-        </section>
-
-        <section class="panel-card service-form-card">
-          <div class="service-form-header">
-            <span class="eyebrow">SEGURIDAD</span>
-            <h2>Cambiar contraseña</h2>
-          </div>
-          <form class="service-admin-form" (ngSubmit)="savePassword()">
-            <label class="form-field">
-              <span>Contraseña actual</span>
-              <input name="currentPassword" type="password" [(ngModel)]="passwordForm.current" autocomplete="current-password" required />
+          <form (ngSubmit)="saveAccount()">
+            <label class="field">
+              <span>Nombre</span>
+              <input name="accountName" [(ngModel)]="accountName" maxlength="100" autocomplete="name" required />
             </label>
-            <label class="form-field">
-              <span>Nueva contraseña</span>
-              <input name="newPassword" type="password" [(ngModel)]="passwordForm.next" minlength="8" maxlength="72" autocomplete="new-password" required />
+            <label class="field">
+              <span>Correo (opcional)</span>
+              <input name="accountEmail" type="email" [(ngModel)]="accountEmail" maxlength="150" autocomplete="email" />
             </label>
-            <label class="form-field">
-              <span>Repite la nueva</span>
-              <input name="confirmPassword" type="password" [(ngModel)]="passwordForm.confirm" maxlength="72" autocomplete="new-password" required />
+            <label class="field">
+              <span>Teléfono (para iniciar sesión)</span>
+              <input name="accountPhone" [value]="adminPhone" readonly />
+              <small>Para cambiarlo hace falta hacerlo en el servidor (DESPLIEGUE.md, «Cambiar los datos del administrador»).</small>
             </label>
-            <div class="service-form-actions">
-              <button class="primary-button" type="submit" [disabled]="savingPassword">
-                {{ savingPassword ? 'Cambiando…' : 'Cambiar contraseña' }}
-              </button>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" [disabled]="savingAccount">{{ savingAccount ? 'Guardando…' : 'Guardar datos' }}</button>
             </div>
           </form>
+        </section>
+
+        <section class="card">
+          <div class="card-heading"><h2>Cambiar contraseña</h2></div>
           @if (passwordError) {
             <div class="notice notice-error" role="alert">{{ passwordError }}</div>
           }
           @if (passwordMessage) {
             <div class="notice notice-success" role="status">{{ passwordMessage }}</div>
           }
-          <p class="account-hint">
-            Para cambiar el teléfono con el que inicias sesión, hace falta hacerlo en el servidor
-            (ver «Cambiar los datos del administrador» en <code>deploy/DESPLIEGUE.md</code>).
-          </p>
+          <form (ngSubmit)="savePassword()">
+            <label class="field">
+              <span>Contraseña actual</span>
+              <input name="currentPassword" type="password" [(ngModel)]="passwordForm.current" autocomplete="current-password" required />
+            </label>
+            <label class="field">
+              <span>Nueva contraseña</span>
+              <input name="newPassword" type="password" [(ngModel)]="passwordForm.next" minlength="8" maxlength="72" autocomplete="new-password" required />
+            </label>
+            <label class="field">
+              <span>Repite la nueva</span>
+              <input name="confirmPassword" type="password" [(ngModel)]="passwordForm.confirm" maxlength="72" autocomplete="new-password" required />
+            </label>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" [disabled]="savingPassword">{{ savingPassword ? 'Cambiando…' : 'Cambiar contraseña' }}</button>
+            </div>
+          </form>
         </section>
-      }
-    </div>
+      </div>
+    }
   </main>
-</div>
 
-<!-- =========================================
-     MODAL: NUEVA CITA PRESENCIAL (ADMIN)
-========================================= -->
-@if (showNewAppointmentModal) {
-  <div class="modal-backdrop" (click)="closeNewAppointmentModal()">
-    <div class="modal-dialog" (click)="$event.stopPropagation()">
+  <!-- PESTAÑAS DEL MÓVIL -->
+  <nav class="tabbar" aria-label="Navegación administrativa">
+    @for (item of mobileNavigation; track item.id) {
+      <button
+        type="button"
+        [class.active]="activeSection === item.id"
+        [attr.aria-current]="activeSection === item.id ? 'page' : null"
+        (click)="selectSection(item.id)"
+      >
+        <app-icon [name]="item.icon" />{{ item.label }}
+        @if (item.id === 'citas' && toCloseCount > 0) {
+          <b class="tab-count">{{ toCloseCount }}</b>
+        }
+      </button>
+    }
+    <button type="button" [class.active]="!mobileTabs.includes(activeSection)" (click)="toggleMobileMenu()">
+      <app-icon name="menu" />Más
+    </button>
+  </nav>
+
+  @if (mobileMenuOpen) {
+    <dialog appModal class="modal more-menu" aria-label="Más secciones" (dismissed)="closeMobileMenu()">
+      @for (item of moreNavigation; track item.id) {
+        <button type="button" class="side-link" [class.active]="activeSection === item.id" (click)="selectSection(item.id)">
+          <app-icon [name]="item.icon" /><span>{{ item.label }}</span>
+        </button>
+      }
+      <a class="side-link group-start" routerLink="/"><app-icon name="external" /><span>Volver a la web</span></a>
+      <button type="button" class="side-link" (click)="logout()"><app-icon name="logout" /><span>Cerrar sesión</span></button>
+    </dialog>
+  }
+
+  <!-- ═════════ DETALLE DE UNA CITA ═════════ -->
+  @if (selectedCalendarAppointment; as appointment) {
+    <dialog appModal class="modal" aria-labelledby="detail-title" (dismissed)="closeCalendarAppointment()">
       <div class="modal-header">
         <div>
-          <span class="eyebrow">ADMINISTRACIÓN</span>
-          <h2>Nueva cita presencial</h2>
+          <span class="chip" [attr.data-status]="appointment.status">{{ getStatusLabel(appointment.status) }}</span>
+          <h2 id="detail-title">{{ appointment.clientName }}</h2>
+          <p>{{ formatDate(appointment.startTime) }}, {{ formatTime(appointment.startTime) }} – {{ formatTime(appointment.endTime) }}</p>
         </div>
-        <button type="button" class="modal-close-btn" (click)="closeNewAppointmentModal()">×</button>
+        <ng-container [ngTemplateOutlet]="closeButton" [ngTemplateOutletContext]="{ close: closeDetail }" />
+      </div>
+
+      @if (appointmentActionError) {
+        <div class="notice notice-error" role="alert">{{ appointmentActionError }}</div>
+      }
+      @if (appointmentActionSuccess) {
+        <div class="notice notice-success" role="status">{{ appointmentActionSuccess }}</div>
+      }
+
+      <dl class="facts">
+        <div><dt>Servicio</dt><dd>{{ appointment.serviceName }}</dd></div>
+        <div><dt>Complemento</dt><dd>{{ supplementName(appointment) || 'Sin complemento' }}</dd></div>
+        <div><dt>Precio total</dt><dd class="num">{{ formatPrice(appointment.totalPrice) }}</dd></div>
+        <div><dt>Reserva</dt><dd class="num">#{{ appointment.id }}</dd></div>
+        @if (appointment.clientPhone) {
+          <div><dt>Teléfono</dt><dd class="num"><a [href]="'tel:' + appointment.clientPhone">{{ appointment.clientPhone }}</a></dd></div>
+        }
+        @if (noShowsFor(appointment.clientId); as noShows) {
+          <div>
+            <dt>No presentados</dt>
+            <dd><span class="chip" [class.amber]="noShows < noShowBlockThreshold" [class.red]="noShows >= noShowBlockThreshold">{{ noShows }} {{ noShows === 1 ? 'cita' : 'citas' }}</span></dd>
+          </div>
+        }
+        @if (appointment.notes) {
+          <div class="wide"><dt>Notas</dt><dd>{{ appointment.notes }}</dd></div>
+        }
+      </dl>
+
+      @if (appointment.status !== 'CANCELLED') {
+        <label class="field">
+          <span>Método de cobro</span>
+          <ng-container [ngTemplateOutlet]="payment" [ngTemplateOutletContext]="{ $implicit: appointment }" />
+        </label>
+      }
+      @if (isActive(appointment) && !canComplete(appointment)) {
+        <p class="hint footnote">Podrás marcarla como completada a partir del día de la cita.</p>
+      }
+
+      @if (isActive(appointment)) {
+        <div class="modal-actions">
+          <button type="button" class="btn btn-danger" (click)="cancelAppointment(appointment)" [disabled]="processingAppointmentId !== null">
+            {{ processingAppointmentId === appointment.id ? 'Procesando…' : 'Cancelar cita' }}
+          </button>
+          <button type="button" class="btn" (click)="reschedulingAppointment = appointment" [disabled]="processingAppointmentId !== null">Cambiar hora</button>
+          @if (isAwaitingClosure(appointment)) {
+            <button type="button" class="btn" (click)="closeAppointment(appointment, 'NO_SHOW')" [disabled]="processingAppointmentId !== null">No se presentó</button>
+          }
+          @if (canComplete(appointment)) {
+            <button type="button" class="btn btn-primary" (click)="closeAppointment(appointment, 'COMPLETED')" [disabled]="processingAppointmentId !== null">
+              <app-icon name="check" />Completada
+            </button>
+          }
+        </div>
+      }
+    </dialog>
+  }
+
+  <!-- ═════════ FICHA DE CLIENTE ═════════ -->
+  @if (selectedClient; as client) {
+    <dialog appModal class="modal sheet" aria-labelledby="client-title" (dismissed)="closeClientDetails()">
+      <div class="modal-header">
+        <span class="avatar" aria-hidden="true">{{ client.name.charAt(0).toUpperCase() }}</span>
+        <div>
+          <h2 id="client-title">{{ client.name }}</h2>
+          <p>Cliente #{{ client.id }} · desde {{ formatDate(client.createdAt) }}</p>
+        </div>
+        <ng-container [ngTemplateOutlet]="closeButton" [ngTemplateOutletContext]="{ close: closeClient }" />
+      </div>
+
+      @if (appointmentActionError) {
+        <div class="notice notice-error" role="alert">{{ appointmentActionError }}</div>
+      }
+      @if (appointmentActionSuccess) {
+        <div class="notice notice-success" role="status">{{ appointmentActionSuccess }}</div>
+      }
+
+      <div class="chips"><ng-container [ngTemplateOutlet]="clientChips" [ngTemplateOutletContext]="{ $implicit: client, all: true }" /></div>
+
+      <dl class="facts">
+        <div><dt>Teléfono</dt><dd class="num"><a [href]="'tel:' + client.phone">{{ client.phone }}</a></dd></div>
+        <div><dt>Email</dt><dd>{{ client.email || 'Sin correo registrado' }}</dd></div>
+      </dl>
+
+      <div class="client-actions">
+        <button type="button" class="btn btn-sm" (click)="renameClient(client)" [disabled]="processingClientId !== null"><app-icon name="edit" />Editar nombre</button>
+        <button type="button" class="btn btn-sm" (click)="toggleClientBlocked(client)" [disabled]="processingClientId !== null">
+          <app-icon name="ban" />{{ client.blocked ? 'Desbloquear' : 'Bloquear' }}
+        </button>
+        <button type="button" class="btn btn-sm btn-danger" (click)="deleteClient(client)" [disabled]="processingClientId !== null">
+          <app-icon name="trash" />{{ processingClientId === client.id ? 'Procesando…' : 'Eliminar' }}
+        </button>
+      </div>
+
+      <h3>Historial de citas</h3>
+      @if (loadingClientAppointments) {
+        <div class="empty-state"><span class="spinner"></span><p>Consultando citas del cliente…</p></div>
+      } @else {
+        <ul class="rows">
+          @for (apt of clientAppointments; track apt.id) {
+            <li>
+              <span class="row-main">
+                <strong>{{ formatDate(apt.startTime) }}, {{ formatTime(apt.startTime) }}</strong>
+                <small>{{ apt.serviceName }}{{ supplementName(apt) ? ' + ' + supplementName(apt) : '' }} · {{ formatPrice(apt.totalPrice) }}</small>
+              </span>
+              <span class="chip" [attr.data-status]="apt.status">{{ getStatusLabel(apt.status) }}</span>
+            </li>
+          } @empty {
+            <li class="empty-state">Este cliente todavía no tiene citas registradas.</li>
+          }
+        </ul>
+      }
+    </dialog>
+  }
+
+  <!-- ═════════ SERVICIO ═════════ -->
+  @if (showServiceForm) {
+    <dialog appModal class="modal" aria-labelledby="service-title" (dismissed)="resetServiceForm()">
+      <div class="modal-header">
+        <div><h2 id="service-title">{{ editingServiceId === null ? 'Nuevo servicio' : 'Editar servicio' }}</h2></div>
+        <ng-container [ngTemplateOutlet]="closeButton" [ngTemplateOutletContext]="{ close: closeService }" />
+      </div>
+      @if (servicesError) {
+        <div class="notice notice-error" role="alert">{{ servicesError }}</div>
+      }
+      <form (ngSubmit)="saveService()">
+        <div class="form-grid">
+          <label class="field wide">
+            <span>Nombre</span>
+            <input name="serviceName" [(ngModel)]="serviceForm.name" maxlength="100" placeholder="Ej. Corte clásico OFFCUT" required />
+          </label>
+          <label class="field">
+            <span>Precio (€)</span>
+            <input name="servicePrice" type="number" min="0" step="0.01" [(ngModel)]="serviceForm.price" required />
+          </label>
+          <label class="field">
+            <span>Duración (minutos)</span>
+            <input name="serviceDuration" type="number" min="5" step="5" [(ngModel)]="serviceForm.durationMinutes" required />
+          </label>
+          <label class="field wide">
+            <span>Descripción</span>
+            <textarea name="serviceDescription" [(ngModel)]="serviceForm.description" maxlength="1000" rows="3" placeholder="Lo que verán los clientes en la web"></textarea>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" type="button" (click)="resetServiceForm()">Cancelar</button>
+          <button class="btn btn-primary" type="submit">{{ editingServiceId === null ? 'Crear servicio' : 'Guardar cambios' }}</button>
+        </div>
+      </form>
+    </dialog>
+  }
+
+  <!-- ═════════ NUEVA CITA PRESENCIAL ═════════ -->
+  @if (showNewAppointmentModal) {
+    <dialog appModal class="modal" aria-labelledby="new-appointment-title" (dismissed)="closeNewAppointmentModal()">
+      <div class="modal-header">
+        <div><h2 id="new-appointment-title">Nueva cita presencial</h2></div>
+        <ng-container [ngTemplateOutlet]="closeButton" [ngTemplateOutletContext]="{ close: closeNewAppointment }" />
       </div>
 
       @if (newAppointmentError) {
         <div class="notice notice-error" role="alert">{{ newAppointmentError }}</div>
       }
 
-      <form class="admin-appointment-form" (ngSubmit)="submitNewAppointment()">
-        <div class="form-field">
-          <span class="client-field-heading">
-            <span>Seleccionar cliente *</span>
-            <button type="button" class="text-button" (click)="openNewClientModal(true)">
-              ＋ Cliente nuevo
-            </button>
+      <form (ngSubmit)="submitNewAppointment()">
+        <div class="field">
+          <span class="field-heading">
+            Cliente
+            <button type="button" class="link-button" (click)="openNewClientModal(true)">+ Cliente nuevo</button>
           </span>
-          <select
-            [(ngModel)]="newAppointmentForm.clientId"
-            name="clientId"
-            required
-            aria-label="Seleccionar cliente"
-          >
+          <select [(ngModel)]="newAppointmentForm.clientId" name="clientId" required aria-label="Seleccionar cliente">
             <option [ngValue]="null" disabled>Elige un cliente…</option>
             @for (c of bookableClients; track c.id) {
-              <option [ngValue]="c.id">
-                {{ c.name }} ({{ c.phone }}){{ c.active ? '' : ' · pendiente de activar' }}
-              </option>
+              <option [ngValue]="c.id">{{ c.name }} ({{ c.phone }}){{ c.active ? '' : ' · pendiente de activar' }}</option>
             }
           </select>
         </div>
 
-        <label class="form-field">
-          <span>Servicio *</span>
-          <select
-            [(ngModel)]="newAppointmentForm.serviceId"
-            name="serviceId"
-            (change)="onNewAppointmentDateChange()"
-            required
-          >
+        <label class="field">
+          <span>Servicio</span>
+          <select [(ngModel)]="newAppointmentForm.serviceId" name="serviceId" (ngModelChange)="onNewAppointmentDateChange()" required>
             <option [ngValue]="null" disabled>Elige un servicio…</option>
             @for (s of services; track s.id) {
               @if (s.active) {
-                <option [ngValue]="s.id">{{ s.name }} · {{ formatPrice(s.price) }} ({{ s.durationMinutes }}m)</option>
+                <option [ngValue]="s.id">{{ s.name }} · {{ formatPrice(s.price) }} ({{ s.durationMinutes }} min)</option>
               }
             }
           </select>
         </label>
 
-        <div class="form-row">
-          <label class="form-field">
-            <span>Fecha *</span>
-            <input
-              type="date"
-              name="date"
-              [(ngModel)]="newAppointmentForm.date"
-              (change)="onNewAppointmentDateChange()"
-              required
-            />
-          </label>
-
-          <label class="form-field">
-            <span>Hora disponible *</span>
-            <select
-              [(ngModel)]="newAppointmentForm.time"
-              name="time"
-              [disabled]="loadingSlots || availableSlotsForDate.length === 0"
-              required
-            >
-              @if (loadingSlots) {
-                <option value="">Consultando disponibilidad…</option>
-              } @else if (availableSlotsForDate.length === 0) {
-                <option value="">Sin horas libres para este día</option>
-              } @else {
-                @for (slot of availableSlotsForDate; track slot) {
-                  <option [value]="slot">{{ slot }}</option>
-                }
-              }
-            </select>
-          </label>
-        </div>
-
-        <label class="form-field">
+        <label class="field">
           <span>Complemento de barba</span>
           <select [(ngModel)]="newAppointmentForm.beardSupplement" name="beardSupplement">
             <option value="NONE">Sin complemento (+0 €)</option>
@@ -1719,179 +938,171 @@
           </select>
         </label>
 
-        <label class="form-field">
-          <span>Notas internas o peticiones</span>
-          <textarea
-            name="notes"
-            [(ngModel)]="newAppointmentForm.notes"
-            rows="3"
-            placeholder="Anotaciones para el barbero o sobre el cliente…"
-          ></textarea>
+        <label class="field">
+          <span>Día</span>
+          <input type="date" name="date" [(ngModel)]="newAppointmentForm.date" (ngModelChange)="onNewAppointmentDateChange()" required />
+        </label>
+
+        <div class="field" role="group" aria-label="Hora disponible">
+          <span>Hora</span>
+          @if (loadingSlots) {
+            <p class="hint">Consultando disponibilidad…</p>
+          } @else if (availableSlotsForDate.length === 0) {
+            <p class="hint">Sin horas libres para este día.</p>
+          } @else {
+            <div class="slots">
+              @for (slot of availableSlotsForDate; track slot) {
+                <button
+                  type="button"
+                  class="num"
+                  [class.active]="newAppointmentForm.time === slot"
+                  [attr.aria-pressed]="newAppointmentForm.time === slot"
+                  (click)="newAppointmentForm.time = slot"
+                >
+                  {{ slot }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        <label class="field">
+          <span>Notas</span>
+          <textarea name="notes" [(ngModel)]="newAppointmentForm.notes" rows="2" maxlength="500" placeholder="Para el barbero o sobre el cliente"></textarea>
         </label>
 
         <div class="modal-actions">
-          <button
-            type="submit"
-            class="primary-button"
-            [disabled]="submittingNewAppointment || availableSlotsForDate.length === 0"
-          >
+          <button type="button" class="btn" (click)="closeNewAppointmentModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" [disabled]="submittingNewAppointment || loadingSlots || availableSlotsForDate.length === 0">
             {{ submittingNewAppointment ? 'Creando cita…' : 'Confirmar y reservar' }}
-          </button>
-          <button
-            type="button"
-            class="secondary-button"
-            (click)="closeNewAppointmentModal()"
-          >
-            Cancelar
           </button>
         </div>
       </form>
-    </div>
-  </div>
-}
+    </dialog>
+  }
 
-<!-- =========================================
-     MODAL: ALTA PRESENCIAL DE CLIENTE
-========================================= -->
-@if (showNewClientModal) {
-  <div class="modal-backdrop" (click)="closeNewClientModal()">
-    <div class="modal-dialog new-client-dialog" (click)="$event.stopPropagation()">
+  <!-- ═════════ ALTA DE CLIENTE ═════════ -->
+  @if (showNewClientModal) {
+    <dialog appModal class="modal modal-small" aria-labelledby="new-client-title" (dismissed)="closeNewClientModal()">
       <div class="modal-header">
         <div>
-          <span class="eyebrow">CLIENTE NUEVO</span>
-          <h2>Dar de alta en la barbería</h2>
+          <h2 id="new-client-title">Dar de alta en la barbería</h2>
+          <p>
+            Solo hace falta el nombre y el teléfono. El cliente activará su cuenta cuando quiera en
+            «Activa tu cuenta»; mientras tanto ya puedes reservarle citas.
+          </p>
         </div>
-        <button type="button" class="modal-close-btn" (click)="closeNewClientModal()">×</button>
+        <ng-container [ngTemplateOutlet]="closeButton" [ngTemplateOutletContext]="{ close: closeNewClient }" />
       </div>
-
-      <p class="new-client-intro">
-        Solo hace falta el nombre y el teléfono. La cuenta quedará pendiente hasta que el cliente
-        entre en la web, en «Activa tu cuenta», y cree su contraseña con el código que recibirá
-        entonces. Mientras tanto ya puedes reservarle citas.
-      </p>
 
       @if (newClientError) {
         <div class="notice notice-error" role="alert">{{ newClientError }}</div>
       }
 
-      <form class="admin-appointment-form" (ngSubmit)="submitNewClient()">
-        <label class="form-field">
-          <span>Nombre completo *</span>
-          <input
-            name="newClientName"
-            [(ngModel)]="newClientForm.name"
-            maxlength="100"
-            autocomplete="off"
-            placeholder="Nombre y apellidos"
-            required
-          />
+      <form (ngSubmit)="submitNewClient()">
+        <label class="field">
+          <span>Nombre completo</span>
+          <input name="newClientName" [(ngModel)]="newClientForm.name" maxlength="100" autocomplete="off" placeholder="Nombre y apellidos" required />
         </label>
-
-        <label class="form-field">
-          <span>Teléfono móvil *</span>
-          <input
-            name="newClientPhone"
-            type="tel"
-            [(ngModel)]="newClientForm.phone"
-            autocomplete="off"
-            placeholder="600 123 456"
-            required
-          />
-          <small class="field-hint">Sin prefijo se entiende +34 (España).</small>
+        <label class="field">
+          <span>Teléfono móvil</span>
+          <input name="newClientPhone" type="tel" [(ngModel)]="newClientForm.phone" autocomplete="off" placeholder="600 123 456" required />
+          <small>Sin prefijo se entiende +34 (España).</small>
         </label>
-
         <div class="modal-actions">
-          <button type="button" class="secondary-button" (click)="closeNewClientModal()">
-            Cancelar
-          </button>
-          <button type="submit" class="primary-button" [disabled]="creatingClient">
-            {{ creatingClient ? 'Dando de alta…' : 'Dar de alta' }}
-          </button>
+          <button type="button" class="btn" (click)="closeNewClientModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" [disabled]="creatingClient">{{ creatingClient ? 'Dando de alta…' : 'Dar de alta' }}</button>
         </div>
       </form>
-    </div>
-  </div>
-}
+    </dialog>
+  }
 
-<!-- =========================================
-     DRAWER: FICHA DE CLIENTE E HISTORIAL
-========================================= -->
-@if (selectedClient; as client) {
-  <div class="modal-backdrop" (click)="closeClientDetails()">
-    <div class="drawer-dialog" (click)="$event.stopPropagation()">
-      <div class="drawer-header">
-        <div class="client-avatar large-avatar">
-          {{ client.name.charAt(0).toUpperCase() }}
-        </div>
-        <div class="drawer-title-group">
-          <span class="eyebrow">FICHA DEL CLIENTE</span>
-          <h2>{{ client.name }}</h2>
-          <span class="client-sub">Cliente #{{ client.id }} · Registrado el {{ formatDate(client.createdAt) }}</span>
-        </div>
-        <button type="button" class="modal-close-btn" (click)="closeClientDetails()">×</button>
-      </div>
+  @if (reschedulingAppointment; as appointment) {
+    <app-reschedule-dialog [appointment]="appointment" (rescheduled)="onRescheduled($event)" (closed)="reschedulingAppointment = null" />
+  }
 
-      <div class="drawer-content">
-        <section class="drawer-contacts-panel panel-card">
-          <div class="drawer-contact-item">
-            <span>Teléfono móvil</span>
-            <strong>{{ client.phone }}</strong>
-          </div>
-          <div class="drawer-contact-item">
-            <span>Email</span>
-            <strong>{{ client.email || 'Sin correo registrado' }}</strong>
-          </div>
-          <div class="drawer-contact-item">
-            <span>Canal de alta</span>
-            <strong>{{ registrationSourceLabel(client) }}</strong>
-          </div>
-          <div class="drawer-contact-item">
-            <span>Estado de cuenta</span>
-            <strong>{{ client.active ? 'Activo' : 'Inactivo' }} ({{ client.phoneVerified ? 'Teléfono verificado' : 'Teléfono no verificado' }})</strong>
-          </div>
-        </section>
+  <app-dialog-host />
+</div>
 
-        <section class="drawer-history-section">
-          <h3>Historial de citas del cliente</h3>
+<!-- ═════════ PIEZAS REPETIDAS ═════════ -->
+<ng-template #refreshAppointments>
+  <button type="button" class="btn btn-refresh" (click)="loadAppointments()" [disabled]="loadingAppointments"><app-icon name="refresh" /><span>{{ loadingAppointments ? 'Actualizando…' : 'Actualizar' }}</span></button>
+</ng-template>
 
-          @if (loadingClientAppointments) {
-            <div class="empty-section">
-              <span class="loading-indicator"></span>
-              <p>Consultando citas del cliente…</p>
-            </div>
-          } @else if (clientAppointments.length === 0) {
-            <div class="empty-section compact-empty">
-              <p>Este cliente todavía no tiene citas registradas.</p>
-            </div>
-          } @else {
-            <div class="drawer-appointment-list">
-              @for (apt of clientAppointments; track apt.id) {
-                <article class="drawer-appointment-card panel-card">
-                  <div class="drawer-apt-header">
-                    <strong>{{ formatDate(apt.startTime) }} a las {{ formatTime(apt.startTime) }}</strong>
-                    <span
-                      class="appointment-status"
-                      [class.status-pending]="apt.status === 'PENDING'"
-                      [class.status-confirmed]="apt.status === 'CONFIRMED'"
-                      [class.status-completed]="apt.status === 'COMPLETED'"
-                      [class.status-cancelled]="apt.status === 'CANCELLED'"
-                    [class.status-noshow]="apt.status === 'NO_SHOW'"
-                    >
-                      {{ getStatusLabel(apt.status) }}
-                    </span>
-                  </div>
-                  <div class="drawer-apt-details">
-                    <span>{{ apt.serviceName }} ({{ formatPrice(apt.totalPrice) }})</span>
-                    @if (apt.beardSupplementName && apt.beardSupplementName !== 'NONE') {
-                      <small>+ {{ apt.beardSupplementName }}</small>
-                    }
-                  </div>
-                </article>
-              }
-            </div>
-          }
-        </section>
-      </div>
-    </div>
-  </div>
-}
+<ng-template #moduleLoading>
+  <div class="card empty-state"><span class="spinner"></span></div>
+</ng-template>
+
+<ng-template #closeButton let-close="close">
+  <button type="button" class="modal-close" (click)="close()" aria-label="Cerrar"><app-icon name="close" /></button>
+</ng-template>
+
+<ng-template #payment let-appointment>
+  <select
+    aria-label="Método de cobro"
+    (change)="registerPayment(appointment, $any($event.target).value)"
+    [disabled]="processingAppointmentId !== null"
+  >
+    <option value="" [selected]="!appointment.paymentMethod">Cobro sin registrar</option>
+    <option value="CASH" [selected]="appointment.paymentMethod === 'CASH'">Efectivo</option>
+    <option value="CARD" [selected]="appointment.paymentMethod === 'CARD'">Tarjeta</option>
+    <option value="BIZUM" [selected]="appointment.paymentMethod === 'BIZUM'">Bizum</option>
+  </select>
+</ng-template>
+
+<ng-template #clientChips let-client let-all="all">
+  @if (client.blocked) {
+    <span class="chip red"><app-icon name="ban" />Bloqueado</span>
+  }
+  @if (clientNoShows(client); as noShows) {
+    <span class="chip" [class.amber]="noShows < noShowBlockThreshold" [class.red]="noShows >= noShowBlockThreshold" title="Citas en las que no se presentó">
+      {{ noShows }} {{ noShows === 1 ? 'no presentado' : 'no presentados' }}
+    </span>
+  }
+  @if (client.nameLocked) {
+    <span class="chip" title="El cliente no puede cambiar su nombre"><app-icon name="lock" />Nombre fijado</span>
+  }
+  <span class="chip" [class.green]="client.active && client.phoneVerified" [class.amber]="!client.active || !client.phoneVerified">
+    {{ client.active ? (client.phoneVerified ? 'Verificado' : 'Sin verificar') : 'Pendiente de activar' }}
+  </span>
+  @if (all) {
+    <span class="chip">Alta: {{ registrationSourceLabel(client) }}</span>
+  }
+</ng-template>
+
+<ng-template #row let-appointment let-day="day">
+  <li class="appointment">
+    <span class="appointment-time">
+      @if (day) {
+        <small>{{ getWeekdayShort(appointment.startTime) }} {{ getDayNumber(appointment.startTime) }} {{ getMonthShort(appointment.startTime) }}</small>
+      }
+      <strong class="num">{{ formatTime(appointment.startTime) }}</strong>
+    </span>
+    <button type="button" class="row-main" (click)="selectCalendarAppointment(appointment)">
+      <strong>{{ appointment.clientName }}</strong>
+      <small>
+        {{ appointment.serviceName }}{{ supplementName(appointment) ? ' + ' + supplementName(appointment) : '' }} ·
+        {{ formatPrice(appointment.totalPrice) }}{{ appointment.notes ? ' · ' + appointment.notes : '' }}
+      </small>
+    </button>
+    @if (day) {
+      <span class="chip" [attr.data-status]="appointment.status">{{ getStatusLabel(appointment.status) }}</span>
+    }
+    <span class="row-buttons">
+      @if (canComplete(appointment)) {
+        <button type="button" class="btn btn-sm btn-success" (click)="closeAppointment(appointment, 'COMPLETED')" [disabled]="processingAppointmentId !== null">
+          <app-icon name="check" />Completada
+        </button>
+      }
+      @if (isAwaitingClosure(appointment)) {
+        <button type="button" class="btn btn-sm" (click)="closeAppointment(appointment, 'NO_SHOW')" [disabled]="processingAppointmentId !== null">No se presentó</button>
+      }
+      @if (appointment.status === 'COMPLETED') {
+        <ng-container [ngTemplateOutlet]="payment" [ngTemplateOutletContext]="{ $implicit: appointment }" />
+      }
+      @if (isActive(appointment)) {
+        <button type="button" class="btn btn-sm btn-danger" (click)="cancelAppointment(appointment)" [disabled]="processingAppointmentId !== null">Cancelar</button>
+      }
+    </span>
+  </li>
+</ng-template>

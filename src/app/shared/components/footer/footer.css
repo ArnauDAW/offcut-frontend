@@ -211,3 +211,10 @@
     transition: none;
   }
 }
+
+.footer-brand {
+  --logo-h: 64px;
+
+  margin: 0 0 18px;
+  color: var(--paper);
+}
