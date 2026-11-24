@@ -12,6 +12,10 @@ export const SALON_INFO = {
     postalCode: '46816',
   },
 
+  // Dirección tal como la reconoce Google Maps. Con «Don» la confunde con otro
+  // negocio de la misma avenida (n.º 31). Comprobado con el Catastro.
+  mapsAddress: 'Avinguda de Ramon Bataller, 26, 46816 Rotglà i Corberà, València',
+
   phone: '+34 675 55 51 28' as string | null,
   email: 'offcutbarberia@gmail.com' as string | null,
 
@@ -125,11 +129,15 @@ export function salonFullAddress(): string {
 
 /** Abre Google Maps (la app en el móvil) con la dirección del salón. */
 export function salonMapsUrl(): string {
-  // Solo la dirección: en los datos de la barbería no venía enlace a una ficha de Google Maps
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(salonFullAddress())}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SALON_INFO.mapsAddress)}`;
+}
+
+/** Ruta hasta el salón en Google Maps. */
+export function salonDirectionsUrl(): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(SALON_INFO.mapsAddress)}`;
 }
 
 /** Mapa incrustable sin clave de API. */
 export function salonMapsEmbedUrl(): string {
-  return `https://maps.google.com/maps?q=${encodeURIComponent(salonFullAddress())}&z=16&output=embed`;
+  return `https://maps.google.com/maps?q=${encodeURIComponent(SALON_INFO.mapsAddress)}&z=17&output=embed`;
 }

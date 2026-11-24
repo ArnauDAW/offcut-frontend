@@ -1,11 +1,8 @@
 /* =========================================================
-   HEADER · estilo cozy
-   Estados:
-   - inicial: azul de marca
-   - sobre la foto de portada: transparente
-   - al hacer scroll: crema translúcido con desenfoque, más bajo,
-     el logo se desplaza a la izquierda y aparece el menú
-   - login/registro y paneles: siempre en su estado inicial
+   HEADER
+   - en todas las páginas: blanca, con el menú a la vista en el ordenador
+   - sobre la foto de portada: transparente y sin logo (ya es el cartel)
+   - en el móvil: hamburguesa, logo y cuenta
    ========================================================= */
 
 .header {
@@ -14,46 +11,50 @@
   left: 0;
   z-index: 1000;
   width: 100%;
-  background-color: var(--ink);
-  color: var(--paper);
+  border-bottom: 1px solid var(--sand);
+  background-color: #fff;
+  color: var(--ink);
   font-family: var(--font-body);
   transition:
-    background-color 0.45s var(--ease),
-    color 0.45s var(--ease),
-    box-shadow 0.45s var(--ease),
-    backdrop-filter 0.45s var(--ease);
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease;
 }
 
-/* Sobre la foto de portada: transparente con un velo para leer el texto */
 .header.header-over-hero {
+  border-color: transparent;
   background-color: transparent;
-  background-image: linear-gradient(180deg, rgba(14, 20, 36, 0.55), rgba(14, 20, 36, 0));
+  color: #fff;
+}
+
+.header-over-hero .logo {
+  visibility: hidden;
 }
 
 /* CONTENEDOR */
 .header-container {
   width: 100%;
   height: var(--header-height);
-  padding: 0 42px;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 40px;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  transition: height 0.45s var(--ease);
 }
 
 /* LOGO */
 .logo {
-  justify-self: center;
-  --logo-h: 54px;
+  --logo-h: 48px;
 
-  padding: 0 6px;
+  justify-self: start;
   color: inherit;
   text-decoration: none;
 }
 
 /* HAMBURGUESA */
 .header-menu-mobile {
-  display: flex;
+  display: none;
   align-items: center;
   justify-self: start;
 }
@@ -72,7 +73,7 @@
 }
 
 .menu-button:hover {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
 }
 
 .menu-button span {
@@ -116,9 +117,9 @@
   transform: translateY(-6px) rotate(-45deg);
 }
 
-/* NAVEGACIÓN (visible al hacer scroll en escritorio) */
+/* NAVEGACIÓN (escritorio) */
 .navigation {
-  display: none;
+  display: flex;
   align-items: center;
   gap: 6px;
 }
@@ -126,9 +127,9 @@
 .navigation a {
   position: relative;
   padding: 8px 14px;
-  border-radius: var(--radius-pill);
+  border-radius: 10px;
   color: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   text-decoration: none;
   transition:
@@ -137,12 +138,18 @@
 }
 
 .navigation a:hover {
-  background-color: rgba(47, 49, 54, 0.06);
+  background-color: color-mix(in srgb, currentColor 9%, transparent);
 }
 
-.navigation a.active {
-  background-color: var(--ink);
-  color: var(--paper);
+.navigation a.active::after {
+  content: '';
+  position: absolute;
+  right: 14px;
+  bottom: 2px;
+  left: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gold);
 }
 
 /* ACCIONES */
@@ -154,22 +161,22 @@
 }
 
 .header-cta {
-  display: none;
-  padding: 10px 18px;
-  border-radius: var(--radius-pill);
+  display: inline-flex;
+  padding: 11px 18px;
+  border-radius: 10px;
   background-color: var(--gold);
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 750;
   text-decoration: none;
-  transition:
-    transform 0.25s var(--ease),
-    box-shadow 0.25s var(--ease);
+}
+
+.header-over-hero .header-cta {
+  display: none;
 }
 
 .header-cta:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgba(184, 179, 82, 0.35);
+  background-color: #c8c463;
 }
 
 .user-button,
@@ -188,7 +195,7 @@
 
 .user-button:hover,
 .cart-button:hover {
-  background-color: rgba(255, 255, 255, 0.12);
+  background-color: color-mix(in srgb, currentColor 9%, transparent);
 }
 
 .user-button svg,
@@ -207,13 +214,13 @@
   width: auto;
   gap: 8px;
   padding: 0 14px 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 10px;
 }
 
 .user-button-label {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 1px;
+  font-size: 14px;
+  font-weight: 650;
 }
 
 .user-session-dot {
@@ -222,9 +229,9 @@
   right: 2px;
   width: 9px;
   height: 9px;
-  border: 2px solid var(--ink);
+  border: 2px solid #fff;
   border-radius: 50%;
-  background: #7dbb82;
+  background: #58935d;
 }
 
 /* IDIOMA: dos botones, ES y CA */
@@ -288,71 +295,10 @@
   color: var(--paper);
 }
 
-/* =========================================================
-   AL HACER SCROLL
-   ========================================================= */
-.header-scrolled {
-  background-color: rgba(248, 243, 236, 0.86);
-  background-image: none;
-  color: var(--ink);
-  box-shadow:
-    0 1px 0 rgba(47, 49, 54, 0.08),
-    0 10px 30px rgba(47, 49, 54, 0.06);
-  backdrop-filter: saturate(1.4) blur(14px);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px);
-}
-
-.header-scrolled .header-container {
-  height: 68px;
-}
-
-.header-scrolled .header-menu-mobile {
-  display: none;
-}
-
-.header-scrolled .logo {
-  --logo-h: 46px;
-
-  justify-self: start;
-  animation: header-slide-in 0.5s var(--ease);
-}
-
-.header-scrolled .navigation {
-  display: flex;
-  animation: header-fade-in 0.5s var(--ease);
-}
-
-.header-scrolled .header-cta {
-  display: inline-flex;
-  animation: header-fade-in 0.5s var(--ease);
-}
-
-.header-scrolled .user-button:hover,
-.header-scrolled .cart-button:hover {
-  background-color: rgba(47, 49, 54, 0.06);
-}
-
-.header-scrolled .user-button-logged {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.header-scrolled .user-session-dot {
-  border-color: var(--ink);
-}
-
 @keyframes header-fade-in {
   from {
     opacity: 0;
     transform: translateY(-6px);
-  }
-}
-
-@keyframes header-slide-in {
-  from {
-    opacity: 0;
-    transform: translateX(-12px);
   }
 }
 
@@ -429,14 +375,6 @@
 /* =========================================================
    LOGIN Y REGISTRO
    ========================================================= */
-.header.auth-page-header {
-  background-color: var(--ink);
-  background-image: none;
-  color: var(--paper);
-  box-shadow: none;
-  backdrop-filter: none;
-}
-
 .header.auth-page-header .header-menu-mobile {
   visibility: hidden;
   pointer-events: none;
@@ -450,7 +388,12 @@
 }
 
 .header.auth-page-header .logo {
+  grid-column: 2;
   justify-self: center;
+}
+
+.header.auth-page-header .header-actions {
+  grid-column: 3;
 }
 
 /* =========================================================
@@ -463,37 +406,28 @@
 
   .navigation a {
     padding: 8px 10px;
-    font-size: 13px;
-  }
-
-  .header-scrolled .header-cta {
-    display: none;
+    font-size: 14px;
   }
 }
 
 @media (max-width: 768px) {
   .header-container {
-    height: 72px;
     padding: 0 16px;
   }
 
-  .logo,
-  .header-scrolled .logo {
-    --logo-h: 44px;
+  .logo {
+    --logo-h: 42px;
 
     justify-self: center;
   }
 
-  .header-scrolled .navigation {
+  .navigation,
+  .header-cta {
     display: none;
   }
 
-  .header-scrolled .header-menu-mobile {
+  .header-menu-mobile {
     display: flex;
-  }
-
-  .header-scrolled .header-container {
-    height: 64px;
   }
 
   .header-actions {
@@ -523,13 +457,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .header,
-  .header-container,
   .menu-button span,
-  .header-cta,
   .dropdown-menu,
-  .menu-backdrop,
-  .header-scrolled .logo,
-  .header-scrolled .navigation {
+  .menu-backdrop {
     transition: none;
     animation: none;
   }

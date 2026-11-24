@@ -114,6 +114,13 @@ Solo la portada va en el bundle inicial; el resto de páginas se cargan bajo dem
 - `Dockerfile` compila Angular y lo sirve con Caddy.
 - `Caddyfile` gestiona HTTPS, reenvía `/api` a `backend:8080`, hace el fallback de rutas a `index.html` y define la caché (un año para ficheros con hash, `no-cache` para la página y el service worker).
 
+## Diseño de la web pública
+
+- Mismo lenguaje que los paneles: neutros limpios (`--cream`, `--paper`, `--sand`), superficies planas con borde fino, botones de 12 px de radio, títulos en Manrope (`.section-title`). Nada de degradados, sombras grandes, rótulos en mayúsculas ni números decorativos.
+- Cabecera blanca con el menú a la vista en el ordenador; sobre la foto de portada es transparente y sin logo, porque el cartel ya lo es. En el móvil, hamburguesa.
+- El horario sale en Contacto y en el pie; el estado (abierto o cerrado), en el hero.
+- El login y el registro, los títulos de los textos legales y los pies de foto de la galería aún usan Fraunces.
+
 ## Diseño de los paneles
 
 - Los paneles no usan la cabecera ni el pie de la web (`app.html`, `isPanelPage`): tienen su menú lateral o superior, y en el móvil (hasta 860 px) una barra de pestañas abajo.

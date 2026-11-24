@@ -1,10 +1,7 @@
 <section class="services-section" id="servicios" aria-labelledby="services-title">
   <div class="section-inner">
-    <header class="section-header section-header-row" appReveal>
-      <div>
-        <span class="kicker">{{ 'Servicios y precios' | t }}</span>
-        <h2 class="section-title" id="services-title">{{ 'Lo que hacemos' | t }} <em>{{ 'con calma' | t }}</em></h2>
-      </div>
+    <header class="section-header section-header-row">
+      <h2 class="section-title" id="services-title">{{ 'Servicios y precios' | t }}</h2>
       <p class="intro">{{ 'Precios finales con IVA incluido. Pagas en el salón, sin adelantos.' | t }}</p>
     </header>
 
@@ -18,38 +15,30 @@
     } @else if (services.length === 0) {
       <div class="state">{{ 'Pronto publicaremos nuestros servicios.' | t }}</div>
     } @else {
-      <ol class="service-grid">
-        @for (service of services; track service.id; let i = $index) {
-          <li class="service-card" appReveal [revealDelay]="i * 100">
-            <div class="service-top">
-              <span class="service-number">{{ number(i) }}</span>
-              <span class="service-duration">◷ {{ service.durationMinutes }} min</span>
+      <ul class="price-list" appReveal>
+        @for (service of services; track service.id) {
+          <li>
+            <div class="price-name">
+              <h3>{{ service.name | t }}</h3>
+              <p>{{ service.description ? (service.description | t) + ' · ' : '' }}{{ service.durationMinutes }} min</p>
             </div>
-
-            <h3>{{ service.name | t }}</h3>
-            @if (service.description) {
-              <p>{{ service.description | t }}</p>
-            }
-
-            <div class="service-bottom">
-              <strong class="service-price">{{ formatPrice(service.price) }}</strong>
-              <a
-                class="button button-ink"
-                routerLink="/citas"
-                [queryParams]="{ servicio: service.id }"
-                [attr.aria-label]="'Reservar {name}' | t: { name: service.name }"
-              >
-                {{ 'Reservar' | t }}
-              </a>
-            </div>
+            <strong class="price">{{ formatPrice(service.price) }}</strong>
+            <a
+              class="button button-ink"
+              routerLink="/citas"
+              [queryParams]="{ servicio: service.id }"
+              [attr.aria-label]="'Reservar {name}' | t: { name: service.name }"
+            >
+              {{ 'Reservar' | t }}
+            </a>
           </li>
         }
-      </ol>
+      </ul>
     }
 
     <div class="extras">
       <section class="extras-block" appReveal>
-        <span class="label">{{ 'Complementos de barba' | t }}</span>
+        <h3>{{ 'Complementos de barba' | t }}</h3>
         <p class="extras-hint">{{ 'Añade uno a cualquier servicio al reservar.' | t }}</p>
         <ul class="supplements">
           @for (supplement of supplements; track supplement.value) {
@@ -64,19 +53,10 @@
         </ul>
       </section>
 
-      <section class="extras-block extras-hours" appReveal [revealDelay]="120">
-        <span class="label">{{ 'Horario' | t }}</span>
-        <dl class="hours">
-          @for (slot of hours; track slot.days) {
-            <div>
-              <dt>{{ slot.days }}</dt>
-              <dd>{{ slot.time }}</dd>
-            </div>
-          }
-        </dl>
-        <a class="button button-gold" routerLink="/citas">
-          {{ 'Reservar cita' | t }} <span aria-hidden="true">→</span>
-        </a>
+      <section class="extras-block extras-book" appReveal [revealDelay]="80">
+        <h3>{{ 'Reserva en un momento' | t }}</h3>
+        <p>{{ 'Elige día y hora desde el móvil, sin llamar. Si te surge algo, la cambias o la cancelas tú mismo.' | t }}</p>
+        <a class="button button-gold" routerLink="/citas">{{ 'Reservar cita' | t }}</a>
       </section>
     </div>
   </div>

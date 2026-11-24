@@ -58,10 +58,6 @@ export class Header {
     return !this.isScrolled && this.router.url.split(/[?#]/)[0] === '/';
   }
 
-  get headerScrolled(): boolean {
-    return this.isScrolled && !this.isAuthPage;
-  }
-
   get isLoggedIn(): boolean {
     return this.auth.isAuthenticated();
   }

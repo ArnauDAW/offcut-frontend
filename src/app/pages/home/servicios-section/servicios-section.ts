@@ -6,7 +6,6 @@ import {
   SalonService,
   SalonServiceApi,
 } from '../../../core/services/salon-service';
-import { SALON_INFO } from '../../../core/config/salon-info';
 import { refreshView } from '../../../core/utils/refresh-view';
 import { RevealDirective } from '../../../shared/directives/reveal.directive';
 
@@ -21,7 +20,6 @@ export class ServiciosSection implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
 
   readonly supplements = BEARD_SUPPLEMENT_OPTIONS.filter((item) => item.value !== 'NONE');
-  readonly hours = SALON_INFO.hours;
 
   services: SalonService[] = [];
   loading = true;
@@ -55,9 +53,5 @@ export class ServiciosSection implements OnInit {
     return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(
       Number(price) || 0,
     );
-  }
-
-  number(index: number): string {
-    return String(index + 1).padStart(2, '0');
   }
 }

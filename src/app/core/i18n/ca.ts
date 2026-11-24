@@ -49,6 +49,13 @@ export const CA: Record<string, string> = {
   'OFFCUT Barbería': 'OFFCUT Barberia',
   Barbería: 'Barberia',
 
+  'Panel admin': 'Panell admin',
+  'Redes sociales': 'Xarxes socials',
+  'Reserva en un momento': 'Reserva en un moment',
+  'Elige día y hora desde el móvil, sin llamar. Si te surge algo, la cambias o la cancelas tú mismo.':
+    "Tria dia i hora des del mòbil, sense trucar. Si et sorgeix res, la canvies o la cancel·les tu mateix.",
+  'Cómo instalarla': 'Com instal·lar-la',
+
   // ───────────── Horario y estado ─────────────
   Lunes: 'Dilluns',
   Martes: 'Dimarts',

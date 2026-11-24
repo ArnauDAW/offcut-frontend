@@ -17,6 +17,7 @@ import { ServiciosSection } from './servicios-section/servicios-section';
 import { RevealDirective } from '../../shared/directives/reveal.directive';
 import {
   SALON_INFO,
+  salonDirectionsUrl,
   salonFullAddress,
   salonMapsEmbedUrl,
   salonMapsUrl,
@@ -55,9 +56,7 @@ export class Home implements OnInit, AfterViewInit {
   readonly salon = SALON_INFO;
   readonly address = salonFullAddress();
   readonly mapsUrl = salonMapsUrl();
-  readonly directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-    salonFullAddress(),
-  )}`;
+  readonly directionsUrl = salonDirectionsUrl();
   // URL construida a partir de la configuración propia, no de datos del usuario.
   showMap = false;
   readonly mapsEmbedUrl = inject(DomSanitizer).bypassSecurityTrustResourceUrl(salonMapsEmbedUrl());
