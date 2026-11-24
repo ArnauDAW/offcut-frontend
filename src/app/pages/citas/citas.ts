@@ -1,329 +1,344 @@
-import { TranslatePipe } from '../../core/i18n/i18n';
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
-import { DecimalPipe, SlicePipe } from '@angular/common';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  ViewEncapsulation,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
+import { LocalizedDatePipe, TranslatePipe } from '../../core/i18n/i18n';
 import {
-  SalonService,
-  SalonServiceApi,
-  OccupiedSlot,
-  BeardSupplement,
   AppointmentResponse,
   BEARD_SUPPLEMENT_OPTIONS,
-  BeardSupplementOption,
+  BeardSupplement,
+  DayHours,
   DaySchedule,
+  OccupiedSlot,
+  SalonService,
+  SalonServiceApi,
   freeStartTimes,
 } from '../../core/services/salon-service';
+import { Icon } from '../../shared/panel/icon';
 
+/** Días vista que se pueden reservar. */
+const DAYS_AHEAD = 60;
+
+/**
+ * Reserva en una sola pantalla: servicio, barba, día y hora, con el resumen siempre
+ * a la vista. Al entrar ya está elegido el primer día con hueco.
+ */
 @Component({
   selector: 'app-citas',
-  imports: [TranslatePipe, RouterLink, DecimalPipe, SlicePipe],
+  imports: [TranslatePipe, LocalizedDatePipe, RouterLink, DecimalPipe, Icon],
   templateUrl: './citas.html',
-  styleUrl: './citas.css',
+  styleUrls: ['../../shared/panel/panel-ui.css', './citas.css'],
+  // Todo cuelga de .pui / .booking: ver shared/panel/panel-ui.css
+  encapsulation: ViewEncapsulation.None,
 })
 export class Citas implements OnInit {
-  private readonly salonServiceApi = inject(SalonServiceApi);
-  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly api = inject(SalonServiceApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
-  services: SalonService[] = [];
-  selectedServiceId: number | null = null;
+  private readonly strip = viewChild<ElementRef<HTMLElement>>('strip');
 
-  readonly beardSupplements = BEARD_SUPPLEMENT_OPTIONS;
+  // SERVICIO Y BARBA
+  readonly services = signal<SalonService[]>([]);
+  readonly loading = signal(true);
+  readonly errorMessage = signal('');
+  readonly serviceId = signal<number | null>(null);
+  readonly supplements = BEARD_SUPPLEMENT_OPTIONS;
+  readonly supplementValue = signal<BeardSupplement>('NONE');
 
-  selectedBeardSupplement: BeardSupplement = 'NONE';
+  readonly service = computed(() => this.services().find((item) => item.id === this.serviceId()) ?? null);
+  readonly supplement = computed(
+    () => this.supplements.find((item) => item.value === this.supplementValue()) ?? this.supplements[0],
+  );
+  readonly total = computed(() => Number(this.service()?.price ?? 0) + this.supplement().price);
 
-  bookingStep = 1;
-  selectedDate = this.getLocalDateString(new Date());
-  selectedTime: string | null = null;
+  // DÍA
+  readonly days = nextDays(DAYS_AHEAD);
+  /** Los mismos días por meses: el nombre de cada mes se ve mientras se recorre. */
+  readonly months = [...new Set(this.days.map((key) => key.slice(0, 7)))].map((month) => ({
+    month,
+    days: this.days.filter((key) => key.startsWith(month)),
+  }));
+  readonly today = this.days[0];
+  readonly date = signal(this.today);
+  private readonly week = signal<DayHours[]>([]);
+  private weekReady = false;
+  private started = false;
 
-  occupiedSlots: OccupiedSlot[] = [];
-  availableTimes: string[] = [];
-  loadingAvailability = false;
-  availabilityError = '';
-  daySchedule: DaySchedule | null = null;
+  // HORA
+  readonly schedule = signal<DaySchedule | null>(null);
+  private readonly occupied = signal<OccupiedSlot[]>([]);
+  readonly loadingTimes = signal(true);
+  readonly timesError = signal('');
+  private readonly chosenTime = signal<string | null>(null);
 
-  joiningWaitlist = false;
-  waitlistJoined = false;
-  waitlistError = '';
+  readonly times = computed(() => {
+    const service = this.service();
+    return service
+      ? freeStartTimes(this.date(), this.schedule(), service.durationMinutes, this.occupied())
+      : [];
+  });
 
-  loading = true;
-  errorMessage = '';
+  /** Las horas libres, por turnos. */
+  readonly shifts = computed(() => {
+    const times = this.times();
+    return [
+      { label: 'Por la mañana', times: times.filter((time) => time < '14:00') },
+      { label: 'Por la tarde', times: times.filter((time) => time >= '14:00') },
+    ].filter((shift) => shift.times.length > 0);
+  });
 
-  submittingAppointment = false;
-  appointmentCreated: AppointmentResponse | null = null;
-  bookingError = '';
+  /** La hora elegida, si sigue libre (puede dejar de estarlo al cambiar de servicio). */
+  readonly time = computed(() => {
+    const time = this.chosenTime();
+    return time !== null && this.times().includes(time) ? time : null;
+  });
 
+  readonly canBook = computed(
+    () => this.service() !== null && this.time() !== null && !this.loadingTimes() && !this.booking(),
+  );
+
+  // RESERVA, FIDELIDAD Y LISTA DE ESPERA
+  readonly booking = signal(false);
+  readonly bookingError = signal('');
+  readonly created = signal<AppointmentResponse | null>(null);
+  readonly rewardPercent = signal(0);
+  readonly waitlistState = signal<'idle' | 'joining' | 'joined'>('idle');
+  readonly waitlistError = signal('');
 
   ngOnInit(): void {
     this.loadServices();
+
+    this.api
+      .getWeekSchedule()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (week) => {
+          this.week.set(week ?? []);
+          this.weekReady = true;
+          this.start();
+        },
+        // Sin el horario semanal se empieza por hoy; cada día dirá si está cerrado
+        error: () => {
+          this.weekReady = true;
+          this.start();
+        },
+      });
+
+    this.api
+      .getMyLoyalty()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (loyalty) => this.rewardPercent.set(loyalty.enabled && loyalty.rewardReady ? loyalty.discountPercent : 0),
+        error: () => undefined,
+      });
   }
 
   loadServices(): void {
-    this.loading = true;
-    this.errorMessage = '';
+    this.loading.set(true);
+    this.errorMessage.set('');
 
-    this.salonServiceApi.getServices().subscribe({
-      next: (services) => {
-        this.services = services ?? [];
-
-        // Recuperar el servicio solicitado desde el panel del cliente.
-        const serviceParam = this.route.snapshot.queryParamMap.get('servicio');
-
-        if (serviceParam && /^\d+$/.test(serviceParam)) {
-          const requestedServiceId = Number(serviceParam);
-
-          const requestedService = this.services.find(
-            (service) => service.id === requestedServiceId,
-          );
-
-          if (requestedService) {
-            this.selectedServiceId = requestedService.id;
-          }
-        }
-
-        this.loading = false;
-        this.cdr.detectChanges();
-      },
-      error: (error) => {
-        console.error('[OFFCUT] Error cargando servicios:', error);
-        this.errorMessage = 'No se han podido cargar los servicios. Inténtalo de nuevo más tarde.';
-        this.loading = false;
-        this.cdr.detectChanges();
-      },
-    });
-  }
-
-  selectService(serviceId: number): void {
-    if (this.selectedServiceId === serviceId) {
-      return;
-    }
-
-    this.selectedServiceId = serviceId;
-    this.selectedTime = null;
-    this.bookingError = '';
-
-    if (this.bookingStep >= 2) {
-      this.loadAvailability();
-    }
-  }
-
-  selectBeardSupplement(value: BeardSupplement): void {
-    const optionExists = this.beardSupplements.some((supplement) => supplement.value === value);
-
-    if (optionExists) {
-      this.selectedBeardSupplement = value;
-    }
-  }
-
-  getSelectedBeardSupplement(): BeardSupplementOption {
-    return (
-      this.beardSupplements.find(
-        (supplement) => supplement.value === this.selectedBeardSupplement,
-      ) ?? this.beardSupplements[0]
-    );
-  }
-
-  getSelectedService(): SalonService | undefined {
-    return this.services.find((service) => service.id === this.selectedServiceId);
-  }
-
-  getSelectedServiceName(): string {
-    return this.getSelectedService()?.name ?? '';
-  }
-
-  getTotalPrice(): number {
-    const servicePrice = Number(this.getSelectedService()?.price ?? 0);
-    return servicePrice + this.getSelectedBeardSupplement().price;
-  }
-
-  continueBooking(): void {
-    if (this.selectedServiceId === null) {
-      return;
-    }
-
-    if (this.bookingStep === 1) {
-      this.bookingStep = 2;
-      this.selectedTime = null;
-      this.bookingError = '';
-      this.loadAvailability();
-      this.scrollToTop();
-      return;
-    }
-
-    if (this.bookingStep === 2 && this.selectedTime !== null) {
-      this.bookingError = '';
-      this.bookingStep = 3;
-      this.scrollToTop();
-    }
-  }
-
-  goBack(): void {
-    if (this.submittingAppointment || this.appointmentCreated) {
-      return;
-    }
-
-    if (this.bookingStep > 1) {
-      this.bookingStep--;
-      this.bookingError = '';
-      this.scrollToTop();
-    }
-  }
-
-  /**
-   * Al cambiar de paso, el botón «Continuar» está abajo del todo: sin esto el
-   * cliente se quedaría viendo el final de la página del paso siguiente.
-   */
-  private scrollToTop(): void {
-    // Tras pintar el paso nuevo, para que la altura de la página ya sea la final
-    setTimeout(() => {
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
-    });
-  }
-
-  onDateChange(date: string): void {
-    if (!date) {
-      return;
-    }
-
-    this.selectedDate = date;
-    this.selectedTime = null;
-    this.bookingError = '';
-    this.loadAvailability();
-  }
-
-  loadAvailability(): void {
-    this.loadingAvailability = true;
-    this.availabilityError = '';
-    this.availableTimes = [];
-    this.occupiedSlots = [];
-    this.selectedTime = null;
-    this.waitlistJoined = false;
-    this.waitlistError = '';
-
-    // Horario del día (turnos, cierres) y horas ocupadas, a la vez
-    forkJoin({
-      slots: this.salonServiceApi.getAvailability(this.selectedDate),
-      schedule: this.salonServiceApi.getDaySchedule(this.selectedDate),
-    }).subscribe({
-      next: ({ slots, schedule }) => {
-        this.occupiedSlots = slots ?? [];
-        this.daySchedule = schedule;
-        this.generateAvailableTimes();
-        this.loadingAvailability = false;
-        this.cdr.detectChanges();
-      },
-      error: (error) => {
-        console.error('[OFFCUT] Error consultando disponibilidad:', error);
-        this.availabilityError = 'No se han podido consultar los horarios. Inténtalo de nuevo.';
-        this.loadingAvailability = false;
-        this.cdr.detectChanges();
-      },
-    });
-  }
-
-  selectTime(time: string): void {
-    this.selectedTime = time;
-    this.bookingError = '';
-  }
-
-  confirmAppointment(): void {
-    if (
-      this.submittingAppointment ||
-      this.appointmentCreated ||
-      this.selectedServiceId === null ||
-      this.selectedTime === null
-    ) {
-      return;
-    }
-
-    const startTime = `${this.selectedDate}T${this.selectedTime}:00`;
-
-    this.submittingAppointment = true;
-    this.bookingError = '';
-
-    this.salonServiceApi
-      .createAppointment({
-        serviceId: this.selectedServiceId,
-        startTime,
-        beardSupplement: this.selectedBeardSupplement,
-      })
+    this.api
+      .getServices()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (appointment) => {
-          this.appointmentCreated = appointment;
-          this.scrollToTop();
-          this.submittingAppointment = false;
-          this.cdr.detectChanges();
+        next: (services) => {
+          this.services.set(services ?? []);
+          // El que pide el panel del cliente («Reservar de nuevo») o, si no, el primero
+          const requested = Number(this.route.snapshot.queryParamMap.get('servicio'));
+          const initial = this.services().find((item) => item.id === requested) ?? this.services()[0];
+          this.serviceId.set(initial?.id ?? null);
+          this.loading.set(false);
+          this.start();
         },
-        error: (error: HttpErrorResponse) => {
-          console.error('[OFFCUT] Error creando la cita:', error);
-
-          if (error.status === 409) {
-            this.bookingError = 'Este horario acaba de ocuparse. Elige otra hora.';
-            this.loadAvailability();
-          } else if (error.status === 401 || error.status === 403) {
-            this.bookingError =
-              'Debes iniciar sesión con una cuenta de cliente activa y verificada para reservar.';
-          } else {
-            this.bookingError =
-              error.error?.message ||
-              'No se ha podido crear la reserva. Comprueba los datos e inténtalo de nuevo.';
-          }
-
-          this.submittingAppointment = false;
-          this.cdr.detectChanges();
+        error: () => {
+          this.errorMessage.set('No se han podido cargar los servicios. Inténtalo de nuevo más tarde.');
+          this.loading.set(false);
         },
       });
   }
 
-  private generateAvailableTimes(): void {
-    const service = this.getSelectedService();
-    this.availableTimes =
-      service && this.selectedDate
-        ? freeStartTimes(this.selectedDate, this.daySchedule, service.durationMinutes, this.occupiedSlots)
-        : [];
+  /** Día de la semana en que la barbería no abre (festivos y vacaciones se ven al elegir el día). */
+  isClosedWeekday(key: string): boolean {
+    const dayOfWeek = new Date(key + 'T12:00:00').getDay() || 7;
+    const hours = this.week().find((item) => item.dayOfWeek === dayOfWeek);
+    return !!hours && !hours.morningStart && !hours.afternoonStart;
+  }
+
+  selectService(id: number): void {
+    this.serviceId.set(id);
+    this.bookingError.set('');
+  }
+
+  selectDate(key: string): void {
+    this.bookingError.set('');
+    this.chosenTime.set(null);
+    this.loadTimes(key);
+  }
+
+  selectTime(time: string): void {
+    this.chosenTime.set(time);
+    this.bookingError.set('');
+  }
+
+  scrollDays(direction: number): void {
+    const strip = this.strip()?.nativeElement;
+    strip?.scrollBy({ left: direction * strip.clientWidth * 0.8, behavior: 'smooth' });
+  }
+
+  reloadTimes(): void {
+    this.loadTimes(this.date());
+  }
+
+  /** Con los servicios y el horario semanal ya cargados, busca el primer hueco (una vez). */
+  private start(): void {
+    if (this.started || !this.weekReady || !this.service()) return;
+    this.started = true;
+    this.loadFirstFreeDay();
+  }
+
+  /** Busca el primer día con hueco en la próxima quincena. */
+  private loadFirstFreeDay(): void {
+    const candidates = this.days.filter((key) => !this.isClosedWeekday(key)).slice(0, 12);
+    const tryDay = (index: number) =>
+      this.loadTimes(candidates[index], () => {
+        if (this.times().length > 0) {
+          this.revealDate();
+        } else if (index + 1 < candidates.length) {
+          tryDay(index + 1);
+        } else {
+          this.loadTimes(candidates[0]);
+        }
+      });
+    if (candidates.length > 0) tryDay(0);
+  }
+
+  private loadTimes(key: string, done?: () => void): void {
+    this.date.set(key);
+    this.loadingTimes.set(true);
+    this.timesError.set('');
+    this.schedule.set(null);
+    this.occupied.set([]);
+    this.waitlistState.set('idle');
+    this.waitlistError.set('');
+
+    // Horario del día (turnos, cierres) y horas ocupadas, a la vez
+    forkJoin({
+      slots: this.api.getAvailability(key),
+      schedule: this.api.getDaySchedule(key),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ slots, schedule }) => {
+          if (key !== this.date()) return; // Ya se ha elegido otro día
+          this.occupied.set(slots ?? []);
+          this.schedule.set(schedule);
+          this.loadingTimes.set(false);
+          done?.();
+        },
+        error: () => {
+          if (key !== this.date()) return;
+          this.timesError.set('No se han podido consultar los horarios. Inténtalo de nuevo.');
+          this.loadingTimes.set(false);
+        },
+      });
+  }
+
+  /** Deja el día elegido a la vista en la tira. */
+  private revealDate(): void {
+    setTimeout(() => {
+      const strip = this.strip()?.nativeElement;
+      const day = strip?.querySelector<HTMLElement>('.active');
+      if (!strip || !day) return;
+      const padding = parseFloat(getComputedStyle(strip).paddingLeft);
+      strip.scrollLeft = Math.max(0, day.offsetLeft - strip.offsetLeft - padding);
+    });
+  }
+
+  confirm(): void {
+    const serviceId = this.serviceId();
+    const time = this.time();
+    if (!this.canBook() || serviceId === null || time === null) return;
+
+    this.booking.set(true);
+    this.bookingError.set('');
+
+    this.api
+      .createAppointment({
+        serviceId,
+        startTime: `${this.date()}T${time}:00`,
+        beardSupplement: this.supplementValue(),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (appointment) => {
+          this.created.set(appointment);
+          this.booking.set(false);
+          setTimeout(() => window.scrollTo({ top: 0 }));
+        },
+        error: (error: HttpErrorResponse) => {
+          this.booking.set(false);
+          if (error.status === 409) {
+            this.bookingError.set('Este horario acaba de ocuparse. Elige otra hora.');
+            this.reloadTimes();
+          } else if (error.status === 401 || error.status === 403) {
+            this.bookingError.set(
+              'Debes iniciar sesión con una cuenta de cliente activa y verificada para reservar.',
+            );
+          } else {
+            this.bookingError.set(
+              error.error?.message ||
+                'No se ha podido crear la reserva. Comprueba los datos e inténtalo de nuevo.',
+            );
+          }
+        },
+      });
   }
 
   // LISTA DE ESPERA: el día está lleno y el cliente quiere que le avisen
   joinWaitlist(): void {
-    if (this.joiningWaitlist) return;
-    this.joiningWaitlist = true;
-    this.waitlistError = '';
+    if (this.waitlistState() !== 'idle') return;
+    const key = this.date();
+    this.waitlistState.set('joining');
+    this.waitlistError.set('');
 
-    this.salonServiceApi.joinWaitlist(this.selectedDate).subscribe({
-      next: () => {
-        this.joiningWaitlist = false;
-        this.waitlistJoined = true;
-        this.cdr.detectChanges();
-      },
-      error: (error: HttpErrorResponse) => {
-        this.joiningWaitlist = false;
-        this.waitlistError =
-          error.status === 401
-            ? 'Inicia sesión para apuntarte a la lista de espera.'
-            : (error.error?.message ?? 'No se ha podido apuntarte. Inténtalo de nuevo.');
-        this.cdr.detectChanges();
-      },
-    });
+    this.api
+      .joinWaitlist(key)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          if (key === this.date()) this.waitlistState.set('joined');
+        },
+        error: (error: HttpErrorResponse) => {
+          if (key !== this.date()) return;
+          this.waitlistState.set('idle');
+          this.waitlistError.set(
+            error.status === 401
+              ? 'Inicia sesión para apuntarte a la lista de espera.'
+              : (error.error?.message ?? 'No se ha podido apuntarte. Inténtalo de nuevo.'),
+          );
+        },
+      });
   }
+}
 
-  private getLocalDateString(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
-  }
-
-  get minimumDate(): string {
-    return this.getLocalDateString(new Date());
-  }
-
-  get maximumDate(): string {
-    const date = new Date();
-    date.setDate(date.getDate() + 60);
-    return this.getLocalDateString(date);
-  }
+/** Hoy y los `count` días siguientes (AAAA-MM-DD). */
+function nextDays(count: number): string[] {
+  const start = new Date();
+  return Array.from({ length: count + 1 }, (_, i) => {
+    const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+  });
 }

@@ -134,6 +134,7 @@ Solo la portada va en el bundle inicial; el resto de páginas se cargan bajo dem
 
 ## Panel del cliente y reservas
 
+- La reserva (`pages/citas`) es una sola pantalla: servicio, barba, tira de días y horas por turnos, con el resumen siempre a la vista (columna en escritorio, barra abajo en el móvil). Usa `panel-ui.css`, como los paneles. Al entrar elige el primer servicio y el primer día con hueco; `?servicio=ID` preselecciona un servicio.
 - Tarjeta de fidelización (sellos) y lista de espera. Si un día está completo, la reserva ofrece apuntarse a la lista de espera.
 - El descuento de fidelización se muestra en la confirmación de la reserva.
 

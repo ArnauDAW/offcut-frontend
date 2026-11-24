@@ -219,7 +219,7 @@
                   {{ (cancellingId === appointment.id ? 'Cancelando...' : 'Cancelar cita') | t }}
                 </button>
               }
-              <a routerLink="/citas" [queryParams]="{ serviceId: appointment.serviceId }" class="btn btn-ghost">
+              <a routerLink="/citas" [queryParams]="{ servicio: appointment.serviceId }" class="btn btn-ghost">
                 {{ 'Volver a reservar este servicio' | t }}
               </a>
             </div>
@@ -255,7 +255,7 @@
           @for (appointment of visibleHistoryAppointments; track appointment.id) {
             <article class="visit">
               <ng-container [ngTemplateOutlet]="visitInfo" [ngTemplateOutletContext]="{ $implicit: appointment }" />
-              <a routerLink="/citas" [queryParams]="{ serviceId: appointment.serviceId }" class="btn btn-sm">
+              <a routerLink="/citas" [queryParams]="{ servicio: appointment.serviceId }" class="btn btn-sm">
                 {{ 'Reservar de nuevo' | t }}
               </a>
             </article>

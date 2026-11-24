@@ -505,7 +505,10 @@
     padding: 0;
   }
 
-  .user-button-label,
+  .user-button-label {
+    display: none;
+  }
+
   .dropdown-menu {
     left: 12px;
     width: calc(100% - 24px);

@@ -1,5 +1,5 @@
 /*
- * Sistema de diseño de los paneles (cliente y administración).
+ * Sistema de diseño de los paneles (cliente y administración) y de la reserva.
  *
  * Lo cargan los dos paneles con ViewEncapsulation.None y todo cuelga de `.pui`,
  * así que no afecta a la web pública y los módulos hijos (Finanzas, Galería,
@@ -422,7 +422,7 @@ html:has(.pui dialog[open]) {
   font-weight: 650;
 }
 
-.pui input:not([type='file'], [type='checkbox']),
+.pui input:not([type='file'], [type='checkbox'], [type='radio']),
 .pui select,
 .pui textarea {
   width: 100%;

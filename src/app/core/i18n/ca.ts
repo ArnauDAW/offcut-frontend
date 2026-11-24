@@ -245,6 +245,17 @@ export const CA: Record<string, string> = {
   'Tu próxima visita está a un paso. Elige tu servicio y encuentra el horario que mejor te venga.':
     "La teva propera visita és a un pas. Tria el servei i troba l'horari que et vagi millor.",
 
+  Barba: 'Barba',
+  opcional: 'opcional',
+  Día: 'Dia',
+  Total: 'Total',
+  'Por la mañana': 'Al matí',
+  'Por la tarde': 'A la tarda',
+  'Días anteriores': 'Dies anteriors',
+  'Días siguientes': 'Dies següents',
+  'Pagas en el salón, sin adelantos.': 'Pagues al saló, sense avançaments.',
+  'Puedes cambiarla o cancelarla desde tu cuenta.': 'La pots canviar o cancel·lar des del teu compte.',
+
   // ───────────── Login, registro y activación ─────────────
   'BIENVENIDO DE NUEVO': 'BENVINGUT DE NOU',
   'Inicia sesión': 'Inicia sessió',
