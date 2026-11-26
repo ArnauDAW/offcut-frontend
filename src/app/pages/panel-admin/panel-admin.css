@@ -1055,7 +1055,7 @@
 
 .admin .penalty-figures {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1px;
   overflow: hidden;
   margin-top: 16px;
@@ -1169,5 +1169,20 @@
     width: 56px;
     height: 56px;
     font-size: 19px;
+  }
+}
+
+.admin .penalty-card .card-heading .btn {
+  flex: none;
+}
+
+.admin .noshow-picker {
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+}
+
+@media (max-width: 640px) {
+  .admin .penalty-card .card-heading .btn {
+    width: 100%;
   }
 }

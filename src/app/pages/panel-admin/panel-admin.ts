@@ -210,6 +210,9 @@ export class PanelAdmin {
   clientAppointmentsError = false;
   showAllHistory = false;
   clientTab: 'upcoming' | 'history' = 'upcoming';
+  showNoShowPicker = false;
+  noShowPickerShown = 8;
+  readonly closeNoShowPicker = () => (this.showNoShowPicker = false);
   /** Ficha pedida en la URL (?c=) antes de tener la lista de clientes. */
   private pendingClientId: number | null = null;
   readonly initials = initials;
@@ -1257,15 +1260,15 @@ export class PanelAdmin {
   async liftPenalty(client: AdminClient): Promise<void> {
     if (this.processingClientId !== null) return;
     const confirmed = await this.dialogs.confirm({
-      title: client.penalized ? `¿Quitar la penalización a ${client.name}?` : `¿Perdonar las faltas de ${client.name}?`,
+      title: client.penalized ? `¿Quitar la penalización a ${client.name}?` : `¿Quitar el aviso a ${client.name}?`,
       message: client.penalized
-        ? 'Podrá reservar sin pagar por adelantado. Sus faltas vuelven a cero.'
-        : 'Sus faltas vuelven a cero.',
-      confirmLabel: client.penalized ? 'Quitar penalización' : 'Perdonar',
+        ? 'Podrá reservar sin pagar por adelantado y vuelve a estar al día.'
+        : 'Volverá a estar al día: hará falta que falte dos veces más para que pague por adelantado.',
+      confirmLabel: client.penalized ? 'Quitar penalización' : 'Quitar el aviso',
     });
     if (!confirmed) return;
     this.runClientAction(client, this.salonService.liftPenalty(client.id), (updated) =>
-      client.penalized ? `${updated.name} ya no tiene que pagar por adelantado.` : `Faltas de ${updated.name} perdonadas.`,
+      client.penalized ? `${updated.name} ya no tiene que pagar por adelantado.` : `${updated.name} vuelve a estar al día.`,
     );
   }
 
@@ -1293,6 +1296,12 @@ export class PanelAdmin {
 
   // FICHA DE CLIENTE E HISTORIAL
 
+  /** Desde la ventana «¿A qué cita no vino?» */
+  markNoShowFromPicker(appointment: AppointmentResponse): void {
+    this.showNoShowPicker = false;
+    void this.closeAppointment(appointment, 'NO_SHOW');
+  }
+
   /** Abre la ficha y la pone en la URL. */
   openClientDetails(client: AdminClient): void {
     this.showClient(client);
@@ -1316,6 +1325,8 @@ export class PanelAdmin {
   private showClient(client: AdminClient): void {
     if (this.selectedClient?.id !== client.id) {
       this.clientTab = 'upcoming';
+      this.showNoShowPicker = false;
+      this.noShowPickerShown = 8;
       window.scrollTo({ top: 0 });
     }
     this.selectedClient = client;
@@ -1365,6 +1376,12 @@ export class PanelAdmin {
         upcoming,
         past: items.filter((item) => !upcoming.includes(item)),
         noShowList: items.filter((item) => item.status === 'NO_SHOW'),
+        // Citas ya empezadas que se pueden marcar como falta (las de hoy sin cerrar o completadas)
+        noShowCandidates: items.filter(
+          (item) =>
+            new Date(item.startTime).getTime() <= now &&
+            (item.status === 'COMPLETED' || item.status === 'CONFIRMED'),
+        ),
         keptTotal: items.reduce((sum, item) => sum + Number(item.keptAmount ?? 0), 0),
         lastVisit: done[0]?.startTime ?? '',
         visits: done.length,

@@ -731,6 +731,35 @@
     </dialog>
   }
 
+  <!-- ═════════ ANOTAR UNA FALTA ═════════ -->
+  @if (showNoShowPicker && selectedClient; as client) {
+    <dialog appModal class="modal" aria-labelledby="noshow-title" (dismissed)="showNoShowPicker = false">
+      <div class="modal-header">
+        <div>
+          <h2 id="noshow-title">¿A qué cita no vino {{ client.name }}?</h2>
+          <p>Elige la cita. Si sale como completada no pasa nada: se corrige y se le quita el cobro.</p>
+        </div>
+        <ng-container [ngTemplateOutlet]="closeButton" [ngTemplateOutletContext]="{ close: closeNoShowPicker }" />
+      </div>
+      <ul class="rows noshow-picker">
+        @for (apt of clientSummary.noShowCandidates.slice(0, noShowPickerShown); track apt.id) {
+          <li>
+            <span class="row-main">
+              <strong>{{ formatDate(apt.startTime) }}, {{ formatTime(apt.startTime) }}</strong>
+              <small>{{ apt.serviceName }} · {{ getStatusLabel(apt.status) }}</small>
+            </span>
+            <button type="button" class="btn btn-sm btn-danger" (click)="markNoShowFromPicker(apt)" [disabled]="processingAppointmentId !== null">No vino</button>
+          </li>
+        } @empty {
+          <li class="empty-state">No tiene citas pasadas a las que anotar una falta.</li>
+        }
+      </ul>
+      @if (clientSummary.noShowCandidates.length > noShowPickerShown) {
+        <button type="button" class="link-button" (click)="noShowPickerShown = noShowPickerShown + 10">Ver citas más antiguas</button>
+      }
+    </dialog>
+  }
+
   <!-- ═════════ SERVICIO ═════════ -->
   @if (showServiceForm) {
     <dialog appModal class="modal" aria-labelledby="service-title" (dismissed)="resetServiceForm()">
@@ -965,12 +994,7 @@
       </div>
     </header>
 
-    @if (appointmentActionError) {
-      <div class="notice notice-error" role="alert">{{ appointmentActionError }}</div>
-    }
-    @if (appointmentActionSuccess) {
-      <div class="notice notice-success" role="status">{{ appointmentActionSuccess }}</div>
-    }
+    <!-- Los avisos de las acciones salen arriba, como en el resto del panel -->
 
     <div class="client-grid">
       <div class="client-col">
@@ -978,26 +1002,29 @@
         <section class="card penalty-card" [attr.data-state]="client.penalized ? 'penalized' : client.noShowStrikes ? 'warned' : 'clean'">
           <div class="card-heading">
             <div>
-              <h2>Faltas y pago por adelantado</h2>
-              <p>Solo cuentan las citas a las que no vino sin avisar. Cancelar no cuenta.</p>
+              <h2>Faltas</h2>
+              <p>Citas a las que no vino ni avisó. Cancelar no es una falta.</p>
             </div>
+            <button type="button" class="btn btn-primary" (click)="showNoShowPicker = true" [disabled]="loadingClientAppointments || processingAppointmentId !== null">
+              <app-icon name="ban" />Anotar una falta
+            </button>
           </div>
 
           <ol class="penalty-steps" aria-label="Situación del cliente">
             <li [class.done]="true" [class.current]="!client.noShowStrikes && !client.penalized">
               <span class="step-dot"><app-icon name="check" /></span>
-              <strong>Sin faltas</strong>
+              <strong>Al día</strong>
               <small>Reserva como siempre</small>
             </li>
             <li [class.done]="client.noShowStrikes > 0 || client.penalized" [class.current]="!client.penalized && client.noShowStrikes > 0">
-              <span class="step-dot">1</span>
-              <strong>Aviso</strong>
-              <small>Primera falta: se le avisa por Telegram</small>
+              <span class="step-dot"><app-icon name="alert" /></span>
+              <strong>Avisado</strong>
+              <small>Faltó una vez: se le avisó por Telegram</small>
             </li>
             <li [class.done]="client.penalized" [class.current]="client.penalized">
-              <span class="step-dot">2</span>
+              <span class="step-dot"><app-icon name="euro" /></span>
               <strong>Paga por adelantado</strong>
-              <small>Reserva pagando antes, con recargo</small>
+              <small>Faltó otra vez: reserva pagando antes, con recargo</small>
             </li>
           </ol>
 
@@ -1010,32 +1037,33 @@
               </p>
               <button type="button" class="btn" (click)="liftPenalty(client)" [disabled]="processingClientId !== null">Quitar penalización</button>
             } @else if (client.noShowStrikes) {
-              <p>
-                <strong>{{ client.noShowStrikes }} falta sin avisar.</strong> Ya se le ha avisado: si vuelve a faltar, tendrá
-                que pagar por adelantado.
-              </p>
-              <button type="button" class="btn" (click)="liftPenalty(client)" [disabled]="processingClientId !== null">Perdonar la falta</button>
+              <p><strong>Ya se le ha avisado.</strong> Si vuelve a faltar sin avisar, tendrá que pagar por adelantado.</p>
+              <button type="button" class="btn" (click)="liftPenalty(client)" [disabled]="processingClientId !== null">Quitar el aviso</button>
             } @else {
-              <p>No tiene faltas pendientes.</p>
+              <p>Está al día: puede reservar como siempre.</p>
             }
           </div>
 
           @if (!loadingClientAppointments && !clientAppointmentsError) {
             <div class="penalty-figures">
-              <div><span>Faltas que cuentan</span><strong>{{ client.noShowStrikes || 0 }}</strong></div>
-              <div><span>Faltas en total</span><strong>{{ clientSummary.noShows }}</strong></div>
+              <div><span>Veces que no vino</span><strong>{{ clientSummary.noShows }}</strong></div>
               <div><span>Cobrado por faltas</span><strong>{{ formatPrice(clientSummary.keptTotal) }}</strong></div>
             </div>
 
             @if (clientSummary.noShowList.length) {
-              <h3>Sus faltas</h3>
+              <h3>Citas a las que no vino</h3>
               <ul class="rows client-history">
                 @for (apt of clientSummary.noShowList; track apt.id) {
-                  <li><ng-container [ngTemplateOutlet]="clientAppointment" [ngTemplateOutletContext]="{ $implicit: apt }" /></li>
+                  <li>
+                    <button type="button" class="row-main" (click)="selectCalendarAppointment(apt)">
+                      <strong>{{ formatDate(apt.startTime) }}, {{ formatTime(apt.startTime) }}</strong>
+                      <small>{{ apt.serviceName }}{{ supplementName(apt) ? ' + ' + supplementName(apt) : '' }} · {{ formatPrice(apt.totalPrice) }}</small>
+                    </button>
+                    <button type="button" class="btn btn-sm" (click)="closeAppointment(apt, 'COMPLETED')" [disabled]="processingAppointmentId !== null">Quitar falta</button>
+                  </li>
                 }
               </ul>
             }
-            <p class="hint">¿Se te olvidó marcar una? En su historial, pulsa <strong>No vino</strong> junto a la cita.</p>
           }
         </section>
 
@@ -1137,7 +1165,7 @@
   <span class="chip" [attr.data-status]="apt.status">{{ getStatusLabel(apt.status) }}</span>
   @if (canCorrect(apt)) {
     <button type="button" class="link-button fix" (click)="closeAppointment(apt, apt.status === 'NO_SHOW' ? 'COMPLETED' : 'NO_SHOW')" [disabled]="processingAppointmentId !== null">
-      {{ apt.status === 'NO_SHOW' ? 'Sí vino' : 'No vino' }}
+      {{ apt.status === 'NO_SHOW' ? 'Quitar falta' : 'No vino' }}
     </button>
   }
 </ng-template>
