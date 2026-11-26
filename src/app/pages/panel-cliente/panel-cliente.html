@@ -62,6 +62,19 @@
         <ng-container [ngTemplateOutlet]="refreshButton" />
       </div>
 
+      @if (penalty && (penalty.penalized || penalty.strikes > 0)) {
+        <div class="notice penalty-notice" role="note">
+          <app-icon name="alert" />
+          <span>
+            @if (penalty.penalized) {
+              {{ 'Como has faltado dos veces sin avisar, tus reservas se pagan por adelantado, con un recargo de {fee} €. Cuando vengas a una cita pagada, todo vuelve a ser como antes.' | t: { fee: penalty.fee } }}
+            } @else {
+              {{ 'Faltaste a una cita sin avisar. Si vuelve a pasar, tendrás que pagar tus reservas por adelantado, con un recargo de {fee} €. Si no puedes venir, cancela desde aquí: no pasa nada.' | t: { fee: penalty.fee } }}
+            }
+          </span>
+        </div>
+      }
+
       <div class="client-summary">
         @if (loading) {
           <div class="card empty-state">
@@ -87,10 +100,15 @@
             }
 
             <div class="next-visit-actions">
-              @if (canCancel(appointment)) {
+              @if (appointment.status === 'PENDING' && appointment.checkoutUrl) {
+                <a class="btn btn-gold" [href]="appointment.checkoutUrl">{{ 'Pagar ahora' | t }}</a>
+              }
+              @if (canCancel(appointment) && appointment.status !== 'PENDING') {
                 <button type="button" class="btn btn-gold" (click)="reschedulingAppointment = appointment" [disabled]="cancellingId !== null">
                   {{ 'Cambiar hora' | t }}
                 </button>
+              }
+              @if (canCancel(appointment)) {
                 <button type="button" class="btn" (click)="cancelAppointment(appointment)" [disabled]="cancellingId !== null">
                   {{ (cancellingId === appointment.id ? 'Cancelando...' : 'Cancelar cita') | t }}
                 </button>
@@ -211,10 +229,15 @@
           <article class="card visit">
             <ng-container [ngTemplateOutlet]="visitInfo" [ngTemplateOutletContext]="{ $implicit: appointment }" />
             <div class="visit-actions">
-              @if (canCancel(appointment)) {
+              @if (appointment.status === 'PENDING' && appointment.checkoutUrl) {
+                <a class="btn btn-primary" [href]="appointment.checkoutUrl">{{ 'Pagar ahora' | t }}</a>
+              }
+              @if (canCancel(appointment) && appointment.status !== 'PENDING') {
                 <button type="button" class="btn btn-primary" (click)="reschedulingAppointment = appointment" [disabled]="cancellingId !== null">
                   {{ 'Cambiar hora' | t }}
                 </button>
+              }
+              @if (canCancel(appointment)) {
                 <button type="button" class="btn btn-danger" (click)="cancelAppointment(appointment)" [disabled]="cancellingId !== null">
                   {{ (cancellingId === appointment.id ? 'Cancelando...' : 'Cancelar cita') | t }}
                 </button>
@@ -554,6 +577,12 @@
     <p class="num">
       {{ appointment.startTime | ldate: 'HH:mm' }} – {{ appointment.endTime | ldate: 'HH:mm' }} ·
       {{ appointment.totalPrice | number: '1.2-2' }} €
+      @if (appointment.paidOnline) {
+        · {{ 'pagada por adelantado' | t }}
+      }
+      @if (appointment.refundedAmount && !appointment.refundPending) {
+        · {{ 'devueltos {amount} €' | t: { amount: (appointment.refundedAmount | number: '1.2-2') } }}
+      }
     </p>
     @if (appointment.notes) {
       <p class="visit-notes">{{ 'Notas:' | t }} {{ appointment.notes }}</p>

@@ -20,6 +20,9 @@
         @if (appointment.loyaltyReward) {
           <p class="booked-reward"><app-icon name="gift" />{{ '¡Esta cita lleva tu descuento!' | t }}</p>
         }
+        @if (appointment.paidOnline) {
+          <p class="booked-reward"><app-icon name="check" />{{ 'Pagada por adelantado' | t }}</p>
+        }
       </div>
 
       <p class="hint">{{ 'Reserva' | t }} #{{ appointment.id }} · {{ 'Puedes cambiarla o cancelarla desde tu cuenta.' | t }}</p>
@@ -28,8 +31,29 @@
         <a routerLink="/" class="btn">{{ 'Volver al inicio' | t }}</a>
       </div>
     </section>
+  } @else if (checkingPayment()) {
+    <div class="card empty-state checking-payment" role="status">
+      <span class="spinner"></span>
+      <p>{{ 'Comprobando el pago…' | t }}</p>
+    </div>
   } @else {
     <h1>{{ 'Reserva tu cita' | t }}</h1>
+
+    @if (paymentNotice()) {
+      <div class="notice notice-error" role="alert">{{ paymentNotice() | t }}</div>
+    }
+    @if (prepay()) {
+      <div class="notice penalty-notice" role="note">
+        <app-icon name="alert" />
+        <span>
+          @if (penalty()!.onlinePayments) {
+            {{ 'Como has faltado dos veces sin avisar, esta cita se paga ahora por adelantado, con un recargo de {fee} €. Si cancelas, te devolvemos todo menos el recargo. Cuando vengas, todo vuelve a ser como antes.' | t: { fee: penaltyFee() } }}
+          } @else {
+            {{ 'Como has faltado dos veces sin avisar, tienes que pagar por adelantado, pero ahora mismo no se puede pagar por la web. Llama a la barbería para reservar.' | t }}
+          }
+        </span>
+      </div>
+    }
 
     @if (loading()) {
       <div class="card empty-state">
@@ -174,6 +198,9 @@
               {{ service()?.name | t }}@if (supplement().price > 0) {<span> + {{ supplement().name | t }}</span>}
             </p>
           </div>
+          @if (penaltyFee() > 0) {
+            <p class="summary-fee"><span>{{ 'Recargo por faltas' | t }}</span><span class="num">+{{ penaltyFee() | number: '1.2-2' }} €</span></p>
+          }
           <p class="summary-total"><span>{{ 'Total' | t }}</span><strong class="num">{{ total() | number: '1.2-2' }} €</strong></p>
           @if (rewardPercent() > 0) {
             <p class="summary-reward"><app-icon name="gift" />{{ '¡Tu próxima reserva tiene un {percent}% de descuento!' | t: { percent: rewardPercent() } }}</p>
@@ -182,9 +209,16 @@
             <p class="notice notice-error" role="alert">{{ bookingError() | t }}</p>
           }
           <button type="button" class="btn btn-gold summary-confirm" [disabled]="!canBook()" (click)="confirm()">
-            {{ (booking() ? 'Guardando...' : time() ? 'Confirmar reserva' : 'Elige una hora') | t }}
+            {{ (booking() ? (prepay() ? 'Abriendo el pago…' : 'Guardando...') : !time() ? 'Elige una hora' : prepay() ? 'Pagar y reservar' : 'Confirmar reserva') | t }}
           </button>
-          <p class="summary-note">{{ 'Pagas en el salón, sin adelantos.' | t }}</p>
+          @if (prepay() && penalty()!.onlinePayments) {
+            <p class="summary-note">
+              {{ 'Pago seguro con tarjeta en Stripe. La hora se guarda 15 minutos.' | t }}
+              <a routerLink="/aviso-legal" fragment="reservas">{{ 'Condiciones' | t }}</a>
+            </p>
+          } @else if (!prepay()) {
+            <p class="summary-note">{{ 'Pagas en el salón, sin adelantos.' | t }}</p>
+          }
         </aside>
       </div>
     }

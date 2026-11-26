@@ -138,12 +138,14 @@ Solo la portada va en el bundle inicial; el resto de páginas se cargan bajo dem
 - Finanzas: gastos fijos mensuales; clientes nuevos y recurrentes, porcentaje de no presentados y demanda por día y hora; exportación trimestral para la gestoría (CSV con base imponible e IVA del 21 % y los gastos).
 - Horario: horario semanal, días cerrados y horas bloqueadas. La reserva y el cambio de hora calculan los huecos con `freeStartTimes` (en `salon-service.ts`) a partir de `/api/schedule/day`; ya no hay horas escritas a mano.
 - Servicios: reactivar. «Mi cuenta»: nombre, correo y contraseña del admin.
+- Faltas: la ficha muestra si paga por adelantado y deja quitar la penalización. En el detalle de una cita cerrada: «En realidad no vino» (completada → falta) y «Sí vino: quitar la falta». Las citas pagadas por la web muestran el pago, las devoluciones y, si falló, «Reintentar».
 
 ## Panel del cliente y reservas
 
 - La reserva (`pages/citas`) es una sola pantalla: servicio, barba, tira de días y horas por turnos, con el resumen siempre a la vista (columna en escritorio, barra abajo en el móvil). Usa `panel-ui.css`, como los paneles. Al entrar elige el primer servicio y el primer día con hueco; `?servicio=ID` preselecciona un servicio.
 - Tarjeta de fidelización (sellos) y lista de espera. Si un día está completo, la reserva ofrece apuntarse a la lista de espera.
 - El descuento de fidelización se muestra en la confirmación de la reserva.
+- **Faltas y pago por adelantado**: `GET /api/penalty/me`. Con dos faltas sin avisar, la reserva suma el recargo y el botón es «Pagar y reservar»: el backend devuelve la cita `PENDING` con `checkoutUrl` y la web va a Stripe. Al volver (`/citas?pago=ok|cancelado&cita=ID`), `handlePaymentReturn` espera la confirmación o libera el hueco. El panel avisa de las faltas y deja pagar una reserva pendiente. Condiciones en el aviso legal (`#reservas`).
 
 ## Sesión
 

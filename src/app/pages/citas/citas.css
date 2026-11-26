@@ -537,3 +537,33 @@
     margin: 0 0 8px;
   }
 }
+
+/* Cliente penalizado: paga por adelantado */
+.booking .penalty-notice {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  background: var(--p-amber-tint);
+  color: var(--p-amber);
+}
+
+.booking .penalty-notice app-icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.booking .summary-fee {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 13px;
+}
+
+.booking .summary-note a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.booking .checking-payment {
+  margin-top: 40px;
+}

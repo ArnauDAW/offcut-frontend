@@ -37,6 +37,9 @@ const TYPES: Record<string, EventType> = {
   APPOINTMENT_NO_SHOW: { category: 'attendance', actor: 'salon', icon: 'ban', tone: 'red', text: 'no se presentó' },
   APPOINTMENT_PAYMENT_REGISTERED: { category: 'payment', actor: 'salon', icon: 'euro', tone: 'gold', text: 'ha pagado', group: 'cobros apuntados' },
   APPOINTMENT_PAYMENT_REMOVED: { category: 'payment', actor: 'salon', icon: 'euro', tone: 'gray', text: 'ya no tiene el cobro apuntado' },
+  APPOINTMENT_NO_SHOW_REMOVED: { category: 'attendance', actor: 'salon', icon: 'check', tone: 'green', text: 'sí vino: falta quitada' },
+  APPOINTMENT_REFUNDED: { category: 'payment', actor: 'system', icon: 'euro', tone: 'gray', text: 'ha recibido una devolución' },
+  CLIENT_PENALTY_LIFTED: { category: 'other', actor: 'salon', icon: 'user', tone: 'gray' },
   CLIENT_CREATED_IN_PERSON: { category: 'other', actor: 'salon', icon: 'user', tone: 'gray' },
   CLIENT_RENAMED: { category: 'other', actor: 'salon', icon: 'edit', tone: 'gray' },
   CLIENT_BLOCKED: { category: 'other', actor: 'salon', icon: 'lock', tone: 'gray' },
@@ -48,7 +51,7 @@ const TYPES: Record<string, EventType> = {
 
 const UNKNOWN: EventType = { category: 'other', actor: 'system', icon: 'activity', tone: 'gray' };
 
-const PAYMENTS: Record<PaymentMethod, string> = { CASH: 'en efectivo', CARD: 'con tarjeta', BIZUM: 'por Bizum' };
+const PAYMENTS: Record<PaymentMethod, string> = { CASH: 'en efectivo', CARD: 'con tarjeta', BIZUM: 'por Bizum', ONLINE: 'por la web' };
 
 /** Como se nombra cada categoría en el resumen del día: [una, varias]. */
 const COUNT_LABELS: [Category, string, string][] = [
@@ -271,6 +274,9 @@ export class AdminActividad {
     if (who && moved) text += ` al ${this.shortDate(moved[1])}, ${moved[2]}`;
     const method = /\((CASH|CARD|BIZUM)\)/.exec(event.description)?.[1] as PaymentMethod | undefined;
     if (who && method) text += ` ${PAYMENTS[method]}`;
+    if (who && event.description.includes('pagada por adelantado')) text += ' y pagado por adelantado';
+    const refund = /Devolución de ([\d,.]+ €)/.exec(event.description)?.[1];
+    if (who && refund) text += ` de ${refund}`;
 
     const detail: string[] = [];
     if (appointment) {

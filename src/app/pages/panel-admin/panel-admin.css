@@ -655,14 +655,6 @@
   margin: 16px 0;
 }
 
-.admin .sheet h3 {
-  margin: 24px 0 4px;
-}
-
-.admin .sheet h3 + .client-actions {
-  margin-top: 10px;
-}
-
 .admin .avatar-lg {
   width: 56px;
   height: 56px;
@@ -883,5 +875,299 @@
 
   .admin .heading-actions {
     width: 100%;
+  }
+}
+
+/* Faltas y pago por adelantado */
+.admin .penalty-note {
+  justify-content: space-between;
+  background: var(--p-amber-tint);
+  color: var(--p-amber);
+}
+
+.admin .penalty-note span {
+  flex: 1 1 240px;
+}
+
+/* FICHA DEL CLIENTE (página completa) */
+.admin .client-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.admin .client-hero {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 20px;
+  margin-bottom: var(--p-gap);
+}
+
+.admin .avatar-xl {
+  width: 72px;
+  height: 72px;
+  font-size: 24px;
+}
+
+.admin .client-hero-main {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.admin .client-hero-main h1 {
+  overflow-wrap: anywhere;
+}
+
+.admin .client-hero-main p {
+  margin: 2px 0 8px;
+  color: var(--p-muted);
+}
+
+.admin .client-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin .client-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+  align-items: start;
+  gap: var(--p-gap);
+}
+
+.admin .client-col {
+  display: grid;
+  gap: var(--p-gap);
+  min-width: 0;
+}
+
+.admin .client-col > .card {
+  margin: 0;
+}
+
+.admin .client-col h2 {
+  margin-bottom: 12px;
+}
+
+.admin .client-col .card-heading h2 {
+  margin-bottom: 0;
+}
+
+.admin .client-col h3 {
+  margin: 20px 0 4px;
+}
+
+.admin .client-col .segmented b {
+  margin-left: 4px;
+  font-weight: 500;
+  opacity: 0.6;
+}
+
+/* Faltas: tres pasos */
+.admin .penalty-card[data-state='warned'] {
+  border-color: #efd9a8;
+}
+
+.admin .penalty-card[data-state='penalized'] {
+  border-color: #e9b4aa;
+}
+
+.admin .penalty-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.admin .penalty-steps li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--p-line);
+  border-radius: 12px;
+  color: var(--p-muted);
+}
+
+.admin .penalty-steps strong {
+  color: var(--p-text);
+}
+
+.admin .penalty-steps small {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.admin .step-dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--p-sunken);
+  color: var(--p-muted);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.admin .step-dot app-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.admin .penalty-steps li.current {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.admin .penalty-steps li:nth-child(1).done .step-dot {
+  background: var(--p-green-tint);
+  color: var(--p-green);
+}
+
+.admin .penalty-steps li:nth-child(2).done .step-dot {
+  background: var(--p-amber-tint);
+  color: var(--p-amber);
+}
+
+.admin .penalty-steps li:nth-child(3).done .step-dot {
+  background: var(--p-red-tint);
+  color: var(--p-red);
+}
+
+.admin .penalty-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.admin .penalty-status p {
+  flex: 1 1 280px;
+}
+
+.admin .penalty-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  margin-top: 16px;
+  border: 1px solid var(--p-line);
+  border-radius: 12px;
+  background: var(--p-line);
+}
+
+.admin .penalty-figures div {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  background: var(--p-surface);
+}
+
+.admin .penalty-figures span {
+  color: var(--p-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin .penalty-figures strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin .penalty-card .hint {
+  margin-top: 12px;
+}
+
+/* Citas del cliente */
+.admin .client-history li {
+  flex-wrap: wrap;
+}
+
+/* Sin sitio, las etiquetas pasan debajo de la fecha */
+.admin .client-history .row-main {
+  flex: 1 1 220px;
+}
+
+.admin .client-history .chip {
+  flex: none;
+}
+
+.admin .client-history .fix {
+  flex: none;
+  font-size: 13px;
+}
+
+.admin .client-stats .small-value {
+  font-size: 15px;
+}
+
+.admin .client-facts {
+  margin: 0;
+}
+
+.admin .manage {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin .manage li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.admin .manage .btn {
+  min-width: 150px;
+}
+
+.admin .manage small {
+  flex: 1 1 140px;
+  color: var(--p-muted);
+}
+
+@media (max-width: 1100px) {
+  .admin .client-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .admin .penalty-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin .penalty-steps li {
+    display: grid;
+    grid-template-columns: 26px 1fr;
+    column-gap: 10px;
+    align-items: center;
+  }
+
+  .admin .penalty-steps .step-dot {
+    grid-row: span 2;
+    margin: 0;
+  }
+
+  .admin .client-hero-actions,
+  .admin .client-hero-actions .btn {
+    flex: 1;
+  }
+
+  .admin .avatar-xl {
+    width: 56px;
+    height: 56px;
+    font-size: 19px;
   }
 }

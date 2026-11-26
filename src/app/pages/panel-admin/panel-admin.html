@@ -428,6 +428,11 @@
 
     <!-- ═════════ CLIENTES ═════════ -->
     @if (activeSection === 'clientes') {
+      @if (selectedClient; as client) {
+        <ng-container [ngTemplateOutlet]="clientPage" [ngTemplateOutletContext]="{ $implicit: client }" />
+      }
+      <!-- La lista se queda montada (oculta) para no perder la búsqueda ni los filtros -->
+      <div [hidden]="!!selectedClient">
       @defer (on immediate) {
         <app-admin-clientes
           [clients]="clients"
@@ -441,6 +446,7 @@
       } @placeholder {
         <ng-container [ngTemplateOutlet]="moduleLoading" />
       }
+      </div>
     }
 
     <!-- ═════════ SERVICIOS ═════════ -->
@@ -634,6 +640,7 @@
         <div>
           <span class="chip" [attr.data-status]="appointment.status">{{ getStatusLabel(appointment.status) }}</span>
           <h2 id="detail-title">{{ appointment.clientName }}</h2>
+          <button type="button" class="link-button" (click)="openClientById(appointment.clientId)">Ver ficha del cliente</button>
           <p>{{ formatDate(appointment.startTime) }}, {{ formatTime(appointment.startTime) }} – {{ formatTime(appointment.endTime) }}</p>
         </div>
         <ng-container [ngTemplateOutlet]="closeButton" [ngTemplateOutletContext]="{ close: closeDetail }" />
@@ -665,7 +672,28 @@
         }
       </dl>
 
-      @if (appointment.status !== 'CANCELLED') {
+      @if (appointment.status === 'PENDING') {
+        <div class="notice">Esperando a que el cliente pague en la web. Si no paga en 15 minutos, la hora se libera sola.</div>
+      }
+      @if (appointment.penaltyFee && !appointment.paidOnline && appointment.status !== 'CANCELLED') {
+        <div class="notice penalty-note">Lleva {{ formatPrice(appointment.penaltyFee) }} de recargo por faltas, ya en el precio: cóbralo en el local.</div>
+      }
+      @if (appointment.paidOnline) {
+        <div class="notice notice-success">
+          Pagada por adelantado en la web: {{ formatPrice(appointment.totalPrice) }}@if (appointment.penaltyFee) { (con {{ formatPrice(appointment.penaltyFee) }} de recargo)}.
+          @if (appointment.refundedAmount && !appointment.refundPending) {
+            Devueltos {{ formatPrice(appointment.refundedAmount) }}.
+          }
+        </div>
+      }
+      @if (appointment.refundPending) {
+        <div class="notice notice-error" role="alert">
+          No se pudo devolver {{ formatPrice(appointment.refundedAmount ?? 0) }} al cliente.
+          <button type="button" class="btn btn-sm" (click)="retryRefund(appointment)" [disabled]="processingAppointmentId !== null">Reintentar</button>
+        </div>
+      }
+
+      @if (appointment.status !== 'CANCELLED' && appointment.status !== 'PENDING' && !appointment.paidOnline) {
         <label class="field">
           <span>Método de cobro</span>
           <ng-container [ngTemplateOutlet]="payment" [ngTemplateOutletContext]="{ $implicit: appointment }" />
@@ -691,95 +719,15 @@
           }
         </div>
       }
-    </dialog>
-  }
-
-  <!-- ═════════ FICHA DE CLIENTE ═════════ -->
-  @if (selectedClient; as client) {
-    <dialog appModal class="modal sheet" aria-labelledby="client-title" (dismissed)="closeClientDetails()">
-      <div class="modal-header">
-        <span class="avatar avatar-lg" aria-hidden="true">{{ initials(client.name) }}</span>
-        <div>
-          <h2 id="client-title">{{ client.name }}</h2>
-          <p>Desde {{ formatDate(client.createdAt) }} · {{ registrationSourceLabel(client) }}</p>
-        </div>
-        <ng-container [ngTemplateOutlet]="closeButton" [ngTemplateOutletContext]="{ close: closeClient }" />
-      </div>
-
-      @if (appointmentActionError) {
-        <div class="notice notice-error" role="alert">{{ appointmentActionError }}</div>
-      }
-      @if (appointmentActionSuccess) {
-        <div class="notice notice-success" role="status">{{ appointmentActionSuccess }}</div>
-      }
-
-      <div class="chips"><ng-container [ngTemplateOutlet]="clientChips" [ngTemplateOutletContext]="{ $implicit: client }" /></div>
-
-      <div class="client-quick">
-        @if (!client.blocked) {
-          <button type="button" class="btn btn-primary" (click)="openNewAppointmentModal(client.id)"><app-icon name="plus" />Nueva cita</button>
-        }
-        <a class="btn" [href]="'tel:' + client.phone"><app-icon name="phone" />Llamar</a>
-        @if (client.email) {
-          <a class="btn" [href]="'mailto:' + client.email"><app-icon name="mail" />Correo</a>
-        }
-      </div>
-
-      <dl class="facts">
-        <div><dt>Teléfono</dt><dd class="num">{{ formatPhone(client.phone) }}</dd></div>
-        <div><dt>Correo</dt><dd>{{ client.email || 'Sin correo' }}</dd></div>
-      </dl>
-
-      @if (loadingClientAppointments) {
-        <div class="empty-state"><span class="spinner"></span><p>Cargando sus citas…</p></div>
-      } @else if (clientAppointmentsError) {
-        <div class="notice notice-error" role="alert">
-          No se han podido cargar sus citas.
-          <button type="button" class="btn btn-sm" (click)="openClientDetails(client)">Reintentar</button>
-        </div>
-      } @else {
-        <div class="stats client-stats">
-          <div class="stat"><span>Visitas</span><strong>{{ clientSummary.visits }}</strong></div>
-          <div class="stat"><span>Gastado</span><strong>{{ formatPrice(clientSummary.spent) }}</strong></div>
-          <div class="stat"><span>Viene cada</span><strong>{{ clientSummary.every ? clientSummary.every + ' días' : '—' }}</strong></div>
-          <div class="stat" [class.negative]="clientSummary.noShows >= noShowBlockThreshold"><span>Faltas</span><strong>{{ clientSummary.noShows }}</strong></div>
-        </div>
-        @if (clientSummary.usual) {
-          <p class="hint client-usual">Lo que más pide: <strong>{{ clientSummary.usual }}</strong></p>
-        }
-
-        @if (clientSummary.upcoming.length) {
-          <h3>Próximas citas</h3>
-          <ul class="rows client-history">
-            @for (apt of clientSummary.upcoming; track apt.id) {
-              <li><ng-container [ngTemplateOutlet]="clientAppointment" [ngTemplateOutletContext]="{ $implicit: apt }" /></li>
-            }
-          </ul>
-        }
-
-        <h3>Historial</h3>
-        <ul class="rows client-history">
-          @for (apt of showAllHistory ? clientSummary.past : clientSummary.past.slice(0, 6); track apt.id) {
-            <li><ng-container [ngTemplateOutlet]="clientAppointment" [ngTemplateOutletContext]="{ $implicit: apt }" /></li>
-          } @empty {
-            <li class="empty-state">Todavía no ha tenido ninguna cita.</li>
+      @if (canCorrect(appointment)) {
+        <div class="modal-actions">
+          @if (appointment.status === 'COMPLETED') {
+            <button type="button" class="btn" (click)="closeAppointment(appointment, 'NO_SHOW')" [disabled]="processingAppointmentId !== null">En realidad no vino</button>
+          } @else {
+            <button type="button" class="btn" (click)="closeAppointment(appointment, 'COMPLETED')" [disabled]="processingAppointmentId !== null">Sí vino: quitar la falta</button>
           }
-        </ul>
-        @if (!showAllHistory && clientSummary.past.length > 6) {
-          <button type="button" class="link-button" (click)="showAllHistory = true">Ver las {{ clientSummary.past.length }} citas</button>
-        }
+        </div>
       }
-
-      <h3>Gestionar</h3>
-      <div class="client-actions">
-        <button type="button" class="btn btn-sm" (click)="renameClient(client)" [disabled]="processingClientId !== null"><app-icon name="edit" />Editar nombre</button>
-        <button type="button" class="btn btn-sm" (click)="toggleClientBlocked(client)" [disabled]="processingClientId !== null">
-          <app-icon name="ban" />{{ client.blocked ? 'Desbloquear' : 'Bloquear' }}
-        </button>
-        <button type="button" class="btn btn-sm btn-danger" (click)="deleteClient(client)" [disabled]="processingClientId !== null">
-          <app-icon name="trash" />{{ processingClientId === client.id ? 'Procesando…' : 'Eliminar' }}
-        </button>
-      </div>
     </dialog>
   }
 
@@ -845,6 +793,10 @@
             }
           </select>
         </div>
+
+        @if (newAppointmentClient?.penalized) {
+          <div class="notice penalty-note">Este cliente tiene recargo por faltas: el precio lo llevará incluido. Cóbralo en el local.</div>
+        }
 
         <label class="field">
           <span>Servicio</span>
@@ -991,15 +943,209 @@
   </select>
 </ng-template>
 
+<ng-template #clientPage let-client>
+  <div class="client-page">
+    <button type="button" class="link-button client-back" (click)="closeClientDetails()"><app-icon name="left" />Clientes</button>
+
+    <header class="card client-hero">
+      <span class="avatar avatar-xl" aria-hidden="true">{{ initials(client.name) }}</span>
+      <div class="client-hero-main">
+        <h1>{{ client.name }}</h1>
+        <p class="num">{{ formatPhone(client.phone) }}@if (client.email) { · {{ client.email }} }</p>
+        <div class="chips"><ng-container [ngTemplateOutlet]="clientChips" [ngTemplateOutletContext]="{ $implicit: client }" /></div>
+      </div>
+      <div class="client-hero-actions">
+        @if (!client.blocked) {
+          <button type="button" class="btn btn-primary" (click)="openNewAppointmentModal(client.id)"><app-icon name="plus" />Nueva cita</button>
+        }
+        <a class="btn" [href]="'tel:' + client.phone"><app-icon name="phone" />Llamar</a>
+        @if (client.email) {
+          <a class="btn" [href]="'mailto:' + client.email"><app-icon name="mail" />Correo</a>
+        }
+      </div>
+    </header>
+
+    @if (appointmentActionError) {
+      <div class="notice notice-error" role="alert">{{ appointmentActionError }}</div>
+    }
+    @if (appointmentActionSuccess) {
+      <div class="notice notice-success" role="status">{{ appointmentActionSuccess }}</div>
+    }
+
+    <div class="client-grid">
+      <div class="client-col">
+        <!-- FALTAS -->
+        <section class="card penalty-card" [attr.data-state]="client.penalized ? 'penalized' : client.noShowStrikes ? 'warned' : 'clean'">
+          <div class="card-heading">
+            <div>
+              <h2>Faltas y pago por adelantado</h2>
+              <p>Solo cuentan las citas a las que no vino sin avisar. Cancelar no cuenta.</p>
+            </div>
+          </div>
+
+          <ol class="penalty-steps" aria-label="Situación del cliente">
+            <li [class.done]="true" [class.current]="!client.noShowStrikes && !client.penalized">
+              <span class="step-dot"><app-icon name="check" /></span>
+              <strong>Sin faltas</strong>
+              <small>Reserva como siempre</small>
+            </li>
+            <li [class.done]="client.noShowStrikes > 0 || client.penalized" [class.current]="!client.penalized && client.noShowStrikes > 0">
+              <span class="step-dot">1</span>
+              <strong>Aviso</strong>
+              <small>Primera falta: se le avisa por Telegram</small>
+            </li>
+            <li [class.done]="client.penalized" [class.current]="client.penalized">
+              <span class="step-dot">2</span>
+              <strong>Paga por adelantado</strong>
+              <small>Reserva pagando antes, con recargo</small>
+            </li>
+          </ol>
+
+          <div class="penalty-status">
+            @if (client.penalized) {
+              <p>
+                <strong>Paga por adelantado desde el {{ formatDate(client.penalizedAt || client.createdAt) }}.</strong>
+                Sus reservas web se pagan antes, con recargo; las que le hagas tú llevan el recargo y se cobran en el local.
+                Se quita sola cuando venga a una cita con recargo.
+              </p>
+              <button type="button" class="btn" (click)="liftPenalty(client)" [disabled]="processingClientId !== null">Quitar penalización</button>
+            } @else if (client.noShowStrikes) {
+              <p>
+                <strong>{{ client.noShowStrikes }} falta sin avisar.</strong> Ya se le ha avisado: si vuelve a faltar, tendrá
+                que pagar por adelantado.
+              </p>
+              <button type="button" class="btn" (click)="liftPenalty(client)" [disabled]="processingClientId !== null">Perdonar la falta</button>
+            } @else {
+              <p>No tiene faltas pendientes.</p>
+            }
+          </div>
+
+          @if (!loadingClientAppointments && !clientAppointmentsError) {
+            <div class="penalty-figures">
+              <div><span>Faltas que cuentan</span><strong>{{ client.noShowStrikes || 0 }}</strong></div>
+              <div><span>Faltas en total</span><strong>{{ clientSummary.noShows }}</strong></div>
+              <div><span>Cobrado por faltas</span><strong>{{ formatPrice(clientSummary.keptTotal) }}</strong></div>
+            </div>
+
+            @if (clientSummary.noShowList.length) {
+              <h3>Sus faltas</h3>
+              <ul class="rows client-history">
+                @for (apt of clientSummary.noShowList; track apt.id) {
+                  <li><ng-container [ngTemplateOutlet]="clientAppointment" [ngTemplateOutletContext]="{ $implicit: apt }" /></li>
+                }
+              </ul>
+            }
+            <p class="hint">¿Se te olvidó marcar una? En su historial, pulsa <strong>No vino</strong> junto a la cita.</p>
+          }
+        </section>
+
+        <!-- CITAS -->
+        <section class="card">
+          <div class="card-heading">
+            <h2>Citas</h2>
+            <div class="segmented" role="group" aria-label="Citas del cliente">
+              <button type="button" [class.active]="clientTab === 'upcoming'" (click)="clientTab = 'upcoming'">Próximas <b>{{ clientSummary.upcoming.length }}</b></button>
+              <button type="button" [class.active]="clientTab === 'history'" (click)="clientTab = 'history'">Historial <b>{{ clientSummary.past.length }}</b></button>
+            </div>
+          </div>
+          @if (loadingClientAppointments) {
+            <div class="empty-state"><span class="spinner"></span><p>Cargando sus citas…</p></div>
+          } @else if (clientAppointmentsError) {
+            <div class="notice notice-error" role="alert">
+              No se han podido cargar sus citas.
+              <button type="button" class="btn btn-sm" (click)="openClientDetails(client)">Reintentar</button>
+            </div>
+          } @else {
+            @let list = clientTab === 'upcoming' ? clientSummary.upcoming : clientSummary.past;
+            <ul class="rows client-history">
+              @for (apt of showAllHistory ? list : list.slice(0, 8); track apt.id) {
+                <li><ng-container [ngTemplateOutlet]="clientAppointment" [ngTemplateOutletContext]="{ $implicit: apt }" /></li>
+              } @empty {
+                <li class="empty-state">{{ clientTab === 'upcoming' ? 'No tiene citas reservadas.' : 'Todavía no ha tenido ninguna cita.' }}</li>
+              }
+            </ul>
+            @if (!showAllHistory && list.length > 8) {
+              <button type="button" class="link-button" (click)="showAllHistory = true">Ver las {{ list.length }}</button>
+            }
+          }
+        </section>
+      </div>
+
+      <aside class="client-col">
+        <!-- RESUMEN -->
+        <section class="card">
+          <h2>Resumen</h2>
+          @if (!loadingClientAppointments && !clientAppointmentsError) {
+            <div class="stats client-stats">
+              <div class="stat"><span>Visitas</span><strong>{{ clientSummary.visits }}</strong></div>
+              <div class="stat"><span>Gastado</span><strong>{{ formatPrice(clientSummary.spent) }}</strong></div>
+              <div class="stat"><span>Viene cada</span><strong>{{ clientSummary.every ? clientSummary.every + ' días' : '—' }}</strong></div>
+              <div class="stat"><span>Última visita</span><strong class="small-value">{{ clientSummary.lastVisit ? shortDate(clientSummary.lastVisit) : '—' }}</strong></div>
+            </div>
+            @if (clientSummary.usual) {
+              <p class="hint client-usual">Lo que más pide: <strong>{{ clientSummary.usual }}</strong></p>
+            }
+          }
+        </section>
+
+        <!-- DATOS -->
+        <section class="card">
+          <h2>Datos</h2>
+          <dl class="facts client-facts">
+            <div><dt>Teléfono</dt><dd class="num"><a [href]="'tel:' + client.phone">{{ formatPhone(client.phone) }}</a></dd></div>
+            <div><dt>Correo</dt><dd>{{ client.email || 'Sin correo' }}</dd></div>
+            <div><dt>Cliente desde</dt><dd>{{ formatDate(client.createdAt) }}</dd></div>
+            <div><dt>Alta</dt><dd>{{ registrationSourceLabel(client) }}</dd></div>
+            <div class="wide"><dt>Cuenta web</dt><dd>{{ client.active ? (client.phoneVerified ? 'Activa' : 'Sin verificar') : 'Pendiente de activar: solo puedes reservarle tú' }}</dd></div>
+          </dl>
+        </section>
+
+        <!-- GESTIONAR -->
+        <section class="card">
+          <h2>Gestionar</h2>
+          <ul class="manage">
+            <li>
+              <button type="button" class="btn" (click)="renameClient(client)" [disabled]="processingClientId !== null"><app-icon name="edit" />Editar nombre</button>
+              <small>Después él ya no podrá cambiarlo.</small>
+            </li>
+            <li>
+              <button type="button" class="btn" (click)="toggleClientBlocked(client)" [disabled]="processingClientId !== null"><app-icon name="ban" />{{ client.blocked ? 'Desbloquear' : 'Bloquear' }}</button>
+              <small>{{ client.blocked ? 'Podrá volver a entrar y reservar.' : 'No podrá entrar ni reservar. Sus citas se mantienen.' }}</small>
+            </li>
+            <li>
+              <button type="button" class="btn btn-danger" (click)="deleteClient(client)" [disabled]="processingClientId !== null"><app-icon name="trash" />{{ processingClientId === client.id ? 'Procesando…' : 'Eliminar' }}</button>
+              <small>Borra sus datos. No se puede deshacer.</small>
+            </li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </div>
+</ng-template>
+
 <ng-template #clientAppointment let-apt>
   <button type="button" class="row-main" (click)="selectCalendarAppointment(apt)">
     <strong>{{ formatDate(apt.startTime) }}, {{ formatTime(apt.startTime) }}</strong>
     <small>{{ apt.serviceName }}{{ supplementName(apt) ? ' + ' + supplementName(apt) : '' }} · {{ formatPrice(apt.totalPrice) }}</small>
   </button>
+  @if (apt.penaltyFee) {
+    <span class="chip amber" title="Lleva recargo por faltas">Recargo</span>
+  }
+  @if (apt.paidOnline) {
+    <span class="chip green" title="Pagada por la web">Pagada</span>
+  }
   <span class="chip" [attr.data-status]="apt.status">{{ getStatusLabel(apt.status) }}</span>
+  @if (canCorrect(apt)) {
+    <button type="button" class="link-button fix" (click)="closeAppointment(apt, apt.status === 'NO_SHOW' ? 'COMPLETED' : 'NO_SHOW')" [disabled]="processingAppointmentId !== null">
+      {{ apt.status === 'NO_SHOW' ? 'Sí vino' : 'No vino' }}
+    </button>
+  }
 </ng-template>
 
 <ng-template #clientChips let-client>
+  @if (client.penalized) {
+    <span class="chip red">Paga por adelantado</span>
+  }
   @if (client.blocked) {
     <span class="chip red"><app-icon name="ban" />Bloqueado</span>
   }

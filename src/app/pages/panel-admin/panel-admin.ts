@@ -54,6 +54,7 @@ const FMT_DAY_MONTH_YEAR = new Intl.DateTimeFormat('es-ES', {
   year: 'numeric',
 });
 const FMT_TODAY = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+const FMT_SHORT_DATE = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
 const FMT_MONTH = new Intl.DateTimeFormat('es-ES', { month: 'short' });
 const FMT_WEEKDAY = new Intl.DateTimeFormat('es-ES', { weekday: 'short' });
 const FMT_DATE = new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: 'long', year: 'numeric' });
@@ -89,6 +90,7 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   CASH: 'Efectivo',
   CARD: 'Tarjeta',
   BIZUM: 'Bizum',
+  ONLINE: 'Pagada en la web',
 };
 
 @Component({
@@ -207,6 +209,9 @@ export class PanelAdmin {
   loadingClientAppointments = false;
   clientAppointmentsError = false;
   showAllHistory = false;
+  clientTab: 'upcoming' | 'history' = 'upcoming';
+  /** Ficha pedida en la URL (?c=) antes de tener la lista de clientes. */
+  private pendingClientId: number | null = null;
   readonly initials = initials;
   readonly formatPhone = formatPhone;
 
@@ -516,8 +521,16 @@ export class PanelAdmin {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const requested = params.get('s') as AdminSection | null;
       const section = requested && SECTIONS.includes(requested) ? requested : 'resumen';
-      if (section === this.activeSection) return;
-      this.activateSection(section);
+      if (section !== this.activeSection) this.activateSection(section);
+
+      // La ficha de un cliente también va en la URL (?s=clientes&c=12): atrás vuelve a la lista
+      const clientId = section === 'clientes' ? Number(params.get('c')) || null : null;
+      if (clientId === null) {
+        if (this.selectedClient) this.resetClientDetails();
+      } else if (this.selectedClient?.id !== clientId) {
+        this.pendingClientId = clientId;
+        this.openPendingClient();
+      }
       this.cdr.markForCheck();
     });
   }
@@ -536,6 +549,7 @@ export class PanelAdmin {
     this.appointmentActionError = '';
     this.appointmentActionSuccess = '';
 
+    if (section !== 'clientes') this.resetClientDetails();
     if (section === 'clientes') this.loadClients();
     if (section === 'servicios') this.loadServices();
     if (section === 'cuenta') this.loadAccount();
@@ -554,6 +568,7 @@ export class PanelAdmin {
     this.salonService.getAdminClients().pipe(refreshView(this.cdr)).subscribe({
       next: (clients) => {
         this.clients = clients ?? [];
+        this.openPendingClient();
         this.loadingClients = false;
       },
       error: (error) => {
@@ -844,7 +859,9 @@ export class PanelAdmin {
 
     const confirmed = await this.dialogs.confirm({
       title: `¿Cancelar la cita de ${appointment.clientName}?`,
-      message: `${this.formatDate(appointment.startTime)} a las ${this.formatTime(appointment.startTime)}. El hueco quedará libre.`,
+      message:
+        `${this.formatDate(appointment.startTime)} a las ${this.formatTime(appointment.startTime)}. El hueco quedará libre.` +
+        (appointment.paidOnline ? `\n\nLa pagó por la web: se le devolverán los ${this.formatPrice(appointment.totalPrice)} enteros.` : ''),
       confirmLabel: 'Cancelar cita',
       cancelLabel: 'Volver',
       danger: true,
@@ -892,6 +909,17 @@ export class PanelAdmin {
     );
   }
 
+  /**
+   * Corregir una cita ya cerrada: una completada que en realidad fue una falta
+   * (para empezar las penalizaciones) o una falta marcada por error.
+   */
+  canCorrect(appointment: AppointmentResponse): boolean {
+    return (
+      (appointment.status === 'COMPLETED' && new Date(appointment.startTime).getTime() <= Date.now()) ||
+      appointment.status === 'NO_SHOW'
+    );
+  }
+
   /** Se puede marcar como completada cualquier cita confirmada de hoy (o anterior). */
   canComplete(appointment: AppointmentResponse): boolean {
     return (
@@ -918,17 +946,31 @@ export class PanelAdmin {
   }
 
   async closeAppointment(appointment: AppointmentResponse, result: 'COMPLETED' | 'NO_SHOW'): Promise<void> {
+    const correction = this.canCorrect(appointment);
     const allowed =
-      result === 'COMPLETED' ? this.canComplete(appointment) : this.isAwaitingClosure(appointment);
+      correction || (result === 'COMPLETED' ? this.canComplete(appointment) : this.isAwaitingClosure(appointment));
 
     if (this.processingAppointmentId !== null || !allowed) {
       return;
     }
 
+    if (correction && result === 'COMPLETED') {
+      const confirmed = await this.dialogs.confirm({
+        title: `¿${appointment.clientName} sí vino?`,
+        message: 'Se quita la falta. Si por ella pagaba por adelantado, deja de hacerlo.',
+        confirmLabel: 'Quitar la falta',
+        cancelLabel: 'Volver',
+      });
+      if (!confirmed || this.processingAppointmentId !== null) return;
+    }
+
     if (result === 'NO_SHOW') {
       const confirmed = await this.dialogs.confirm({
         title: `¿${appointment.clientName} no se presentó?`,
-        message: `Cita del ${this.formatDate(appointment.startTime)} a las ${this.formatTime(appointment.startTime)}.`,
+        message:
+          `Cita del ${this.formatDate(appointment.startTime)} a las ${this.formatTime(appointment.startTime)}.` +
+          (correction ? ' Aunque salga como completada, cuenta como falta: se quita su cobro.' : '') +
+          '\n\nA la primera falta se le avisa por Telegram; a la segunda tendrá que pagar sus reservas por adelantado, con recargo.',
         confirmLabel: 'No se presentó',
         cancelLabel: 'Volver',
         danger: true,
@@ -949,11 +991,16 @@ export class PanelAdmin {
       next: (updated) => {
         this.onAppointmentUpdated(updated);
         this.appointmentActionSuccess =
-          result === 'COMPLETED'
-            ? `La cita #${appointment.id} se ha marcado como completada.`
-            : `La cita #${appointment.id} se ha marcado como no presentada.`;
+          appointment.status === 'NO_SHOW'
+            ? `Falta quitada a ${appointment.clientName}.`
+            : appointment.status === 'COMPLETED'
+              ? `Falta anotada a ${appointment.clientName}: la cita cuenta como no presentada.`
+              : result === 'COMPLETED'
+                ? `La cita #${appointment.id} se ha marcado como completada.`
+                : `La cita #${appointment.id} se ha marcado como no presentada.`;
         this.processingAppointmentId = null;
         if (result === 'NO_SHOW') void this.suggestBlockAfterNoShows(updated);
+        if (result === 'NO_SHOW' || appointment.status === 'NO_SHOW') this.refreshClient(updated.clientId);
       },
       error: (error) => {
         this.appointmentActionError = error.error?.message ?? 'No se ha podido cerrar la cita.';
@@ -1083,6 +1130,11 @@ export class PanelAdmin {
 
   processingClientId: number | null = null;
 
+  get newAppointmentClient(): AdminClient | null {
+    const id = this.newAppointmentForm.clientId;
+    return id === null ? null : (this.clients.find((c) => c.id === Number(id)) ?? null);
+  }
+
   /** Clientes a los que se puede reservar cita (los bloqueados no). */
   get bookableClients(): AdminClient[] {
     return this.memo('bookableClients', [this.clients], () => this.clients.filter((c) => !c.blocked));
@@ -1191,9 +1243,81 @@ export class PanelAdmin {
     });
   }
 
+  /** Vuelve a pedir un cliente (faltas y penalización) tras cambiarle algo. */
+  private refreshClient(clientId: number): void {
+    this.salonService.getAdminClient(clientId).pipe(refreshView(this.cdr)).subscribe({
+      next: (client) => {
+        this.clients = this.clients.map((c) => (c.id === client.id ? client : c));
+        if (this.selectedClient?.id === client.id) this.selectedClient = client;
+      },
+      error: () => undefined,
+    });
+  }
+
+  async liftPenalty(client: AdminClient): Promise<void> {
+    if (this.processingClientId !== null) return;
+    const confirmed = await this.dialogs.confirm({
+      title: client.penalized ? `¿Quitar la penalización a ${client.name}?` : `¿Perdonar las faltas de ${client.name}?`,
+      message: client.penalized
+        ? 'Podrá reservar sin pagar por adelantado. Sus faltas vuelven a cero.'
+        : 'Sus faltas vuelven a cero.',
+      confirmLabel: client.penalized ? 'Quitar penalización' : 'Perdonar',
+    });
+    if (!confirmed) return;
+    this.runClientAction(client, this.salonService.liftPenalty(client.id), (updated) =>
+      client.penalized ? `${updated.name} ya no tiene que pagar por adelantado.` : `Faltas de ${updated.name} perdonadas.`,
+    );
+  }
+
+  retryRefund(appointment: AppointmentResponse): void {
+    if (this.processingAppointmentId !== null) return;
+    this.processingAppointmentId = appointment.id;
+    this.appointmentActionError = '';
+    this.appointmentActionSuccess = '';
+    this.salonService.retryRefund(appointment.id).pipe(refreshView(this.cdr)).subscribe({
+      next: (updated) => {
+        this.processingAppointmentId = null;
+        this.onAppointmentUpdated(updated);
+        if (updated.refundPending) {
+          this.appointmentActionError = 'Stripe sigue sin aceptar la devolución. Revísala en el panel de Stripe.';
+        } else {
+          this.appointmentActionSuccess = `Devolución de ${this.formatPrice(updated.refundedAmount ?? 0)} hecha.`;
+        }
+      },
+      error: (error) => {
+        this.processingAppointmentId = null;
+        this.appointmentActionError = error.error?.message ?? 'No se ha podido hacer la devolución.';
+      },
+    });
+  }
+
   // FICHA DE CLIENTE E HISTORIAL
 
+  /** Abre la ficha y la pone en la URL. */
   openClientDetails(client: AdminClient): void {
+    this.showClient(client);
+    void this.router.navigate([], { queryParams: { s: 'clientes', c: client.id } });
+  }
+
+  /** Desde otra sección (el detalle de una cita): la ficha del cliente. */
+  openClientById(clientId: number): void {
+    this.selectedCalendarAppointment = null;
+    void this.router.navigate([], { queryParams: { s: 'clientes', c: clientId } });
+  }
+
+  private openPendingClient(): void {
+    if (this.pendingClientId === null || this.clients.length === 0) return;
+    const client = this.clients.find((c) => c.id === this.pendingClientId);
+    this.pendingClientId = null;
+    if (client) this.showClient(client);
+    else void this.router.navigate([], { queryParams: { s: 'clientes' } });
+  }
+
+  private showClient(client: AdminClient): void {
+    if (this.selectedClient?.id !== client.id) {
+      this.clientTab = 'upcoming';
+      window.scrollTo({ top: 0 });
+    }
     this.selectedClient = client;
     this.loadingClientAppointments = true;
     this.clientAppointmentsError = false;
@@ -1240,6 +1364,9 @@ export class PanelAdmin {
       return {
         upcoming,
         past: items.filter((item) => !upcoming.includes(item)),
+        noShowList: items.filter((item) => item.status === 'NO_SHOW'),
+        keptTotal: items.reduce((sum, item) => sum + Number(item.keptAmount ?? 0), 0),
+        lastVisit: done[0]?.startTime ?? '',
         visits: done.length,
         spent: done.reduce((sum, item) => sum + priceOf(item), 0),
         noShows: items.filter((item) => item.status === 'NO_SHOW').length,
@@ -1250,9 +1377,16 @@ export class PanelAdmin {
     });
   }
 
+  /** Vuelve a la lista de clientes. */
   closeClientDetails(): void {
+    this.resetClientDetails();
+    void this.router.navigate([], { queryParams: { s: 'clientes' } });
+  }
+
+  private resetClientDetails(): void {
     this.selectedClient = null;
     this.clientAppointments = [];
+    this.pendingClientId = null;
   }
 
   // NUEVA CITA PRESENCIAL (ADMIN)
@@ -1453,6 +1587,11 @@ export class PanelAdmin {
 
   // AUXILIARES DE FECHA
 
+  /** «2 sept 2026» */
+  shortDate(dateTime: string): string {
+    return FMT_SHORT_DATE.format(new Date(dateTime));
+  }
+
   getDayNumber(dateTime: string): string {
     const parts = dateTime.substring(0, 10).split('-');
     return parts.length === 3 ? parts[2] : '';
@@ -1478,7 +1617,6 @@ export class PanelAdmin {
 
   // Botón de cerrar de cada ventana (se pasan a la plantilla común del botón)
   readonly closeDetail = () => this.closeCalendarAppointment();
-  readonly closeClient = () => this.closeClientDetails();
   readonly closeService = () => this.resetServiceForm();
   readonly closeNewAppointment = () => this.closeNewAppointmentModal();
   readonly closeNewClient = () => this.closeNewClientModal();
@@ -1721,7 +1859,7 @@ export class PanelAdmin {
 
   getStatusLabel(status: string): string {
     const labels: Record<string, string> = {
-      PENDING: 'Pendiente',
+      PENDING: 'Pendiente de pago',
       CONFIRMED: 'Confirmada',
       CANCELLED: 'Cancelada',
       COMPLETED: 'Completada',

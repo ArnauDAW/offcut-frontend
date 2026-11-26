@@ -175,7 +175,7 @@ export interface CreateAdminAppointmentRequest {
   outsideHours?: boolean;
 }
 
-export type PaymentMethod = 'CASH' | 'CARD' | 'BIZUM';
+export type PaymentMethod = 'CASH' | 'CARD' | 'BIZUM' | 'ONLINE';
 
 export interface AppointmentResponse {
   id: number;
@@ -196,6 +196,28 @@ export interface AppointmentResponse {
   paymentRegisteredAt?: string | null;
   /** Lleva el descuento de la tarjeta de fidelidad (el precio ya va rebajado). */
   loyaltyReward?: boolean;
+  /** Recargo por faltas anteriores, ya incluido en totalPrice. */
+  penaltyFee?: number | null;
+  /** Pagada por adelantado en la web. */
+  paidOnline?: boolean;
+  refundedAmount?: number | null;
+  /** Stripe no aceptó la devolución: se reintenta desde el panel. */
+  refundPending?: boolean;
+  /** Lo que se queda la barbería de una cita pagada que no se hizo (cancelada o no presentado). */
+  keptAmount?: number | null;
+  /** Pendiente de pago: página de pago de Stripe y hasta cuándo se guarda el hueco. */
+  checkoutUrl?: string | null;
+  paymentExpiresAt?: string | null;
+}
+
+/** Faltas sin avisar del cliente y si tiene que pagar por adelantado. */
+export interface PenaltyStatus {
+  strikes: number;
+  penalized: boolean;
+  /** Recargo, IVA incluido. */
+  fee: number;
+  /** Si se puede pagar por la web. */
+  onlinePayments: boolean;
 }
 
 export type ExpenseCategory =
@@ -282,6 +304,11 @@ export interface AdminClient {
   nameLocked?: boolean;
   /** Citas en las que no se presentó. */
   noShowCount?: number;
+  /** Faltas seguidas que cuentan para la penalización. */
+  noShowStrikes?: number;
+  /** Tiene que pagar por adelantado, con recargo. */
+  penalized?: boolean;
+  penalizedAt?: string | null;
   createdAt: string;
 }
 
@@ -404,6 +431,28 @@ export class SalonServiceApi {
 
   leaveWaitlist(id: number): Observable<void> {
     return this.http.delete<void>(`${API_BASE_URL}/api/waitlist/${id}`);
+  }
+
+  getMyPenalty(): Observable<PenaltyStatus> {
+    return this.http.get<PenaltyStatus>(`${API_BASE_URL}/api/penalty/me`);
+  }
+
+  /** Al volver de la página de pago: estado de la reserva (la confirma si ya se pagó). */
+  getPaymentStatus(appointmentId: number): Observable<AppointmentResponse> {
+    return this.http.get<AppointmentResponse>(`${API_BASE_URL}/api/payments/appointments/${appointmentId}`);
+  }
+
+  /** Se sale de la página de pago sin pagar: libera el hueco. */
+  abandonPayment(appointmentId: number): Observable<AppointmentResponse> {
+    return this.http.post<AppointmentResponse>(`${API_BASE_URL}/api/payments/appointments/${appointmentId}/abandon`, {});
+  }
+
+  liftPenalty(clientId: number): Observable<AdminClient> {
+    return this.http.post<AdminClient>(`${API_BASE_URL}/api/admin/clients/${clientId}/penalty/lift`, {});
+  }
+
+  retryRefund(appointmentId: number): Observable<AppointmentResponse> {
+    return this.http.post<AppointmentResponse>(`${API_BASE_URL}/api/admin/appointments/${appointmentId}/refund`, {});
   }
 
   getMyLoyalty(): Observable<LoyaltyStatus> {

@@ -4,7 +4,7 @@ import { Icon } from '../../../shared/panel/icon';
 import { formatPrice, isActive, priceOf } from '../admin-stats';
 import { formatPhone, initials } from '../client-format';
 
-type Filter = 'all' | 'upcoming' | 'new' | 'away' | 'noshow' | 'pending' | 'blocked';
+type Filter = 'all' | 'upcoming' | 'new' | 'away' | 'noshow' | 'penalized' | 'pending' | 'blocked';
 type Sort = 'name' | 'last' | 'visits' | 'spent' | 'newest';
 
 export interface ClientRow {
@@ -90,6 +90,7 @@ export class AdminClientes {
     { id: 'new', label: 'Nuevos' },
     { id: 'away', label: 'Hace tiempo que no vienen' },
     { id: 'noshow', label: 'Con faltas' },
+    { id: 'penalized', label: 'Pagan por adelantado' },
     { id: 'pending', label: 'Sin activar' },
     { id: 'blocked', label: 'Bloqueados' },
   ];
@@ -98,6 +99,7 @@ export class AdminClientes {
     new: `Dados de alta en los últimos ${NEW_DAYS} días.`,
     away: `Más de ${AWAY_DAYS} días sin venir y sin cita reservada.`,
     noshow: 'No se presentaron a alguna cita.',
+    penalized: 'Faltaron dos veces sin avisar: reservan pagando por adelantado, con recargo.',
     pending: 'Aún no han activado su cuenta en la web: solo puedes reservarles tú.',
     blocked: 'No pueden iniciar sesión ni reservar.',
   };
@@ -149,6 +151,8 @@ export class AdminClientes {
         return !row.next && !!row.last && !row.client.blocked && daysAgo(row.last) > AWAY_DAYS;
       case 'noshow':
         return row.noShows > 0;
+      case 'penalized':
+        return !!row.client.penalized;
       case 'pending':
         return !row.client.active && !row.client.blocked;
       case 'blocked':

@@ -460,3 +460,17 @@
     margin: -4px 0 0 72px;
   }
 }
+
+/* Aviso de faltas sin avisar */
+.panel-client .penalty-notice,
+.pui .penalty-notice {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  background: var(--p-amber-tint);
+  color: var(--p-amber);
+}
+
+.pui .penalty-notice app-icon {
+  flex: none;
+  margin-top: 2px;
+}

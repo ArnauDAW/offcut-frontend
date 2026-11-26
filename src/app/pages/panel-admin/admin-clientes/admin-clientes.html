@@ -92,6 +92,9 @@
                 @if (row.noShows > 0) {
                   <span class="chip" [class.amber]="row.noShows < 3" [class.red]="row.noShows >= 3">{{ row.noShows }} {{ row.noShows === 1 ? 'falta' : 'faltas' }}</span>
                 }
+                @if (row.client.penalized) {
+                  <span class="chip red">Paga por adelantado</span>
+                }
                 @if (!row.client.active) {
                   <span class="chip">Sin activar</span>
                 }

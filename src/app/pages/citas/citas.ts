@@ -22,6 +22,7 @@ import {
   DayHours,
   DaySchedule,
   OccupiedSlot,
+  PenaltyStatus,
   SalonService,
   SalonServiceApi,
   freeStartTimes,
@@ -62,7 +63,14 @@ export class Citas implements OnInit {
   readonly supplement = computed(
     () => this.supplements.find((item) => item.value === this.supplementValue()) ?? this.supplements[0],
   );
-  readonly total = computed(() => Number(this.service()?.price ?? 0) + this.supplement().price);
+  /** Cliente con dos faltas sin avisar: paga por adelantado, con recargo. */
+  readonly penalty = signal<PenaltyStatus | null>(null);
+  readonly penaltyFee = computed(() => (this.penalty()?.penalized ? Number(this.penalty()!.fee) : 0));
+  readonly prepay = computed(() => !!this.penalty()?.penalized);
+  readonly total = computed(() => Number(this.service()?.price ?? 0) + this.supplement().price + this.penaltyFee());
+  /** Al volver de la página de pago */
+  readonly paymentNotice = signal('');
+  readonly checkingPayment = signal(false);
 
   // DÍA
   readonly days = nextDays(DAYS_AHEAD);
@@ -107,7 +115,12 @@ export class Citas implements OnInit {
   });
 
   readonly canBook = computed(
-    () => this.service() !== null && this.time() !== null && !this.loadingTimes() && !this.booking(),
+    () =>
+      this.service() !== null &&
+      this.time() !== null &&
+      !this.loadingTimes() &&
+      !this.booking() &&
+      !(this.prepay() && !this.penalty()?.onlinePayments),
   );
 
   // RESERVA, FIDELIDAD Y LISTA DE ESPERA
@@ -120,6 +133,12 @@ export class Citas implements OnInit {
 
   ngOnInit(): void {
     this.loadServices();
+    this.handlePaymentReturn();
+
+    this.api
+      .getMyPenalty()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (status) => this.penalty.set(status), error: () => undefined });
 
     this.api
       .getWeekSchedule()
@@ -284,13 +303,20 @@ export class Citas implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (appointment) => {
+          // Penalizado: se paga en Stripe y se vuelve aquí (handlePaymentReturn)
+          if (appointment.status === 'PENDING' && appointment.checkoutUrl) {
+            window.location.href = appointment.checkoutUrl;
+            return;
+          }
           this.created.set(appointment);
           this.booking.set(false);
           setTimeout(() => window.scrollTo({ top: 0 }));
         },
         error: (error: HttpErrorResponse) => {
           this.booking.set(false);
-          if (error.status === 409) {
+          if (error.status === 409 && this.prepay() && error.error?.message) {
+            this.bookingError.set(error.error.message);
+          } else if (error.status === 409) {
             this.bookingError.set('Este horario acaba de ocuparse. Elige otra hora.');
             this.reloadTimes();
           } else if (error.status === 401 || error.status === 403) {
@@ -305,6 +331,63 @@ export class Citas implements OnInit {
           }
         },
       });
+  }
+
+  /**
+   * Vuelta desde la página de pago de Stripe (?pago=ok|cancelado&cita=ID).
+   * Si pagó, se espera a que llegue la confirmación; si no, se libera el hueco.
+   */
+  private handlePaymentReturn(): void {
+    const params = this.route.snapshot.queryParamMap;
+    const result = params.get('pago');
+    const id = Number(params.get('cita'));
+    if (!result || !id) return;
+    // Que al recargar no se repita
+    history.replaceState(history.state, '', '/citas');
+
+    if (result === 'cancelado') {
+      this.api
+        .abandonPayment(id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (appointment) =>
+            appointment.status === 'CONFIRMED'
+              ? this.created.set(appointment)
+              : this.paymentNotice.set('No has completado el pago, así que no se ha reservado nada. Puedes elegir otra hora.'),
+          error: () => this.paymentNotice.set('No has completado el pago, así que no se ha reservado nada.'),
+        });
+      return;
+    }
+
+    this.checkingPayment.set(true);
+    let tries = 0;
+    const check = () => {
+      this.api
+        .getPaymentStatus(id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (appointment) => {
+            if (appointment.status === 'CONFIRMED') {
+              this.checkingPayment.set(false);
+              this.created.set(appointment);
+            } else if (appointment.status === 'PENDING' && ++tries < 15) {
+              setTimeout(check, 2000);
+            } else {
+              this.checkingPayment.set(false);
+              this.paymentNotice.set(
+                appointment.status === 'PENDING'
+                  ? 'Aún no nos ha llegado la confirmación del pago. Mira tus citas en unos minutos.'
+                  : 'El pago no se ha completado y la hora ha quedado libre. Elige otra.',
+              );
+            }
+          },
+          error: () => {
+            this.checkingPayment.set(false);
+            this.paymentNotice.set('No hemos podido comprobar el pago. Mira tus citas en unos minutos.');
+          },
+        });
+    };
+    check();
   }
 
   // LISTA DE ESPERA: el día está lleno y el cliente quiere que le avisen

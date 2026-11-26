@@ -41,6 +41,7 @@ const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   CASH: 'Efectivo',
   CARD: 'Tarjeta',
   BIZUM: 'Bizum',
+  ONLINE: 'En la web',
 };
 
 /** Periodo de Finanzas: uno de los habituales o unas fechas elegidas a mano. */
@@ -220,8 +221,16 @@ export class AdminFinanzas {
       .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime()),
   );
 
+  /**
+   * Citas pagadas por la web que no se hicieron: lo que se queda la barbería
+   * (el recargo si el cliente canceló, o todo si no se presentó).
+   */
+  readonly kept = computed(() =>
+    roundMoney(this.periodAppointments().reduce((sum, item) => sum + Number(item.keptAmount ?? 0), 0)),
+  );
+
   readonly revenue = computed(() =>
-    roundMoney(this.completed().reduce((sum, item) => sum + priceOf(item), 0)),
+    roundMoney(this.completed().reduce((sum, item) => sum + priceOf(item), 0) + this.kept()),
   );
 
   readonly forecast = computed(() =>
@@ -269,7 +278,7 @@ export class AdminFinanzas {
   readonly paymentBreakdown = computed(() => {
     const totals = new Map<string, { label: string; amount: number; count: number }>();
 
-    for (const method of ['CASH', 'CARD', 'BIZUM'] as PaymentMethod[]) {
+    for (const method of ['CASH', 'CARD', 'BIZUM', 'ONLINE'] as PaymentMethod[]) {
       totals.set(method, { label: PAYMENT_LABELS[method], amount: 0, count: 0 });
     }
     totals.set('NONE', { label: 'Sin registrar', amount: 0, count: 0 });
@@ -486,9 +495,11 @@ export class AdminFinanzas {
     const findBucket = (time: number) =>
       buckets.find((bucket) => time >= bucket.start && time < bucket.end);
 
-    for (const item of this.completed()) {
+    for (const item of this.periodAppointments()) {
+      const income = item.status === 'COMPLETED' ? priceOf(item) : Number(item.keptAmount ?? 0);
+      if (income <= 0) continue;
       const bucket = findBucket(new Date(item.startTime).getTime());
-      if (bucket) bucket.revenue += priceOf(item);
+      if (bucket) bucket.revenue += income;
     }
 
     for (const expense of this.expenses()) {
@@ -963,15 +974,18 @@ export class AdminFinanzas {
           `"${String(value ?? '').replaceAll('"', '""')}"`;
         const factor = 1 + this.vatPercent / 100;
 
+        // Citas hechas y lo cobrado por la web de las que no se hicieron (recargos y faltas)
+        const incomeOf = (item: AppointmentResponse) =>
+          item.status === 'COMPLETED' ? priceOf(item) : Number(item.keptAmount ?? 0);
         const income = this.allAppointments()
-          .filter((item) => item.status === 'COMPLETED')
+          .filter((item) => incomeOf(item) > 0)
           .filter((item) => {
             const time = new Date(item.startTime).getTime();
             return time >= option.start.getTime() && time < option.end.getTime();
           })
           .sort((a, b) => a.startTime.localeCompare(b.startTime));
 
-        const total = roundMoney(income.reduce((sum, item) => sum + priceOf(item), 0));
+        const total = roundMoney(income.reduce((sum, item) => sum + incomeOf(item), 0));
         const base = roundMoney(total / factor);
         const expensesTotal = roundMoney(expenses.reduce((sum, e) => sum + Number(e.amount), 0));
 
@@ -987,15 +1001,15 @@ export class AdminFinanzas {
           ['Número de servicios', income.length],
           ['Gastos registrados (IVA incluido)', money(expensesTotal)],
           [],
-          ['INGRESOS (citas completadas)'],
+          ['INGRESOS (citas completadas y cobros por adelantado no devueltos)'],
           ['Fecha', 'Cita', 'Servicio', 'Complemento', 'Base imponible', `IVA ${this.vatPercent}%`, 'Total', 'Método de cobro'],
           ...income.map((item) => {
-            const price = priceOf(item);
+            const price = incomeOf(item);
             const itemBase = roundMoney(price / factor);
             return [
               item.startTime.substring(0, 10),
               item.id,
-              item.serviceName,
+              item.status === 'COMPLETED' ? item.serviceName : `${item.serviceName} (no realizada: ${item.status === 'NO_SHOW' ? 'no se presentó' : 'cancelada, recargo'})`,
               item.beardSupplementName,
               money(itemBase),
               money(roundMoney(price - itemBase)),

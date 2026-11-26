@@ -13,6 +13,7 @@ import { Icon, IconName } from '../../shared/panel/icon';
 import {
   AppointmentResponse,
   LoyaltyStatus,
+  PenaltyStatus,
   WaitlistEntry,
   ChangePasswordRequest,
   UpdateProfileRequest,
@@ -504,10 +505,18 @@ export class PanelCliente implements OnInit {
 
   // TARJETA DE FIDELIDAD Y LISTA DE ESPERA
   loyalty: LoyaltyStatus | null = null;
+  penalty: PenaltyStatus | null = null;
   loyaltyStamps: boolean[] = [];
   waitlist: WaitlistEntry[] = [];
 
   private loadLoyaltyAndWaitlist(): void {
+    this.salonServiceApi.getMyPenalty().subscribe({
+      next: (status) => {
+        this.penalty = status;
+        this.cdr.detectChanges();
+      },
+      error: () => undefined,
+    });
     this.salonServiceApi.getMyLoyalty().subscribe({
       next: (status) => {
         this.loyalty = status;
@@ -561,10 +570,18 @@ export class PanelCliente implements OnInit {
 
     const confirmed = await this.dialogs.confirm({
       title: this.i18n.t('Cancelar cita'),
-      message: this.i18n.t('¿Quieres cancelar la cita de {service} del {date}? Esta acción liberará el horario.', {
-        service: this.i18n.t(appointment.serviceName),
-        date: this.formatDate(appointment.startTime),
-      }),
+      message:
+        this.i18n.t('¿Quieres cancelar la cita de {service} del {date}? Esta acción liberará el horario.', {
+          service: this.i18n.t(appointment.serviceName),
+          date: this.formatDate(appointment.startTime),
+        }) +
+        (appointment.paidOnline
+          ? ' ' +
+            this.i18n.t('Te devolveremos {amount} € a la tarjeta. El recargo de {fee} € no se devuelve.', {
+              amount: (Number(appointment.totalPrice) - Number(appointment.penaltyFee ?? 0)).toFixed(2).replace('.', ','),
+              fee: Number(appointment.penaltyFee ?? 0).toFixed(2).replace('.', ','),
+            })
+          : ''),
       confirmLabel: this.i18n.t('Cancelar cita'),
       cancelLabel: this.i18n.t('Volver'),
       danger: true,
@@ -705,7 +722,7 @@ export class PanelCliente implements OnInit {
   private statusText(status: string): string {
     switch (status) {
       case 'PENDING':
-        return 'Pendiente de confirmación';
+        return 'Pendiente de pago';
       case 'CONFIRMED':
         return 'Confirmada';
       case 'CANCELLED':

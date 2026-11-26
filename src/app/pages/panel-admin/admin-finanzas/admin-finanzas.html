@@ -68,7 +68,12 @@
     <article class="stat">
       <span>Ingresos</span>
       <strong>{{ formatPrice(revenue()) }}</strong>
-      <small>{{ completed().length }} citas completadas</small>
+      <small>
+        {{ completed().length }} citas completadas
+        @if (kept() > 0) {
+          · {{ formatPrice(kept()) }} de recargos y faltas pagadas
+        }
+      </small>
     </article>
     <article class="stat">
       <span>Gastos</span>
